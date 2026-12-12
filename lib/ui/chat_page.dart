@@ -15,7 +15,7 @@ import '../data/models.dart';
 import '../state/app_state.dart';
 import 'widgets/app_shell.dart';
 import 'widgets/common.dart';
-import 'widgets/composer.dart';
+import 'widgets/home_composer.dart';
 import 'widgets/markdown_view.dart';
 import 'widgets/steps.dart';
 import 'widgets/lumen_avatar.dart';
@@ -54,6 +54,7 @@ class _ChatPageState extends State<ChatPage> {
   bool _think = false;
   final SpeechToText _speech = SpeechToText();
   final TextEditingController _find = TextEditingController();
+  final FocusNode _chatFocus = FocusNode();
   final Map<String, GlobalKey> _msgKeys = <String, GlobalKey>{};
   bool _findOpen = false;
   int _matchIndex = 0;
@@ -102,6 +103,7 @@ class _ChatPageState extends State<ChatPage> {
     widget.state.removeListener(_onState);
     _controller.removeListener(_saveDraft);
     _find.dispose();
+    _chatFocus.dispose();
     _controller.dispose();
     _scroll.dispose();
     super.dispose();
@@ -389,6 +391,22 @@ class _ChatPageState extends State<ChatPage> {
                     onTap: () {
                       Navigator.of(sheetContext).pop();
                       _exportChat(conv);
+                    },
+                  ),
+                  ListTile(
+                    leading: Icon(
+                      _think
+                          ? Icons.lightbulb_rounded
+                          : Icons.lightbulb_outline_rounded,
+                      color: scheme.onSurface,
+                    ),
+                    title: Text(
+                      l.thinkLabel,
+                      style: appText(color: scheme.onSurface),
+                    ),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      setState(() => _think = !_think);
                     },
                   ),
                   ListTile(
@@ -763,29 +781,36 @@ class _ChatPageState extends State<ChatPage> {
                             },
                           ),
                   ),
-                  Composer(
-                    controller: _controller,
-                    accent: _accent,
-                    modelName: conv.model.isEmpty
-                        ? widget.state.activeProvider.model
-                        : conv.model,
-                    onSend: _send,
-                    onStop: widget.state.stopStreaming,
-                    onAttach: _showAttachSheet,
-                    onPickModel: () => openModelPicker(
-                      context,
-                      widget.state,
-                      conversation: conv,
+                  // The same field as the home screen, down to the pixel: one
+                  // card, the pale row, the input line, then plus, the model
+                  // pill, the mic and the voice circle. Two different fields in
+                  // one app was the mistake; there is one.
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+                    child: HomeComposer(
+                      controller: _controller,
+                      focusNode: _chatFocus,
+                      modelName: conv.model.isEmpty
+                          ? widget.state.activeProvider.model
+                          : conv.model,
+                      onSend: _send,
+                      onStop: widget.state.stopStreaming,
+                      onAttach: _showAttachSheet,
+                      onPickModel: () => openModelPicker(
+                        context,
+                        widget.state,
+                        conversation: conv,
+                      ),
+                      attachments: _attachments,
+                      onRemoveAttachment: (Attachment a) =>
+                          setState(() => _attachments.remove(a)),
+                      streaming: widget.state.streaming,
+                      onVoice: () => _dictate(),
+                      onDictate: () => _dictate(),
+                      searchOn: _search,
+                      onToggleSearch: () => setState(() => _search = !_search),
+                      listening: _listening,
                     ),
-                    attachments: _attachments,
-                    onRemoveAttachment: (Attachment a) =>
-                        setState(() => _attachments.remove(a)),
-                    streaming: widget.state.streaming,
-                    onVoice: _dictate,
-                    searchOn: _search,
-                    thinkOn: _think,
-                    onSearch: () => setState(() => _search = !_search),
-                    onThink: () => setState(() => _think = !_think),
                   ),
                 ],
               ),
