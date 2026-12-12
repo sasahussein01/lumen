@@ -4,59 +4,33 @@ import 'package:flutter/material.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
+import 'lumen_motion.dart';
 
-class StreamingDots extends StatefulWidget {
+class StreamingDots extends StatelessWidget {
   const StreamingDots({super.key, required this.color, this.size = 6});
 
   final Color color;
   final double size;
 
   @override
-  State<StreamingDots> createState() => _StreamingDotsState();
-}
-
-class _StreamingDotsState extends State<StreamingDots>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (BuildContext context, Widget? child) {
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: List<Widget>.generate(3, (int i) {
-            final double t = (_controller.value + i * 0.18) % 1.0;
-            final double scale = 0.55 + 0.45 * (t < 0.5 ? t * 2 : (1 - t) * 2);
-            return Padding(
-              padding: EdgeInsets.symmetric(horizontal: widget.size * 0.4),
-              child: Transform.scale(
-                scale: scale,
-                child: Container(
-                  width: widget.size,
-                  height: widget.size,
-                  decoration: BoxDecoration(
-                    color: widget.color.withValues(alpha: 0.45 + 0.5 * scale),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            );
-          }),
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) => LumenMotion(
+    'thinking',
+    color: color,
+    width: size * 5.4,
+    height: size * 2.4,
+    zoom: 2.65,
+    repeat: true,
+    fallback: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        for (int i = 0; i < 3; i++)
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: size * 0.35),
+            child: Icon(Icons.circle, color: color, size: size * 0.7),
+          ),
+      ],
+    ),
+  );
 }
 
 class BlinkingCursor extends StatefulWidget {
@@ -140,10 +114,18 @@ class _ErrorNoteState extends State<ErrorNote> {
                   shape: BoxShape.circle,
                   color: scheme.onSurface.withValues(alpha: 0.06),
                 ),
-                child: Icon(
-                  Icons.bolt_outlined,
-                  size: 15,
-                  color: scheme.onSurface.withValues(alpha: 0.6),
+                child: Center(
+                  child: LumenMotion(
+                    'failed',
+                    color: HomeColors.of(Theme.of(context).brightness).signal,
+                    width: 18,
+                    height: 18,
+                    fallback: Icon(
+                      Icons.cancel_outlined,
+                      size: 16,
+                      color: HomeColors.of(Theme.of(context).brightness).signal,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 11),
@@ -240,14 +222,16 @@ class _QuietAction extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: scheme.onSurface.withValues(alpha: 0.12),
-          ),
+          border: Border.all(color: scheme.onSurface.withValues(alpha: 0.12)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(icon, size: 14, color: scheme.onSurface.withValues(alpha: 0.7)),
+            Icon(
+              icon,
+              size: 14,
+              color: scheme.onSurface.withValues(alpha: 0.7),
+            ),
             const SizedBox(width: 6),
             Text(
               label,

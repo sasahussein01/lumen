@@ -1,11 +1,13 @@
-import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lottie/lottie.dart';
 
 import 'package:lumen/core/app_settings.dart';
 import 'package:lumen/core/l10n.dart';
@@ -24,6 +26,8 @@ import 'package:lumen/ui/widgets/app_shell.dart';
 import 'package:lumen/ui/widgets/composer.dart';
 import 'package:lumen/ui/widgets/file_icons.dart';
 import 'package:lumen/ui/widgets/lumen_avatar.dart';
+import 'package:lumen/ui/widgets/lumen_motion.dart';
+import 'package:lumen/ui/widgets/motion.dart';
 import 'package:lumen/ui/widgets/steps.dart';
 import 'package:lumen/ui/home_page.dart';
 import 'package:lumen/ui/widgets/home_composer.dart';
@@ -99,6 +103,9 @@ Future<AppState> _state(WidgetTester tester) async {
     await state.load();
     await state.repo.writeWorkspaceFile('notes.md', '# notes');
     await state.repo.writeWorkspaceFile('plan.dart', 'void main() {}');
+    // Fix fixture order on filesystems where the writes have distinct mtimes.
+    File('${temp.path}/workspace/notes.md').setLastModifiedSync(DateTime.utc(2024, 1, 2));
+    File('${temp.path}/workspace/plan.dart').setLastModifiedSync(DateTime.utc(2024, 1, 1));
   });
   state.bumpWorkspace();
   state.settings = const AppSettings(
@@ -387,7 +394,15 @@ Future<void> _homeState(
 }
 
 void main() {
-  setUpAll(_loadFonts);
+  setUpAll(() async {
+    await _loadFonts();
+    for (final String name in <String>[
+      'recording', 'thinking', 'sent', 'success', 'failed', 'empty_chat', 'empty_search',
+    ]) {
+      await AssetLottie('assets/lottie/$name.json').load();
+    }
+  });
+  _motionTests();
 
   testWidgets('home', (WidgetTester tester) async {
     final AppState state = await _state(tester);
@@ -930,6 +945,8 @@ void main() {
     final ChatMessage thinking = ChatMessage(
       role: Role.assistant,
       text: '',
+      // This golden checks the dots and layout, not elapsed wall time.
+      createdAt: DateTime.utc(2100),
       streaming: true,
     );
     conv.messages.add(thinking);
@@ -1607,5 +1624,166 @@ void main() {
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/94_home_composer_strip.png'),
     );
+  });
+}
+
+// Opt-in in-app motion recording using Flutter's own rasterizer; no network or
+// microphone is needed. The seven tests drive the production UI states.
+const bool _recordMotion = bool.fromEnvironment('RECORD_LUMEN_MOTION');
+const Key _motionCanvas = ValueKey<String>('motion-canvas');
+
+Future<void> _motionHost(WidgetTester tester, AppState state, Widget page, {
+  bool reduceMotion = false,
+}) async {
+  tester.view.physicalSize = const Size(540, 1200);
+  tester.view.devicePixelRatio = 1.5;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(RepaintBoundary(
+    key: _motionCanvas,
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildAppTheme(state.settings, Brightness.light),
+      locale: const Locale('ar'),
+      supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      builder: (context, child) => L10nScope(
+        l10n: const L10n(true),
+        child: MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
+          child: child!,
+        ),
+      ),
+      home: page,
+    ),
+  ));
+  await tester.pump();
+}
+
+Future<void> _captureMotion(WidgetTester tester, String name, {int frames = 42}) async {
+  final Finder motion = find.byWidgetPredicate(
+    (widget) => widget is LumenMotion && widget.asset == name,
+  );
+  expect(motion, findsOneWidget);
+  if (!_recordMotion) return;
+  final Directory dest = Directory('/tmp/lumen-motion/$name')..createSync(recursive: true);
+  for (int i = 0; i < frames; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+    final RenderRepaintBoundary boundary = tester.renderObject(find.byKey(_motionCanvas));
+    await tester.runAsync(() async {
+      final ui.Image image = await boundary.toImage(pixelRatio: 1.5);
+      final ByteData data = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+      File('${dest.path}/${i.toString().padLeft(3, '0')}.png').writeAsBytesSync(data.buffer.asUint8List());
+      image.dispose();
+    });
+  }
+}
+
+void _motionTests() {
+  testWidgets('Lottie recording runs in the actual Arabic voice button', (tester) async {
+    final AppState state = await _state(tester);
+    await _motionHost(tester, state, HomePage(state: state));
+    await tester.pump(const Duration(milliseconds: 950));
+    tester.state<HomePageState>(find.byType(HomePage)).debugSetListening(true);
+    await tester.pump();
+    await _captureMotion(tester, 'recording');
+  });
+
+  testWidgets('Lottie thinking appears on the Arabic reply and stops with it', (tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    final ChatMessage reply = ChatMessage(role: Role.assistant, streaming: true);
+    conv.messages..clear()..addAll(<ChatMessage>[
+      ChatMessage(role: Role.user, text: 'اقترحلي فكرة لعبة موبايل'), reply,
+    ]);
+    state.streaming = true;
+    await _motionHost(tester, state, ChatPage(state: state, conversationId: conv.id));
+    await _captureMotion(tester, 'thinking');
+    reply..text = 'جرب لعبة عربية صغيرة.'..streaming = false;
+    state.streaming = false;
+    state.bumpWorkspace();
+    await tester.pump();
+    expect(find.byType(StreamingDots), findsNothing);
+  });
+
+  testWidgets('Lottie send beat plays only on a fresh outgoing bubble', (tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    conv.messages.clear();
+    await _motionHost(tester, state, ChatPage(state: state, conversationId: conv.id));
+    await tester.pump(const Duration(milliseconds: 1250));
+    conv.messages.add(ChatMessage(role: Role.user, text: 'نبدأ بإيه النهارده؟')..showSendMotion = true);
+    state.bumpWorkspace();
+    await tester.pump();
+    await _captureMotion(tester, 'sent', frames: 27);
+    await tester.pump(const Duration(milliseconds: 1100));
+    expect(find.byWidgetPredicate((w) => w is LumenMotion && w.asset == 'sent'), findsNothing);
+    final Map<String, dynamic> saved = conv.messages.last.toJson();
+    expect(ChatMessage.fromJson(saved).showSendMotion, isFalse);
+  });
+
+  testWidgets('Lottie success confirms a saved workspace file', (tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    conv.messages..clear()..add(ChatMessage(
+      role: Role.assistant,
+      text: 'جرب الكود ده:\n\n```dart\nvoid main() {\n  print("Lumen");\n}\n```',
+    ));
+    await _motionHost(tester, state, ChatPage(state: state, conversationId: conv.id));
+    await tester.pump(const Duration(milliseconds: 500));
+    final Finder toast = find.byType(SnackBar);
+    await tester.runAsync(() async {
+      await tester.tap(find.byIcon(Icons.bookmark_add_outlined).first);
+      for (int i = 0; i < 50 && toast.evaluate().isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await tester.pump();
+      }
+    });
+    expect(toast, findsOneWidget);
+    await _captureMotion(tester, 'success');
+    expect(state.workspaceFiles.any((f) => f.path.contains('snippet-')), isTrue);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('Lottie failed reply keeps retry visible', (tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    conv.messages..clear()..addAll(<ChatMessage>[
+      ChatMessage(role: Role.user, text: 'كمّل الخطة من غير ما تقف'),
+      ChatMessage(role: Role.assistant, error: 'Connection lost'),
+    ]);
+    await _motionHost(tester, state, ChatPage(state: state, conversationId: conv.id));
+    await _captureMotion(tester, 'failed');
+    expect(find.text(const L10n(true).retryLabel), findsOneWidget);
+  });
+
+  testWidgets('Lottie empty chat opens with a drawing', (tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first..messages.clear();
+    await _motionHost(tester, state, ChatPage(state: state, conversationId: conv.id));
+    await _captureMotion(tester, 'empty_chat');
+  });
+
+  testWidgets('Lottie empty search appears only after an unmatched query', (tester) async {
+    final AppState state = await _state(tester);
+    await _motionHost(tester, state, ChatSearchPage(state: state));
+    expect(find.byType(LumenMotion), findsNothing);
+    await tester.enterText(find.byType(TextField), 'رحلة للمريخ');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    await _captureMotion(tester, 'empty_search', frames: 59);
+  });
+
+  testWidgets('Lottie uses static equivalents with reduced motion', (tester) async {
+    final AppState state = await _state(tester);
+    await _motionHost(tester, state, HomePage(state: state), reduceMotion: true);
+    tester.state<HomePageState>(find.byType(HomePage)).debugSetListening(true);
+    await tester.pump();
+    expect(find.byType(LumenMotion), findsOneWidget);
+    expect(find.byType(LottieBuilder), findsNothing);
+    expect(find.text(const L10n(true).listeningNow), findsOneWidget);
   });
 }

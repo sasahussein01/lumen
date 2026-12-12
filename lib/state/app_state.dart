@@ -184,7 +184,7 @@ class AppState extends ChangeNotifier {
       role: Role.user,
       text: trimmed,
       attachments: List<Attachment>.of(attachments),
-    );
+    )..showSendMotion = true;
     conv.messages.add(userMessage);
     if (conv.title.isEmpty && settings.autoTitle) {
       final String source = trimmed.isEmpty

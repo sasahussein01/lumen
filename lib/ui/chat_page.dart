@@ -20,6 +20,7 @@ import 'widgets/markdown_view.dart';
 import 'widgets/steps.dart';
 import 'widgets/lumen_avatar.dart';
 import 'widgets/motion.dart';
+import 'widgets/lumen_motion.dart';
 import 'widgets/pickers.dart';
 import 'search_page.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -267,9 +268,28 @@ class _ChatPageState extends State<ChatPage> {
     await widget.state.addWorkspaceText(name, code);
     if (!mounted) return;
     final L10n l = L10nScope.of(context);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(l.savedToWorkspace)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: <Widget>[
+            const LumenMotion(
+              'success',
+              color: Color(0xFFFFBB9E),
+              width: 26,
+              height: 26,
+              zoom: 1.24,
+              fallback: Icon(
+                Icons.check_rounded,
+                color: Color(0xFFFFBB9E),
+                size: 17,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: Text(l.savedToWorkspace)),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _showMenu(Conversation conv) async {
@@ -439,8 +459,7 @@ class _ChatPageState extends State<ChatPage> {
           );
         }
         final List<ChatMessage> messages = conv.messages;
-        final bool writing =
-            messages.any((ChatMessage m) => m.streaming);
+        final bool writing = messages.any((ChatMessage m) => m.streaming);
         return AppScaffold(
           // The bar floats over the conversation instead of pushing it down:
           // it carries the mark itself as a round button in the middle, with
@@ -450,64 +469,68 @@ class _ChatPageState extends State<ChatPage> {
             children: <Widget>[
               Column(
                 children: <Widget>[
-              Expanded(
-                child: messages.isEmpty
-                    ? _EmptyChat(accent: _accent, text: l.newChatHint)
-                    : ListView.builder(
-                        controller: _scroll,
-                        padding: const EdgeInsets.fromLTRB(20, 92, 20, 18),
-                        itemCount: messages.length,
-                        itemBuilder: (BuildContext context, int index) {
-                          final ChatMessage message = messages[index];
-                          final bool firstOfReply =
-                              message.role == Role.assistant &&
-                              (index == 0 ||
-                                  messages[index - 1].role != Role.assistant);
-                          return MessageAppear(
-                            key: ValueKey<String>(message.id),
-                            child: MessageTile(
-                              message: message,
-                              accent: _accent,
-                              showAuthor: firstOfReply,
-                              highlight: widget.highlight,
-                              onRetry: () => widget.state.retryLast(conv),
-                              onSaveCode: _saveCode,
-                              onOpenStep: _openStep,
-                              onSpeak: _speak,
-                              onFeedback: (int? value) {
-                                message.feedback = value;
-                                HapticFeedback.selectionClick();
-                                widget.state.bumpWorkspace();
-                                // Written to disk so the rating is still there
-                                // the next time the app opens.
-                                widget.state.saveConversation(conv);
-                              },
-                            ),
-                          );
-                        },
-                      ),
-              ),
-              Composer(
-                controller: _controller,
-                accent: _accent,
-                modelName: conv.model.isEmpty
-                    ? widget.state.activeProvider.model
-                    : conv.model,
-                onSend: _send,
-                onStop: widget.state.stopStreaming,
-                onAttach: _showAttachSheet,
-                onPickModel: () =>
-                    openModelPicker(context, widget.state, conversation: conv),
-                attachments: _attachments,
-                onRemoveAttachment: (Attachment a) =>
-                    setState(() => _attachments.remove(a)),
-                streaming: widget.state.streaming,
-                onVoice: _dictate,
-                searchOn: _search,
-                thinkOn: _think,
-                onSearch: () => setState(() => _search = !_search),
-                onThink: () => setState(() => _think = !_think),
-              ),
+                  Expanded(
+                    child: messages.isEmpty
+                        ? _EmptyChat(accent: _accent, text: l.newChatHint)
+                        : ListView.builder(
+                            controller: _scroll,
+                            padding: const EdgeInsets.fromLTRB(20, 92, 20, 18),
+                            itemCount: messages.length,
+                            itemBuilder: (BuildContext context, int index) {
+                              final ChatMessage message = messages[index];
+                              final bool firstOfReply =
+                                  message.role == Role.assistant &&
+                                  (index == 0 ||
+                                      messages[index - 1].role !=
+                                          Role.assistant);
+                              return MessageAppear(
+                                key: ValueKey<String>(message.id),
+                                child: MessageTile(
+                                  message: message,
+                                  accent: _accent,
+                                  showAuthor: firstOfReply,
+                                  highlight: widget.highlight,
+                                  onRetry: () => widget.state.retryLast(conv),
+                                  onSaveCode: _saveCode,
+                                  onOpenStep: _openStep,
+                                  onSpeak: _speak,
+                                  onFeedback: (int? value) {
+                                    message.feedback = value;
+                                    HapticFeedback.selectionClick();
+                                    widget.state.bumpWorkspace();
+                                    // Written to disk so the rating is still there
+                                    // the next time the app opens.
+                                    widget.state.saveConversation(conv);
+                                  },
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                  Composer(
+                    controller: _controller,
+                    accent: _accent,
+                    modelName: conv.model.isEmpty
+                        ? widget.state.activeProvider.model
+                        : conv.model,
+                    onSend: _send,
+                    onStop: widget.state.stopStreaming,
+                    onAttach: _showAttachSheet,
+                    onPickModel: () => openModelPicker(
+                      context,
+                      widget.state,
+                      conversation: conv,
+                    ),
+                    attachments: _attachments,
+                    onRemoveAttachment: (Attachment a) =>
+                        setState(() => _attachments.remove(a)),
+                    streaming: widget.state.streaming,
+                    onVoice: _dictate,
+                    searchOn: _search,
+                    thinkOn: _think,
+                    onSearch: () => setState(() => _search = !_search),
+                    onThink: () => setState(() => _think = !_think),
+                  ),
                 ],
               ),
               Positioned(
@@ -519,8 +542,8 @@ class _ChatPageState extends State<ChatPage> {
                   accent: _accent,
                   onNewChat: () {
                     HapticFeedback.selectionClick();
-                    final Conversation fresh =
-                        widget.state.createConversation();
+                    final Conversation fresh = widget.state
+                        .createConversation();
                     Navigator.of(context).pushReplacement(
                       GlassPageRoute(
                         builder: (BuildContext context) => ChatPage(
@@ -640,23 +663,19 @@ class _ChatTopBar extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(top: 4),
               child: InkResponse(
-              onTap: onAvatar,
-              radius: 30,
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: fg.withValues(alpha: 0.06),
-                  border: Border.all(color: fg.withValues(alpha: 0.07)),
+                onTap: onAvatar,
+                radius: 30,
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: fg.withValues(alpha: 0.06),
+                    border: Border.all(color: fg.withValues(alpha: 0.07)),
+                  ),
+                  alignment: Alignment.center,
+                  child: LumenAvatar(color: fg, size: 26, working: writing),
                 ),
-                alignment: Alignment.center,
-                child: LumenAvatar(
-                  color: fg,
-                  size: 26,
-                  working: writing,
-                ),
-              ),
               ),
             ),
           ),
@@ -679,7 +698,13 @@ class _EmptyChat extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          AppMark(size: 58, accent: accent),
+          LumenMotion(
+            'empty_chat',
+            color: HomeColors.of(Theme.of(context).brightness).signal,
+            width: 50,
+            height: 45,
+            fallback: AppMark(size: 42, accent: accent),
+          ),
           const SizedBox(height: 16),
           Text(
             text,
@@ -730,11 +755,16 @@ class MessageTile extends StatelessWidget {
     final L10n l = L10nScope.of(context);
     final bool dark = Theme.of(context).brightness == Brightness.dark;
     final bool isUser = message.role == Role.user;
-    final bool marked = highlight != null &&
+    final bool marked =
+        highlight != null &&
         highlight!.trim().isNotEmpty &&
         message.text.toLowerCase().contains(highlight!.trim().toLowerCase());
 
     if (isUser) {
+      final bool sendBeat =
+          message.showSendMotion && !MediaQuery.disableAnimationsOf(context);
+      Widget decorate(Widget child) =>
+          sendBeat ? _SendBeat(message: message, child: child) : child;
       return Padding(
         padding: const EdgeInsetsDirectional.only(bottom: 22, start: 52),
         child: Column(
@@ -773,34 +803,38 @@ class MessageTile extends StatelessWidget {
                 child: _MatchMark(accent: accent),
               ),
             if (message.text.trim().isNotEmpty)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: dark ? Palette.surfaceAlt : Palette.surfaceAltLight,
-                  borderRadius: const BorderRadiusDirectional.only(
-                    topStart: Radius.circular(24),
-                    topEnd: Radius.circular(24),
-                    bottomStart: Radius.circular(24),
-                    bottomEnd: Radius.circular(9),
+              decorate(
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
                   ),
-                  border: Border.all(
-                    color: dark
-                        ? const Color(0x1AFFFFFF)
-                        : const Color(0x12000000),
+                  decoration: BoxDecoration(
+                    color: dark ? Palette.surfaceAlt : Palette.surfaceAltLight,
+                    borderRadius: const BorderRadiusDirectional.only(
+                      topStart: Radius.circular(24),
+                      topEnd: Radius.circular(24),
+                      bottomStart: Radius.circular(24),
+                      bottomEnd: Radius.circular(9),
+                    ),
+                    border: Border.all(
+                      color: dark
+                          ? const Color(0x1AFFFFFF)
+                          : const Color(0x12000000),
+                    ),
+                  ),
+                  child: Text(
+                    message.text,
+                    style: appText(
+                      size: 15,
+                      color: scheme.onSurface,
+                      height: 1.6,
+                    ),
                   ),
                 ),
-                child: Text(
-                  message.text,
-                  style: appText(
-                    size: 15,
-                    color: scheme.onSurface,
-                    height: 1.6,
-                  ),
-                ),
-              ),
+              )
+            else if (sendBeat && message.attachments.isNotEmpty)
+              decorate(const SizedBox(width: 22, height: 16)),
           ],
         ),
       );
@@ -844,10 +878,7 @@ class MessageTile extends StatelessWidget {
           if (message.text.isEmpty && message.streaming)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
-              child: ThinkingLine(
-                started: message.createdAt,
-                accent: accent,
-              ),
+              child: ThinkingLine(started: message.createdAt, accent: accent),
             )
           else ...<Widget>[
             if (message.doneAt != null && message.text.isNotEmpty)
@@ -901,9 +932,8 @@ class MessageTile extends StatelessWidget {
                     icon: Icons.content_copy_rounded,
                     label: l.copy,
                     color: scheme.onSurface.withValues(alpha: 0.38),
-                    onTap: () => Clipboard.setData(
-                      ClipboardData(text: message.text),
-                    ),
+                    onTap: () =>
+                        Clipboard.setData(ClipboardData(text: message.text)),
                   ),
                   const SizedBox(width: 2),
                   _MiniIcon(
@@ -949,9 +979,9 @@ class MessageTile extends StatelessWidget {
                     color: scheme.onSurface.withValues(alpha: 0.38),
                     onTap: () {
                       Clipboard.setData(ClipboardData(text: message.text));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(l.copied)),
-                      );
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(l.copied)));
                     },
                   ),
                 ],
@@ -960,6 +990,67 @@ class MessageTile extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Once per outgoing user message, beside its bubble. No chat data or send
+/// status changes, and old messages never replay the ornament on scroll.
+class _SendBeat extends StatefulWidget {
+  const _SendBeat({required this.message, required this.child});
+
+  final ChatMessage message;
+  final Widget child;
+
+  @override
+  State<_SendBeat> createState() => _SendBeatState();
+}
+
+class _SendBeatState extends State<_SendBeat> {
+  late final bool _play =
+      DateTime.now().difference(widget.message.createdAt) <
+      const Duration(seconds: 2);
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_play) return widget.child;
+    final Color clay = HomeColors.of(Theme.of(context).brightness).signal;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: <Widget>[
+        widget.child,
+        PositionedDirectional(
+          end: -19,
+          bottom: 7,
+          child: IgnorePointer(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 1050),
+              onEnd: () => widget.message.showSendMotion = false,
+              builder: (context, time, child) => time == 1
+                  ? const SizedBox.shrink()
+                  : Opacity(
+                      opacity: ((1 - time) / .24).clamp(0.0, 1.0),
+                      child: child,
+                    ),
+              child: LumenMotion(
+                'sent',
+                color: clay,
+                width: 24,
+                height: 20,
+                mirrorInRtl: true,
+                fallback: const SizedBox.shrink(),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  void dispose() {
+    widget.message.showSendMotion = false;
+    super.dispose();
   }
 }
 
@@ -997,7 +1088,6 @@ class _MiniIcon extends StatelessWidget {
     );
   }
 }
-
 
 /// A short accent bar above a message that matched the in-app search.
 class _MatchMark extends StatelessWidget {

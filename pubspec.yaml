@@ -24,6 +24,7 @@ dependencies:
   open_filex: ^5.0.0
   crypto: ^3.0.8
   google_sign_in: ^7.2.0
+  lottie: ^3.3.3
 
 dev_dependencies:
   flutter_test:
@@ -36,6 +37,7 @@ flutter:
     - assets/fonts/OFL.txt
     - assets/fileicons/
     - assets/brand/
+    - assets/lottie/
     - assets/fonts/OFL-JetBrainsMono.txt
   fonts:
     - family: Rubik

@@ -8,6 +8,7 @@ import '../data/models.dart';
 import '../state/app_state.dart';
 import 'chat_page.dart';
 import 'widgets/app_shell.dart';
+import 'widgets/lumen_motion.dart';
 
 /// One hit from the in-app search: either a chat whose title matched, or one
 /// message inside a chat.
@@ -167,7 +168,9 @@ class _ChatSearchPageState extends State<ChatSearchPage> {
                       decoration: InputDecoration(
                         border: InputBorder.none,
                         isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 15),
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 15,
+                        ),
                         hintText: l.searchHint,
                         hintStyle: appText(
                           size: 14.5,
@@ -197,14 +200,39 @@ class _ChatSearchPageState extends State<ChatSearchPage> {
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 40),
-                      child: Text(
-                        _query.isEmpty ? l.searchHint : l.searchNothing,
-                        textAlign: TextAlign.center,
-                        style: appText(
-                          size: 14,
-                          color: scheme.onSurface.withValues(alpha: 0.42),
-                          height: 1.6,
-                        ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          if (_query.trim().isNotEmpty) ...<Widget>[
+                            LumenMotion(
+                              'empty_search',
+                              color: HomeColors.of(
+                                Theme.of(context).brightness,
+                              ).signal,
+                              width: 48,
+                              height: 46,
+                              fallback: Icon(
+                                Icons.search_off_rounded,
+                                size: 36,
+                                color: HomeColors.of(
+                                  Theme.of(context).brightness,
+                                ).signal,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                          ],
+                          Text(
+                            _query.trim().isEmpty
+                                ? l.searchHint
+                                : l.searchNothing,
+                            textAlign: TextAlign.center,
+                            style: appText(
+                              size: 14,
+                              color: scheme.onSurface.withValues(alpha: 0.42),
+                              height: 1.6,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   )
@@ -235,13 +263,17 @@ class _ChatSearchPageState extends State<ChatSearchPage> {
                         children: <Widget>[
                           if (startsMessages)
                             Padding(
-                              padding: const EdgeInsets.only(top: 14, bottom: 8),
+                              padding: const EdgeInsets.only(
+                                top: 14,
+                                bottom: 8,
+                              ),
                               child: Text(
                                 l.searchInMessages,
                                 style: appText(
                                   size: 11,
-                                  color:
-                                      scheme.onSurface.withValues(alpha: 0.38),
+                                  color: scheme.onSurface.withValues(
+                                    alpha: 0.38,
+                                  ),
                                   weight: FontWeight.w600,
                                   letterSpacing: 1,
                                 ),

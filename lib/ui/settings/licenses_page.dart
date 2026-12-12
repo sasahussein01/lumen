@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
@@ -25,6 +26,7 @@ class LicensesPage extends StatelessWidget {
     <String>['flutter_tts', 'MIT (Daniel Lutton)'],
     <String>['speech_to_text', 'BSD-3 (Corner Software)'],
     <String>['cupertino_icons', 'MIT (Vladimir Kharlampidi)'],
+    <String>['lottie', 'MIT'],
   ];
 
   static const List<List<String>> _fonts = <List<String>>[
@@ -34,6 +36,42 @@ class LicensesPage extends StatelessWidget {
     <String>['Newsreader', 'SIL Open Font License'],
     <String>['SF Pro Display', 'Apple system font'],
   ];
+
+  static const List<List<String>> _animations = <List<String>>[
+    <String>['Pulse Typing Dots', 'pulsemotion'],
+    <String>['AudioBars', 'Mansi Prajapapti'],
+    <String>['Paper Plane Icon Animation', 'Shubham Bhamare'],
+    <String>['Checkmark', 'Looply'],
+    <String>['Outlined Failed', 'Xiaoshan He'],
+    <String>['No Message - Empty State', 'Ram Bharathi'],
+    <String>['No Result', 'Michiel Belmonte'],
+  ];
+
+  Future<void> _openMotionLicense(BuildContext context) async {
+    final String terms = await rootBundle.loadString(
+      'assets/lottie/LICENSE.txt',
+    );
+    if (!context.mounted) return;
+    await showLicenseText(context, terms);
+  }
+
+  Future<void> showLicenseText(BuildContext context, String terms) =>
+      showDialog<void>(
+        context: context,
+        builder: (BuildContext context) => AlertDialog(
+          title: const Text('Lottie Simple License'),
+          content: Directionality(
+            textDirection: TextDirection.ltr,
+            child: SingleChildScrollView(child: SelectableText(terms)),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+            ),
+          ],
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -47,45 +85,51 @@ class LicensesPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-          Text(
-            'Lumen 0.1.0',
-            style: appText(
-              size: 20,
-              weight: FontWeight.w600,
-              color: scheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            l.licensesIntro,
-            style: appText(
-              size: 13,
-              color: scheme.onSurface.withValues(alpha: 0.55),
-              height: 1.6,
-            ),
-          ),
-          const SizedBox(height: 22),
-          _Section(title: l.licensesPackages, rows: _packages),
-          const SizedBox(height: 18),
-          _Section(title: l.licensesFonts, rows: _fonts),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: scheme.onSurface.withValues(alpha: 0.1),
+              Text(
+                'Lumen 0.1.0',
+                style: appText(
+                  size: 20,
+                  weight: FontWeight.w600,
+                  color: scheme.onSurface,
+                ),
               ),
-            ),
-            child: Text(
-              l.licensesSfNote,
-              style: appText(
-                size: 12.5,
-                color: scheme.onSurface.withValues(alpha: 0.6),
-                height: 1.6,
+              const SizedBox(height: 6),
+              Text(
+                l.licensesIntro,
+                style: appText(
+                  size: 13,
+                  color: scheme.onSurface.withValues(alpha: 0.55),
+                  height: 1.6,
+                ),
               ),
-            ),
-          ),
+              const SizedBox(height: 22),
+              _Section(title: l.licensesPackages, rows: _packages),
+              const SizedBox(height: 18),
+              _Section(title: l.licensesFonts, rows: _fonts),
+              const SizedBox(height: 18),
+              _Section(title: 'LOTTIEFILES', rows: _animations),
+              TextButton(
+                onPressed: () => _openMotionLicense(context),
+                child: const Text('Lottie Simple License (FL 9.13.21)'),
+              ),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: scheme.onSurface.withValues(alpha: 0.1),
+                  ),
+                ),
+                child: Text(
+                  l.licensesSfNote,
+                  style: appText(
+                    size: 12.5,
+                    color: scheme.onSurface.withValues(alpha: 0.6),
+                    height: 1.6,
+                  ),
+                ),
+              ),
             ],
           ),
         ),

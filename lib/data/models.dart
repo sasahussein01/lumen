@@ -105,6 +105,10 @@ class ChatMessage {
   final Role role;
   String text;
   final DateTime createdAt;
+
+  // One local presentation beat. Deliberately not serialized.
+  bool showSendMotion = false;
+
   final List<Attachment> attachments;
   final List<ToolStep> steps;
   bool streaming;

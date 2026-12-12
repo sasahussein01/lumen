@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -7,6 +5,7 @@ import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import 'composer.dart' show AttachmentTile;
+import 'lumen_motion.dart';
 import 'motion.dart' show StreamingDots;
 
 /// The home screen's composer, built to the Claude mobile reference: one white
@@ -209,12 +208,19 @@ class _HomeComposerState extends State<HomeComposer> {
                   color: listening ? h.burst : h.ink,
                   onTap: widget.onVoice,
                   label: l.voiceMode,
-                  pulse: listening,
+                  pulse: listening && !MediaQuery.disableAnimationsOf(context),
                   haptic: HapticFeedback.mediumImpact,
-                  child: _WaveBars(
-                    active: listening,
-                    color: h.card,
-                  ),
+                  child: listening
+                      ? LumenMotion(
+                          'recording',
+                          color: h.card,
+                          width: 23,
+                          height: 21,
+                          repeat: true,
+                          zoom: 1.24,
+                          fallback: _WaveBars(color: h.card),
+                        )
+                      : _WaveBars(color: h.card),
                 ),
                 const SizedBox(width: 2),
                 // Dictation: the words land in the field for editing.
@@ -275,9 +281,7 @@ class _HomeComposerState extends State<HomeComposer> {
                                 ? Icons.arrow_upward_rounded
                                 : Icons.add_rounded),
                       key: ValueKey<String>(
-                        widget.streaming
-                            ? 'stop'
-                            : (action ? 'send' : 'add'),
+                        widget.streaming ? 'stop' : (action ? 'send' : 'add'),
                       ),
                       size: action ? 18 : 20,
                       color: action ? Colors.white : h.ink,
@@ -400,8 +404,7 @@ class _RoundButtonState extends State<_RoundButton> {
             alignment: Alignment.center,
             clipBehavior: Clip.none,
             children: <Widget>[
-              if (widget.pulse)
-                _Pulse(color: widget.color, size: widget.box),
+              if (widget.pulse) _Pulse(color: widget.color, size: widget.box),
               AnimatedScale(
                 scale: _down ? 0.9 : 1,
                 duration: const Duration(milliseconds: 120),
@@ -487,81 +490,31 @@ class _PulsePainter extends CustomPainter {
   bool shouldRepaint(_PulsePainter old) => old.t != t || old.color != color;
 }
 
-/// The five-bar waveform in the black circle: still when idle, moving while it
-/// records.
-class _WaveBars extends StatefulWidget {
-  const _WaveBars({required this.active, required this.color});
+/// Still waveform when idle, whilst loading, or with reduced motion.
+class _WaveBars extends StatelessWidget {
+  const _WaveBars({required this.color});
 
-  final bool active;
   final Color color;
+  static const List<double> _heights = <double>[6, 11, 16, 11, 6];
 
   @override
-  State<_WaveBars> createState() => _WaveBarsState();
-}
-
-class _WaveBarsState extends State<_WaveBars>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  );
-  static const List<double> _idle = <double>[6, 11, 16, 11, 6];
-  static const List<double> _phase = <double>[0, .35, .7, .2, .55];
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.active) _c.repeat();
-  }
-
-  @override
-  void didUpdateWidget(covariant _WaveBars old) {
-    super.didUpdateWidget(old);
-    if (widget.active && !old.active) _c.repeat();
-    if (!widget.active && old.active) {
-      _c.stop();
-      _c.value = 0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (BuildContext context, Widget? child) => Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: <Widget>[
-          for (int i = 0; i < 5; i++)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 1.1),
-              child: Container(
-                width: 2.2,
-                height: widget.active
-                    ? 5 +
-                          11 *
-                              (0.5 +
-                                  0.5 *
-                                      math.sin(
-                                        (_c.value + _phase[i]) * 2 * math.pi,
-                                      ))
-                    : _idle[i],
-                decoration: BoxDecoration(
-                  color: widget.color,
-                  borderRadius: BorderRadius.circular(1.6),
-                ),
-              ),
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: <Widget>[
+      for (final double height in _heights)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 1.1),
+          child: Container(
+            width: 2.2,
+            height: height,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(1.6),
             ),
-        ],
-      ),
-    );
-  }
+          ),
+        ),
+    ],
+  );
 }
 
 class _ModelPill extends StatefulWidget {
