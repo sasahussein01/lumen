@@ -18,6 +18,7 @@ import 'widgets/common.dart';
 import 'widgets/composer.dart';
 import 'widgets/markdown_view.dart';
 import 'widgets/steps.dart';
+import 'widgets/lumen_avatar.dart';
 import 'widgets/motion.dart';
 import 'widgets/pickers.dart';
 
@@ -673,7 +674,11 @@ class MessageTile extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 12),
               child: Row(
                 children: <Widget>[
-                  AppMark(size: 19, accent: accent),
+                  LumenAvatar(
+                    color: scheme.onSurface,
+                    size: 20,
+                    working: message.streaming,
+                  ),
                   const SizedBox(width: 8),
                   Text(
                     'Lumen',

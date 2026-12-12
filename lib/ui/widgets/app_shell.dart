@@ -71,15 +71,8 @@ class _TopBar extends StatelessWidget {
     final bool dark = Theme.of(context).brightness == Brightness.dark;
     final Color fg = dark ? Palette.text : Palette.textLight;
     return Container(
-      height: 52,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: dark ? Palette.stroke : const Color(0x11000000),
-          ),
-        ),
-      ),
+      height: 56,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Row(
         children: <Widget>[
           if (leading != null) leading! else const SizedBox(width: 8),
@@ -130,11 +123,17 @@ class AppIconButton extends StatelessWidget {
       child: InkResponse(
         onTap: onPressed,
         radius: 24,
-        child: Padding(
-          padding: const EdgeInsets.all(10),
+        child: Container(
+          margin: const EdgeInsets.all(4),
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(
+            color: fg.withValues(alpha: 0.07),
+            shape: BoxShape.circle,
+            border: Border.all(color: fg.withValues(alpha: 0.05)),
+          ),
           child: Icon(
             icon,
-            size: 22,
+            size: 20,
             color: onPressed == null ? fg.withValues(alpha: 0.35) : fg,
           ),
         ),
