@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+
 
 import '../../core/app_settings.dart';
 import '../../core/theme.dart';
@@ -14,10 +14,18 @@ class AppMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassContainer(
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
       width: size,
       height: size,
-      shape: const LiquidRoundedSuperellipse(borderRadius: 18),
+      decoration: BoxDecoration(
+        color: dark ? Palette.surface : Palette.surfaceLight,
+        borderRadius: BorderRadius.circular(size * 0.3),
+        border: Border.all(color: dark ? Palette.stroke : const Color(0x14000000)),
+        gradient: RadialGradient(
+          colors: <Color>[accent.withValues(alpha: 0.22), accent.withValues(alpha: 0.04)],
+        ),
+      ),
       child: Center(
         child: Icon(Icons.auto_awesome_rounded, size: size * 0.44, color: accent),
       ),

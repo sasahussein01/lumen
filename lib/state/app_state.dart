@@ -9,9 +9,10 @@ import '../data/models.dart';
 import '../data/repository.dart';
 
 class AppState extends ChangeNotifier {
-  AppState(this.repo);
+  AppState(this.repo, {this.rootOverride});
 
   final Repository repo;
+  final Directory? rootOverride;
   final HttpAiClient client = HttpAiClient();
 
   AppSettings settings = const AppSettings();
@@ -24,7 +25,7 @@ class AppState extends ChangeNotifier {
   bool onboarded = false;
 
   Future<void> load() async {
-    await repo.init();
+    await repo.init(rootOverride: rootOverride);
     settings = await repo.loadSettings();
     onboarded = (await repo.prefs).getBool('onboarded') ?? false;
     providers = await repo.loadProviders();

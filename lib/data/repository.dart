@@ -14,9 +14,9 @@ class Repository {
   late final Directory mediaDir;
   SharedPreferences? _prefs;
 
-  Future<void> init() async {
-    final Directory base = await getApplicationDocumentsDirectory();
-    root = Directory('${base.path}/lumen');
+  Future<void> init({Directory? rootOverride}) async {
+    final Directory base = rootOverride ?? await getApplicationDocumentsDirectory();
+    root = rootOverride != null ? base : Directory('${base.path}/lumen');
     chatsDir = Directory('${root.path}/chats');
     workspaceDir = Directory('${root.path}/workspace');
     mediaDir = Directory('${root.path}/media');

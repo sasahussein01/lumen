@@ -276,7 +276,7 @@ class AppNavBar extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
         child: Container(
-          height: 64,
+          height: 70,
           decoration: BoxDecoration(
             color: dark ? Palette.surface : Palette.surfaceLight,
             borderRadius: BorderRadius.circular(32),
@@ -291,12 +291,12 @@ class AppNavBar extends StatelessWidget {
                   borderRadius: BorderRadius.circular(28),
                   onTap: () => onSelected(i),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                    padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
                     child: Center(
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 220),
                         curve: Curves.easeOutCubic,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
                           color: active
                               ? (dark ? Palette.surfaceAlt : const Color(0xFFE9E4DC))
@@ -313,9 +313,12 @@ class AppNavBar extends StatelessWidget {
                                   ? (dark ? Palette.text : Palette.textLight)
                                   : (dark ? Palette.textFaint : Palette.textDimLight),
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: 2),
                             Text(
                               item.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.clip,
+                              softWrap: false,
                               style: appText(
                                 size: 10.5,
                                 weight: active ? FontWeight.w600 : FontWeight.w400,

@@ -449,13 +449,17 @@ class _CodeBlockState extends State<CodeBlock> {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-            child: SelectableText(
-              widget.code,
-              style: TextStyle(
-                fontFamily: 'JetBrainsMono',
-                fontSize: 12.5,
-                height: 1.55,
-                color: scheme.onSurface.withValues(alpha: 0.92),
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: SelectableText(
+                widget.code,
+                textAlign: TextAlign.left,
+                style: TextStyle(
+                  fontFamily: 'JetBrainsMono',
+                  fontSize: 12.5,
+                  height: 1.55,
+                  color: scheme.onSurface.withValues(alpha: 0.92),
+                ),
               ),
             ),
           ),

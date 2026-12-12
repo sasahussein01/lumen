@@ -14,6 +14,7 @@ import 'package:lumen/data/models.dart';
 import 'package:lumen/data/repository.dart';
 import 'package:lumen/state/app_state.dart';
 import 'package:lumen/ui/chat_page.dart';
+import 'package:lumen/ui/onboarding.dart';
 import 'package:lumen/ui/home_page.dart';
 import 'package:lumen/ui/profile_page.dart';
 import 'package:lumen/ui/settings/models_page.dart';
@@ -47,6 +48,12 @@ class Lumen extends StatelessWidget {
 ''';
 
 Future<void> _loadFonts() async {
+  final File icons = File('/tmp/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+  if (icons.existsSync()) {
+    final FontLoader material = FontLoader('MaterialIcons')
+      ..addFont(Future<ByteData>.value(ByteData.sublistView(icons.readAsBytesSync())));
+    await material.load();
+  }
   final FontLoader rubik = FontLoader('Rubik')
     ..addFont(rootBundle.load('assets/fonts/Rubik.ttf'));
   await rubik.load();
@@ -55,16 +62,17 @@ Future<void> _loadFonts() async {
   await mono.load();
 }
 
-Future<AppState> _state() async {
+Future<AppState> _state(WidgetTester tester) async {
   TestWidgetsFlutterBinding.ensureInitialized();
   final Directory temp = Directory.systemTemp.createTempSync('lumen_test');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-    const MethodChannel('plugins.flutter.io/path_provider'),
-    (MethodCall call) async => temp.path,
-  );
   SharedPreferences.setMockInitialValues(<String, Object>{});
-  final AppState state = AppState(Repository());
-  await state.load();
+  final AppState state = AppState(Repository(), rootOverride: temp);
+  await tester.runAsync(() async {
+    await state.load();
+    await state.repo.writeWorkspaceFile('notes.md', '# notes');
+    await state.repo.writeWorkspaceFile('plan.dart', 'void main() {}');
+  });
+  state.bumpWorkspace();
   state.settings = const AppSettings(
     userName: 'مصطفى',
     accent: AccentChoice.sand,
@@ -98,17 +106,12 @@ Future<AppState> _state() async {
   state.conversations.addAll(<Conversation>[chat, chat2, chat3]);
   state.activeId = chat.id;
 
-  await state.repo.writeWorkspaceFile('notes.md', '# ملاحظات\n- نقطة أولى\n');
-  await state.repo.writeWorkspaceFile('plan.dart', 'void main() {}\n');
-  state.bumpWorkspace();
   return state;
 }
 
 Widget _host(AppState state, Widget page) {
   final AppSettings s = state.settings;
-  return LiquidGlassWidgets.wrap(
-    theme: const GlassThemeData.ios27(),
-    child: MaterialApp(
+  return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(s, Brightness.dark),
       locale: const Locale('ar'),
@@ -123,7 +126,6 @@ Widget _host(AppState state, Widget page) {
         child: child ?? const SizedBox.shrink(),
       ),
       home: page,
-    ),
   );
 }
 
@@ -141,12 +143,12 @@ void main() {
   setUpAll(_loadFonts);
 
   testWidgets('home', (WidgetTester tester) async {
-    final AppState state = await _state();
+    final AppState state = await _state(tester);
     await _shoot(tester, state, HomePage(state: state), '01_home');
   });
 
   testWidgets('chat', (WidgetTester tester) async {
-    final AppState state = await _state();
+    final AppState state = await _state(tester);
     await _shoot(
       tester,
       state,
@@ -156,32 +158,71 @@ void main() {
   });
 
   testWidgets('settings', (WidgetTester tester) async {
-    final AppState state = await _state();
+    final AppState state = await _state(tester);
     await _shoot(tester, state, SettingsPage(state: state), '03_settings');
   });
 
   testWidgets('appearance', (WidgetTester tester) async {
-    final AppState state = await _state();
+    final AppState state = await _state(tester);
     await _shoot(tester, state, AppearancePage(state: state), '04_appearance');
   });
 
   testWidgets('models', (WidgetTester tester) async {
-    final AppState state = await _state();
+    final AppState state = await _state(tester);
     await _shoot(tester, state, ModelsPage(state: state), '05_models');
   });
 
   testWidgets('workspace', (WidgetTester tester) async {
-    final AppState state = await _state();
+    final AppState state = await _state(tester);
     await _shoot(tester, state, WorkspacePage(state: state), '06_workspace');
   });
 
   testWidgets('profile', (WidgetTester tester) async {
-    final AppState state = await _state();
+    final AppState state = await _state(tester);
     await _shoot(tester, state, ProfilePage(state: state), '07_profile');
   });
 
+  testWidgets('onboarding', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shoot(
+      tester,
+      state,
+      OnboardingPage(
+        accent: accentColorOf(state.settings.accent),
+        onDone: () {},
+        onLanguage: (String code) {},
+      ),
+      '09_onboarding',
+    );
+  });
+
+  testWidgets('light settings', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    state.settings = state.settings.copyWith(themeMode: ThemeMode.light);
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    final AppSettings s = state.settings;
+    await tester.pumpWidget(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildAppTheme(s, Brightness.light),
+      locale: const Locale('ar'),
+      supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      builder: (BuildContext context, Widget? child) =>
+          L10nScope(l10n: const L10n(true), child: child ?? const SizedBox.shrink()),
+      home: SettingsPage(state: state),
+    ));
+    await tester.pump(const Duration(milliseconds: 600));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/10_settings_light.png'));
+  });
+
   testWidgets('behavior', (WidgetTester tester) async {
-    final AppState state = await _state();
+    final AppState state = await _state(tester);
     await _shoot(tester, state, BehaviorPage(state: state), '08_behavior');
   });
 }
