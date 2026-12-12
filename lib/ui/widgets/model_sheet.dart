@@ -202,7 +202,7 @@ class ModelSheet extends StatelessWidget {
                     children: <Widget>[
                       _PlainRow(
                         label: l.effort,
-                        value: '${state.settings.temperature.toStringAsFixed(1)}',
+                        value: state.settings.temperature.toStringAsFixed(1),
                         ink: ink,
                         dim: dim,
                       ),

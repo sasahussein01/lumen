@@ -360,12 +360,12 @@ class _SheetRow extends StatelessWidget {
                 style: appText(size: 15.5, color: ink),
               ),
             ),
-            if (value != null)
+            if (value case final String text)
               Padding(
                 padding: const EdgeInsetsDirectional.only(end: 8),
-                child: Text(value!, style: appText(size: 13.5, color: dim)),
+                child: Text(text, style: appText(size: 13.5, color: dim)),
               ),
-            if (trailing != null) trailing!,
+            ?trailing,
             if (showChevron)
               Icon(
                 rtl ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
