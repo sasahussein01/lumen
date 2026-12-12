@@ -79,7 +79,7 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
           opacity: _curve,
           child: GestureDetector(
             onTap: widget.onClose,
-            child: Container(color: Colors.black.withValues(alpha: 0.38)),
+            child: Container(color: Colors.black),
           ),
         ),
         Align(
@@ -100,7 +100,7 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                   filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
                   child: Container(
                     decoration: BoxDecoration(
-                      color: scheme.surface.withValues(alpha: 0.72),
+                      color: scheme.surface,
                       border: Border(
                         right: BorderSide(
                           color: scheme.onSurface.withValues(alpha: 0.06),

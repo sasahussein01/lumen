@@ -66,6 +66,7 @@ class _SliderRow extends StatelessWidget {
                   ? Palette.surfaceAlt
                   : const Color(0xFFE4DED6),
               thumbColor: accent,
+              tickMarkShape: SliderTickMarkShape.noTickMark,
               overlayShape: SliderComponentShape.noOverlay,
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
             ),

@@ -40,7 +40,7 @@ class SettingsScaffold extends StatelessWidget {
       ),
       actions: actions,
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 40),
+        padding: const EdgeInsets.only(bottom: 56),
         children: <Widget>[...children, const SizedBox(height: 20)],
       ),
     );

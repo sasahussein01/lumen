@@ -162,6 +162,7 @@ Future<void> _shoot(
   String name, {
   Size logical = const Size(360, 780),
   double textScale = 1.0,
+  double scroll = 0,
 }) async {
   tester.view.physicalSize = logical * 2;
   tester.view.devicePixelRatio = 2.0;
@@ -181,6 +182,14 @@ Future<void> _shoot(
   });
   await tester.pump(const Duration(milliseconds: 900));
   await tester.pump(const Duration(milliseconds: 600));
+  if (scroll != 0) {
+    await tester.drag(
+      find.byType(Scrollable).first,
+      Offset(0, -scroll),
+      warnIfMissed: false,
+    );
+    await tester.pumpAndSettle();
+  }
   await expectLater(
     find.byType(MaterialApp),
     matchesGoldenFile('goldens/$name.png'),
@@ -207,7 +216,8 @@ void main() {
 
   testWidgets('settings', (WidgetTester tester) async {
     final AppState state = await _state(tester);
-    await _shoot(tester, state, SettingsPage(state: state), '03_settings');
+    await _shoot(tester, state, SettingsPage(state: state), '03_settings',
+        scroll: 210);
   });
 
   testWidgets('appearance', (WidgetTester tester) async {
@@ -270,6 +280,12 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 600));
+    await tester.drag(
+      find.byType(Scrollable).first,
+      const Offset(0, -210),
+      warnIfMissed: false,
+    );
+    await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/10_settings_light.png'),
