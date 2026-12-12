@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ai/ai_client.dart';
 import '../core/app_settings.dart';
+import '../data/links.dart';
 import '../data/models.dart';
 import '../data/web_search.dart';
 import '../data/repository.dart';
@@ -17,6 +18,9 @@ class AppState extends ChangeNotifier {
   final Repository repo;
   final Directory? rootOverride;
   final HttpAiClient client = HttpAiClient();
+
+  /// Google and GitHub tokens live in the keystore behind this.
+  final LinkStore links = LinkStore();
 
   AppSettings settings = const AppSettings();
   List<ProviderConfig> providers = <ProviderConfig>[];

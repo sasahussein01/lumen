@@ -9,6 +9,7 @@ import '../../data/auth.dart';
 import '../lock_gate.dart';
 import '../profile_page.dart';
 import '../widgets/app_shell.dart';
+import 'linked_accounts.dart';
 import '../widgets/common.dart';
 import 'models_page.dart';
 import 'stats_page.dart';
@@ -143,6 +144,33 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ),
               ),
+            ),
+            AppGroup(
+              header: l.linkedAccounts,
+              children: <Widget>[
+                LinkedAccounts(
+                  store: state.links,
+                  onGoogle: () async {
+                    final AuthService auth = await AuthService.load();
+                    if (!context.mounted) return;
+                    await Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (BuildContext context) => Scaffold(
+                          body: AuthPage(
+                            auth: auth,
+                            onSignedIn: (AuthAccount account) async {
+                              await state.links.saveGoogle(account.email);
+                              if (context.mounted) {
+                                Navigator.of(context).maybePop();
+                              }
+                            },
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
             ),
             AppGroup(
               header: l.accountTitle,

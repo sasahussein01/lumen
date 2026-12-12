@@ -34,6 +34,7 @@ import 'package:lumen/ui/home_page.dart';
 import 'package:lumen/ui/widgets/home_composer.dart';
 import 'package:lumen/ui/profile_page.dart';
 import 'package:lumen/ui/settings/models_page.dart';
+import 'package:lumen/ui/settings/linked_accounts.dart';
 import 'package:lumen/ui/settings/settings_page.dart';
 import 'package:lumen/ui/settings/settings_subpages.dart';
 import 'package:lumen/ui/workspace_page.dart';
@@ -2225,6 +2226,27 @@ void _motionTests() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/113_edit_banner_light.png'),
+    );
+  });
+
+  testWidgets('the linked accounts section', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shoot(
+      tester,
+      state,
+      Scaffold(
+        body: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: AppGroup(
+              header: const L10n(true).linkedAccounts,
+              children: <Widget>[LinkedAccounts(store: state.links)],
+            ),
+          ),
+        ),
+      ),
+      '124_linked_accounts_light',
+      light: true,
     );
   });
 

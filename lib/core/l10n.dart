@@ -74,6 +74,21 @@ class L10n {
   String get authOr => _s('أو', 'or');
   String get authGoogle => _s('المتابعة بجوجل', 'Continue with Google');
   String get authGateTitle => _s('أهلاً بيك في Lumen', 'Welcome to Lumen');
+  String get linkedAccounts => _s('الحسابات المرتبطة', 'Linked accounts');
+  String get linkGoogle => _s('ربط حساب جوجل', 'Link a Google account');
+  String get linkGithub => _s('ربط حساب جيت هاب', 'Link a GitHub account');
+  String get linkAction => _s('اربط', 'Link');
+  String get unlinkAction => _s('إلغاء الربط', 'Unlink');
+  String get notLinked => _s('غير مربوط', 'Not linked');
+  String get githubTokenHint => _s('الصق التوكن هنا', 'Paste the token here');
+  String get linkGithubBody => _s(
+    'اعمل توكن من جيت هاب بصلاحية repo و الصقه هنا. بيتخزن مشفر على الجهاز و مش بيتبعت لحد.',
+    'Create a GitHub token with repo scope and paste it here. It is stored encrypted on this device and never sent anywhere else.',
+  );
+  String get githubTokenBad => _s(
+    'التوكن مش مظبوط أو مش شغال.',
+    'That token is not valid.',
+  );
   String get authGateBody => _s(
     'سجّل دخولك تحفظ محادثاتك معاك، أو كمّل من غير حساب.',
     'Sign in to keep your chats with you, or carry on without an account.',
