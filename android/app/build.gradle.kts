@@ -43,6 +43,15 @@ android {
         }
     }
 
+    // The speech engine's libraries arrive through a plugin, and the ABI filter
+    // above does not reach them: they are dropped from the package here, so the
+    // emulator's build of the engine stops riding along in his download.
+    packaging {
+        jniLibs {
+            excludes += listOf("lib/x86_64/**", "lib/x86/**")
+        }
+    }
+
     signingConfigs {
         create("release") {
             if (keystorePropertiesFile.exists()) {
