@@ -97,7 +97,7 @@ class _BootScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const ColoredBox(
-      color: Color(0xFF0A0F1E),
+      color: Color(0xFF0E0E0D),
       child: Center(child: AppMark(accent: Color(0xFF60A5FA))),
     );
   }
