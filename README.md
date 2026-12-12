@@ -38,3 +38,18 @@ public, rotate the key first.
 - Icons: Material rounded icon set (Apache 2.0) and cupertino_icons (MIT).
 - Apple SF Pro / SF Arabic and AppleColorEmoji are not bundled: Apple's licence does not allow
   shipping them inside an Android app. Emoji render through the Android system emoji font.
+
+## Screenshots
+
+`test/screens_test.dart` renders every page off-device at 720x1560 through Flutter's own
+renderer and writes PNGs to `test/goldens/`. Run:
+
+```
+flutter test test/screens_test.dart --update-goldens
+```
+
+Two things that will waste an hour if forgotten:
+- Real file IO inside a widget test only completes inside `tester.runAsync(...)`. Without it the
+  test hangs before the first frame, which looks like a rendering problem and is not one.
+- The Material icon font must be loaded explicitly with a `FontLoader('MaterialIcons')` pointing at
+  the SDK's `MaterialIcons-Regular.otf`, otherwise every icon renders as an empty box.
