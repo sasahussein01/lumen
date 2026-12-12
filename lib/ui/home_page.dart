@@ -235,9 +235,10 @@ class HomePageState extends State<HomePage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 10, 12, 0),
                 child: Row(
+                  // Menu first, mark last: in RTL the row starts at the right,
+                  // so the drawer button lands on the right edge the way an
+                  // Arabic app puts it, and on the left in English.
                   children: <Widget>[
-                    AppMark(size: 26, accent: h.burst),
-                    const Spacer(),
                     IconButton(
                       onPressed: () => setState(() => _drawerOpen = true),
                       icon: Icon(Icons.menu_rounded, size: 24, color: h.ink),
@@ -250,6 +251,8 @@ class HomePageState extends State<HomePage> {
                       splashRadius: 20,
                       tooltip: l.recentChats,
                     ),
+                    const Spacer(),
+                    AppMark(size: 26, accent: h.burst),
                   ],
                 ),
               ),

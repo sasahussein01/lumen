@@ -111,7 +111,7 @@ class _HomeComposerState extends State<HomeComposer> {
                     style: appText(
                       size: 12.5,
                       weight: FontWeight.w600,
-                      color: h.purple,
+                      color: h.signal,
                     ),
                   ),
                   const Spacer(),

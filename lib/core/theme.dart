@@ -57,12 +57,12 @@ class HomeColors {
     required this.ink,
     required this.grey,
     required this.hairline,
-    required this.purple,
+    required this.signal,
     required this.burst,
     required this.shadow,
   });
 
-  final Color page, card, pale, ink, grey, hairline, purple, burst, shadow;
+  final Color page, card, pale, ink, grey, hairline, signal, burst, shadow;
 
   static HomeColors of(Brightness brightness) =>
       brightness == Brightness.dark ? dark : light;
@@ -74,7 +74,9 @@ class HomeColors {
     ink: Color(0xFF262521),
     grey: Color(0xFF8A8880),
     hairline: Color(0xFFEFEEE9),
-    purple: Color(0xFF705AE0),
+    // Warm clay, not the reference's blue-violet: he does not want blue
+    // anywhere in the app. 4.97 on the pale row in light mode.
+    signal: Color(0xFFA9492A),
     burst: Color(0xFFD97757),
     shadow: Color(0x1A2B2620),
   );
@@ -86,7 +88,7 @@ class HomeColors {
     ink: Palette.text,
     grey: Color(0xFF9A948A),
     hairline: Color(0x14FFFFFF),
-    purple: Color(0xFFA695F5),
+    signal: Color(0xFFE08A68),
     burst: Color(0xFFE08A68),
     shadow: Color(0x66000000),
   );
