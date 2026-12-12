@@ -123,7 +123,7 @@ class L10n {
   String get next => _s('التالي', 'Next');
   String get enterApp => _s('ابدأ الاستخدام', 'Enter');
   String get onboardingWelcome =>
-      _s('مساعدك الشخصي للمحادثة و الكتابة و الكود، كله على جهازك.', 'Your personal assistant for chat, writing and code, all on your device.');
+      _s('مساعدك للمحادثة و الكتابة و الكود.', 'Your assistant for chat, writing and code.');
   String get onboardingLanguageTitle => _s('اختار اللغة', 'Choose your language');
   String get onboardingLanguageBody =>
       _s('هتتغير لغة التطبيق و اتجاه النص فوراً، و تقدر تغيرها بعدين من الإعدادات.', 'The app language and text direction change right away, and you can change it later in settings.');
@@ -134,6 +134,7 @@ class L10n {
       _s('مساحة عمل تحفظ فيها الأكواد و الملفات من الردود.', 'A workspace that keeps code and files from replies.');
   String get onboardingFeatureModels =>
       _s('نماذج جاهزة من غير مفاتيح، و أي مزوّد متوافق مع OpenAI.', 'Ready models with no keys, plus any OpenAI-compatible provider.');
+  String stepsTitle(int n) => arabic ? 'نفّذ $n خطوة' : (n == 1 ? 'Ran 1 step' : 'Ran $n steps');
   String get pinned => _s('مثبتة', 'Pinned');
   String get exportDone => _s('التصدير اتحفظ في مساحة العمل', 'Export saved to the workspace');
   String get noProvider => _s('ضيف مزوّد من الإعدادات', 'Add a provider in settings');

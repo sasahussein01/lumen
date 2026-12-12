@@ -13,6 +13,7 @@ import 'widgets/app_shell.dart';
 import 'widgets/common.dart';
 import 'widgets/composer.dart';
 import 'widgets/markdown_view.dart';
+import 'widgets/steps.dart';
 import 'widgets/motion.dart';
 import 'widgets/pickers.dart';
 
@@ -400,6 +401,7 @@ class MessageTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
+                if (message.steps.isNotEmpty) StepGroup(steps: message.steps, accent: accent),
                 if (message.text.isEmpty && message.streaming)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),

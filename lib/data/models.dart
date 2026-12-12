@@ -24,6 +24,38 @@ class Attachment {
       );
 }
 
+class ToolStep {
+  ToolStep({
+    required this.action,
+    required this.target,
+    required this.millis,
+    this.ok = true,
+    this.detail,
+  });
+
+  final String action;
+  final String target;
+  final int millis;
+  final bool ok;
+  final String? detail;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'action': action,
+        'target': target,
+        'millis': millis,
+        'ok': ok,
+        if (detail != null) 'detail': detail,
+      };
+
+  static ToolStep fromJson(Map<String, dynamic> json) => ToolStep(
+        action: json['action'] as String? ?? '',
+        target: json['target'] as String? ?? '',
+        millis: (json['millis'] as num?)?.toInt() ?? 0,
+        ok: json['ok'] as bool? ?? true,
+        detail: json['detail'] as String?,
+      );
+}
+
 class ChatMessage {
   ChatMessage({
     String? id,
@@ -31,17 +63,20 @@ class ChatMessage {
     this.text = '',
     DateTime? createdAt,
     List<Attachment>? attachments,
+    List<ToolStep>? steps,
     this.streaming = false,
     this.error,
   })  : id = id ?? newId(),
         createdAt = createdAt ?? DateTime.now(),
-        attachments = attachments ?? <Attachment>[];
+        attachments = attachments ?? <Attachment>[],
+        steps = steps ?? <ToolStep>[];
 
   final String id;
   final Role role;
   String text;
   final DateTime createdAt;
   final List<Attachment> attachments;
+  final List<ToolStep> steps;
   bool streaming;
   String? error;
 
@@ -51,6 +86,7 @@ class ChatMessage {
         'text': text,
         'createdAt': createdAt.toIso8601String(),
         'attachments': attachments.map((Attachment a) => a.toJson()).toList(),
+        'steps': steps.map((ToolStep s) => s.toJson()).toList(),
       };
 
   static ChatMessage fromJson(Map<String, dynamic> json) => ChatMessage(
@@ -60,6 +96,9 @@ class ChatMessage {
         createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
         attachments: (json['attachments'] as List<dynamic>? ?? <dynamic>[])
             .map((dynamic e) => Attachment.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        steps: (json['steps'] as List<dynamic>? ?? <dynamic>[])
+            .map((dynamic e) => ToolStep.fromJson(e as Map<String, dynamic>))
             .toList(),
       );
 }

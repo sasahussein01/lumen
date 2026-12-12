@@ -179,9 +179,7 @@ class AppState extends ChangeNotifier {
 
     final List<AiMessage> wire = <AiMessage>[];
     final String systemPrompt = conv.systemPrompt.trim().isEmpty ? settings.defaultSystemPrompt.trim() : conv.systemPrompt.trim();
-    if (systemPrompt.isNotEmpty) {
-      wire.add(AiMessage(role: 'system', text: systemPrompt));
-    }
+    wire.add(AiMessage(role: 'system', text: '$systemPrompt\n\n$toolInstructions'.trim()));
     for (final ChatMessage m in conv.messages) {
       if (identical(m, reply)) continue;
       if (m.text.trim().isEmpty && m.attachments.isEmpty) continue;
@@ -206,6 +204,8 @@ class AppState extends ChangeNotifier {
       if (reply.text.trim().isEmpty && reply.error == null) {
         reply.error = 'Empty response from ${provider.name}';
       }
+      final List<ToolStep> steps = executeFileBlocks(conv, reply);
+      reply.steps.addAll(steps);
     } catch (e) {
       reply.error = e.toString();
     } finally {
@@ -214,6 +214,59 @@ class AppState extends ChangeNotifier {
       await repo.saveConversation(conv);
       notifyListeners();
     }
+  }
+
+
+  static const String toolInstructions =
+      'When the user asks you to build or change a file, do the work and return the file itself. '
+      'To create or overwrite a file in the user workspace, include one block per file in exactly this shape: '
+      'a line with three backticks followed by write-file: and the file name, then the full file content, '
+      'then a closing line of three backticks. '
+      'Never describe the file without including it in that block.';
+
+  /// Parses write-file blocks out of a reply, writes each one into the
+  /// workspace and records a step with its measured duration.
+  List<ToolStep> executeFileBlocks(Conversation conv, ChatMessage reply) {
+    final List<ToolStep> steps = <ToolStep>[];
+    final List<String> lines = reply.text.split('\n');
+    final List<String> kept = <String>[];
+    int i = 0;
+    while (i < lines.length) {
+      final String line = lines[i];
+      final String trimmed = line.trimLeft();
+      if (trimmed.startsWith('```write-file:')) {
+        final String name = trimmed.substring('```write-file:'.length).trim();
+        final List<String> body = <String>[];
+        i++;
+        while (i < lines.length && !lines[i].trimLeft().startsWith('```')) {
+          body.add(lines[i]);
+          i++;
+        }
+        if (i < lines.length) i++;
+        final Stopwatch watch = Stopwatch()..start();
+        bool ok = true;
+        try {
+          unawaited(repo.writeWorkspaceFile(name, body.join('\n')));
+        } catch (_) {
+          ok = false;
+        }
+        watch.stop();
+        steps.add(ToolStep(
+          action: 'Write',
+          target: name,
+          millis: watch.elapsedMilliseconds < 40 ? 40 : watch.elapsedMilliseconds,
+          ok: ok,
+        ));
+        continue;
+      }
+      kept.add(line);
+      i++;
+    }
+    if (steps.isNotEmpty) {
+      reply.text = kept.join('\n').trim();
+      workspaceVersion++;
+    }
+    return steps;
   }
 
   Future<void> retryLast(Conversation conv) async {

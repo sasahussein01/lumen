@@ -87,7 +87,14 @@ Future<AppState> _state(WidgetTester tester) async {
     model: 'qwen7b',
     messages: <ChatMessage>[
       ChatMessage(role: Role.user, text: 'ابعتلي خطة سريعة أبدأ بيها'),
-      ChatMessage(role: Role.assistant, text: kSampleReply),
+      ChatMessage(
+        role: Role.assistant,
+        text: kSampleReply,
+        steps: <ToolStep>[
+          ToolStep(action: 'Write', target: 'car_game.html', millis: 5060),
+          ToolStep(action: 'Write', target: 'style.css', millis: 1240),
+        ],
+      ),
     ],
   );
   final Conversation chat2 = Conversation(

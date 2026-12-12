@@ -136,10 +136,10 @@ class HomePageState extends State<HomePage> {
               ),
               Expanded(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
+                    const Spacer(flex: 5),
                     AppMark(size: 64, accent: _accent),
-                    const SizedBox(height: 26),
+                    const SizedBox(height: 22),
                     RotatingGreeting(
                       accent: _accent,
                       color: fg,
@@ -150,6 +150,7 @@ class HomePageState extends State<HomePage> {
                         l.greetingAsk,
                       ],
                     ),
+                    const Spacer(flex: 4),
                   ],
                 ),
               ),

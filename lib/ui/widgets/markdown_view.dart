@@ -446,11 +446,11 @@ class _CodeBlockState extends State<CodeBlock> {
             ),
           ),
           Divider(height: 1, color: scheme.onSurface.withValues(alpha: 0.08)),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-            child: Directionality(
-              textDirection: TextDirection.ltr,
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
               child: SelectableText(
                 widget.code,
                 textAlign: TextAlign.left,
