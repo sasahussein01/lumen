@@ -166,6 +166,7 @@ class Conversation {
     this.providerId = '',
     this.model = '',
     this.pinned = false,
+    this.draft = '',
   }) : id = id ?? newId(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now(),
@@ -181,6 +182,10 @@ class Conversation {
   String model;
   bool pinned;
 
+  /// What he has typed and not sent yet, kept with the conversation so leaving
+  /// the chat does not throw it away.
+  String draft;
+
   ChatMessage? get lastMessage => messages.isEmpty ? null : messages.last;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -192,6 +197,7 @@ class Conversation {
     'providerId': providerId,
     'model': model,
     'pinned': pinned,
+    'draft': draft,
     'messages': messages.map((ChatMessage m) => m.toJson()).toList(),
   };
 
@@ -204,6 +210,7 @@ class Conversation {
     providerId: json['providerId'] as String? ?? '',
     model: json['model'] as String? ?? '',
     pinned: json['pinned'] as bool? ?? false,
+    draft: json['draft'] as String? ?? '',
     messages: (json['messages'] as List<dynamic>? ?? <dynamic>[])
         .map((dynamic e) => ChatMessage.fromJson(e as Map<String, dynamic>))
         .toList(),

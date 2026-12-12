@@ -295,6 +295,29 @@ class L10n {
   String messagesCount(int n) =>
       arabic ? '$n رسالة' : (n == 1 ? '1 message' : '$n messages');
   String get pinnedLabel => _s('مثبتة', 'Pinned');
+  String get pinChat => _s('ثبّت المحادثة', 'Pin chat');
+  String get unpinChat => _s('شيل التثبيت', 'Unpin chat');
+  String get draftPrefix => _s('مسودة: ', 'Draft: ');
+  String get searchNoResults => _s('مفيش نتايج', 'No matches');
+  String get statistics => _s('الإحصائيات', 'Statistics');
+  String get statsChats => _s('محادثات', 'Chats');
+  String get statsMessages => _s('رسايل', 'Messages');
+  String get statsWords => _s('كلمات', 'Words');
+  String get statsDays => _s('أيام نشاط', 'Days active');
+  String get statsPinned => _s('محادثات مثبتة', 'Pinned chats');
+  String get statsTopModel => _s('أكتر موديل', 'Most used model');
+  String get statsLongest => _s('أطول محادثة', 'Longest chat');
+  String get statsNone => _s('لسه مفيش', 'Nothing yet');
+  String get exportChat => _s('صدّر المحادثة', 'Export chat');
+  String get appLock => _s('قفل التطبيق', 'App lock');
+  String get appLockOn => _s('مقفول', 'On');
+  String get appLockOff => _s('مفتوح', 'Off');
+  String get lockChoosePin => _s('اختار ٤ أرقام', 'Choose 4 digits');
+  String get lockEnterPin => _s('اكتب الرقم السري', 'Enter your PIN');
+  String get lockWrong => _s('الرقم غلط', 'Wrong PIN');
+  String get lockSaved => _s('اتقفل', 'Lock is on');
+  String get lockRemoved => _s('اتفتح', 'Lock is off');
+  String get lockChange => _s('غيّر الرقم', 'Change PIN');
 }
 
 class L10nScope extends InheritedWidget {

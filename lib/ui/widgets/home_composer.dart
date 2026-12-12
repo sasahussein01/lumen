@@ -6,7 +6,6 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import 'composer.dart' show AttachmentTile;
 import 'lumen_motion.dart';
-import 'motion.dart' show StreamingDots;
 
 /// The home screen's composer, built to the Claude mobile reference: one white
 /// card with a soft edge, a pale pill row across the top of it, the field under
@@ -112,52 +111,36 @@ class _HomeComposerState extends State<HomeComposer> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          // The pale row across the top of the card: a live control, not a
-          // banner. Tapping it turns web search on for the next message. While
-          // a reply is streaming it turns into the reply's own status line, in
-          // the same 38 pixels, so nothing jumps.
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            child: widget.streaming
-                ? _PillRow(
-                    key: const ValueKey<String>('replying'),
-                    colors: h,
-                    children: <Widget>[
-                      StreamingDots(color: h.signal, size: 5),
-                      const SizedBox(width: 9),
-                      Text(
-                        l.replying,
-                        style: appText(size: 12.5, color: h.ink),
-                      ),
-                    ],
-                  )
-                : _PillRow(
-                    key: const ValueKey<String>('search'),
-                    colors: h,
-                    onTap: widget.onToggleSearch,
-                    children: <Widget>[
-                      Text(
-                        l.webSearchPill,
-                        style: appText(
-                          size: 12.5,
-                          weight: FontWeight.w600,
-                          color: h.signal,
-                        ),
-                      ),
-                      const Spacer(),
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 180),
-                        child: Text(
-                          widget.searchOn ? l.webSearchOn : l.webSearchOff,
-                          key: ValueKey<bool>(widget.searchOn),
-                          style: appText(
-                            size: 12,
-                            color: widget.searchOn ? h.signal : h.ink,
-                          ),
-                        ),
-                      ),
-                    ],
+          // The pale row across the top of the card, exactly as the screenshot
+          // he sent: the clay web-search label on one side, the grey line on
+          // the other. It never changes shape, not while a reply streams and
+          // not when the field is focused, so the card is the same card in
+          // every state.
+          _PillRow(
+            colors: h,
+            onTap: widget.onToggleSearch,
+            children: <Widget>[
+              Text(
+                l.webSearchPill,
+                style: appText(
+                  size: 12.5,
+                  weight: FontWeight.w600,
+                  color: h.signal,
+                ),
+              ),
+              const Spacer(),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                child: Text(
+                  widget.searchOn ? l.webSearchOn : l.webSearchOff,
+                  key: ValueKey<bool>(widget.searchOn),
+                  style: appText(
+                    size: 12,
+                    color: widget.searchOn ? h.signal : h.ink,
                   ),
+                ),
+              ),
+            ],
           ),
           if (widget.attachments.isNotEmpty)
             Padding(
@@ -189,8 +172,20 @@ class _HomeComposerState extends State<HomeComposer> {
               cursorRadius: const Radius.circular(2),
               scrollPadding: const EdgeInsets.only(bottom: 140),
               decoration: InputDecoration.collapsed(
-                hintText: listening ? l.listeningNow : l.homeComposerHint,
-                hintStyle: appText(size: 16.5, color: h.grey, height: 1.32),
+                // The reply's own state shows here, in the line the placeholder
+                // already occupies, so the card keeps one shape.
+                hintText: listening
+                    ? l.listeningNow
+                    : (widget.streaming && !_hasText
+                          ? l.replying
+                          : l.homeComposerHint),
+                hintStyle: appText(
+                  size: 16.5,
+                  color: widget.streaming && !_hasText && !listening
+                      ? h.signal
+                      : h.grey,
+                  height: 1.32,
+                ),
               ),
             ),
           ),
@@ -301,7 +296,6 @@ class _HomeComposerState extends State<HomeComposer> {
 /// when it is a status line.
 class _PillRow extends StatefulWidget {
   const _PillRow({
-    super.key,
     required this.colors,
     required this.children,
     this.onTap,

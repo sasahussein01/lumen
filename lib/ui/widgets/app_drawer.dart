@@ -48,6 +48,10 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
   /// How far the panel has been dragged toward its closed edge.
   double _drag = 0;
 
+  /// The recents search: a real field, not a picture of one.
+  final TextEditingController _search = TextEditingController();
+  String _query = '';
+
   @override
   void initState() {
     super.initState();
@@ -235,15 +239,42 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                                     ),
                                   ),
                                   const SizedBox(width: 8),
-                                  Text(
-                                    l.searchChats,
-                                    style: appText(
-                                      size: 13.5,
-                                      color: scheme.onSurface.withValues(
-                                        alpha: 0.35,
+                                  Expanded(
+                                    child: TextField(
+                                      key: const Key('drawer-search'),
+                                      controller: _search,
+                                      onChanged: (String v) =>
+                                          setState(() => _query = v),
+                                      style: appText(
+                                        size: 13.5,
+                                        color: scheme.onSurface,
+                                      ),
+                                      cursorColor: widget.accent,
+                                      decoration: InputDecoration.collapsed(
+                                        hintText: l.searchChats,
+                                        hintStyle: appText(
+                                          size: 13.5,
+                                          color: scheme.onSurface.withValues(
+                                            alpha: 0.35,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
+                                  if (_query.isNotEmpty)
+                                    GestureDetector(
+                                      onTap: () {
+                                        _search.clear();
+                                        setState(() => _query = '');
+                                      },
+                                      child: Icon(
+                                        Icons.close_rounded,
+                                        size: 16,
+                                        color: scheme.onSurface.withValues(
+                                          alpha: 0.4,
+                                        ),
+                                      ),
+                                    ),
                                 ],
                               ),
                             ),
@@ -263,7 +294,7 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                                   ),
                                 ),
                                 Text(
-                                  '${widget.state.conversations.length}',
+                                  '${_query.isEmpty ? widget.state.conversations.length : widget.state.conversations.where((Conversation c) => _matches(c, _query)).length}',
                                   style: appText(
                                     size: 12.5,
                                     color: scheme.onSurface.withValues(
@@ -278,6 +309,7 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                               child: _RecentsList(
                                 state: widget.state,
                                 onOpenChat: widget.onOpenChat,
+                                query: _query,
                               ),
                             ),
                             const SizedBox(height: 10),
@@ -419,45 +451,135 @@ class _DrawerRow extends StatelessWidget {
   }
 }
 
+/// Whether a chat answers the search: its title, its draft, or what was last
+/// said in it.
+bool _matches(Conversation c, String query) {
+  final String q = query.trim().toLowerCase();
+  if (q.isEmpty) return true;
+  if (c.title.toLowerCase().contains(q)) return true;
+  if (c.draft.toLowerCase().contains(q)) return true;
+  final ChatMessage? last = c.lastMessage;
+  return last != null && last.text.toLowerCase().contains(q);
+}
+
 class _RecentsList extends StatelessWidget {
-  const _RecentsList({required this.state, required this.onOpenChat});
+  const _RecentsList({
+    required this.state,
+    required this.onOpenChat,
+    required this.query,
+  });
 
   final AppState state;
   final void Function(Conversation conversation) onOpenChat;
+  final String query;
 
   @override
   Widget build(BuildContext context) {
+    final L10n l = L10nScope.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final List<Conversation> chats = state.conversations.take(9).toList();
-    if (chats.isEmpty) {
+    final List<Conversation> hits = state.conversations
+        .where((Conversation c) => _matches(c, query))
+        .toList();
+    if (hits.isEmpty) {
       return Align(
         alignment: AlignmentDirectional.topStart,
-        child: Text(
-          L10nScope.of(context).noChatsTitle,
-          style: appText(
-            size: 13,
-            color: scheme.onSurface.withValues(alpha: 0.4),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            query.trim().isEmpty ? l.noChatsTitle : l.searchNoResults,
+            style: appText(
+              size: 13,
+              color: scheme.onSurface.withValues(alpha: 0.4),
+            ),
           ),
         ),
       );
     }
-    return ListView.builder(
+
+    final List<Conversation> pinned = hits
+        .where((Conversation c) => c.pinned)
+        .toList();
+    final List<Conversation> rest = hits
+        .where((Conversation c) => !c.pinned)
+        .toList();
+
+    final List<Widget> rows = <Widget>[];
+    if (pinned.isNotEmpty) {
+      rows.add(_Header(text: l.pinnedLabel, scheme: scheme));
+      for (final Conversation c in pinned) {
+        rows.add(_RecentRow(state: state, conv: c, onOpen: onOpenChat));
+      }
+      // No second "recent chats" header: the row above the list already names
+      // the section, so only the pinned group needs its own label.
+      if (rest.isNotEmpty) rows.add(const SizedBox(height: 8));
+    }
+    for (final Conversation c in rest) {
+      rows.add(_RecentRow(state: state, conv: c, onOpen: onOpenChat));
+    }
+    return ListView(
       padding: EdgeInsets.zero,
-      itemCount: chats.length,
-      itemBuilder: (BuildContext context, int index) {
-        final Conversation conv = chats[index];
-        return InkWell(
-          onTap: () => onOpenChat(conv),
-          borderRadius: BorderRadius.circular(14),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    conv.title.isEmpty
-                        ? L10nScope.of(context).newChat
-                        : conv.title,
+      children: rows,
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.text, required this.scheme});
+
+  final String text;
+  final ColorScheme scheme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 2, left: 4, right: 4),
+      child: Text(
+        text,
+        style: appText(
+          size: 11.5,
+          weight: FontWeight.w600,
+          color: scheme.onSurface.withValues(alpha: 0.38),
+        ),
+      ),
+    );
+  }
+}
+
+class _RecentRow extends StatelessWidget {
+  const _RecentRow({
+    required this.state,
+    required this.conv,
+    required this.onOpen,
+  });
+
+  final AppState state;
+  final Conversation conv;
+  final void Function(Conversation conversation) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final L10n l = L10nScope.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final String title = conv.title.isEmpty ? l.newChat : conv.title;
+    final String? sub = conv.draft.trim().isNotEmpty
+        ? '${l.draftPrefix}${conv.draft.trim()}'
+        : null;
+
+    return InkWell(
+      onTap: () => onOpen(conv),
+      onLongPress: () => _chatSheet(context, state, conv),
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: appText(
@@ -465,18 +587,139 @@ class _RecentsList extends StatelessWidget {
                       color: scheme.onSurface.withValues(alpha: 0.8),
                     ),
                   ),
+                  if (sub != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        sub,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: appText(
+                          size: 11.5,
+                          color: scheme.onSurface.withValues(alpha: 0.4),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Icon(
+              conv.pinned
+                  ? Icons.push_pin_rounded
+                  : Icons.chat_bubble_outline_rounded,
+              size: 16,
+              color: scheme.onSurface.withValues(
+                alpha: conv.pinned ? 0.7 : 0.35,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Long-press on a chat: pin it to the top, rename it, or delete it.
+Future<void> _chatSheet(
+  BuildContext context,
+  AppState state,
+  Conversation conv,
+) async {
+  final L10n l = L10nScope.of(context);
+  await showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    builder: (BuildContext sheetContext) {
+      final ColorScheme scheme = Theme.of(sheetContext).colorScheme;
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Material(
+            color: scheme.surface,
+            borderRadius: BorderRadius.circular(26),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                ListTile(
+                  leading: Icon(
+                    conv.pinned
+                        ? Icons.push_pin_outlined
+                        : Icons.push_pin_rounded,
+                    color: scheme.onSurface,
+                  ),
+                  title: Text(
+                    conv.pinned ? l.unpinChat : l.pinChat,
+                    style: appText(color: scheme.onSurface),
+                  ),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    state.togglePin(conv);
+                  },
                 ),
-                const SizedBox(width: 10),
-                Icon(
-                  Icons.chat_bubble_outline_rounded,
-                  size: 17,
-                  color: scheme.onSurface.withValues(alpha: 0.35),
+                ListTile(
+                  leading: Icon(
+                    Icons.drive_file_rename_outline_rounded,
+                    color: scheme.onSurface,
+                  ),
+                  title: Text(
+                    l.rename,
+                    style: appText(color: scheme.onSurface),
+                  ),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _renameChat(context, state, conv);
+                  },
+                ),
+                ListTile(
+                  leading: Icon(Icons.delete_outline_rounded, color: scheme.error),
+                  title: Text(
+                    l.deleteChat,
+                    style: appText(color: scheme.error),
+                  ),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    state.deleteConversation(conv.id);
+                  },
                 ),
               ],
             ),
           ),
-        );
-      },
-    );
-  }
+        ),
+      );
+    },
+  );
+}
+
+Future<void> _renameChat(
+  BuildContext context,
+  AppState state,
+  Conversation conv,
+) async {
+  final L10n l = L10nScope.of(context);
+  final TextEditingController controller = TextEditingController(
+    text: conv.title,
+  );
+  await showDialog<void>(
+    context: context,
+    builder: (BuildContext dialogContext) => AlertDialog(
+      title: Text(l.rename),
+      content: TextField(controller: controller, autofocus: true),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: Text(l.cancel),
+        ),
+        TextButton(
+          onPressed: () {
+            conv.title = controller.text.trim();
+            state.saveConversation(conv);
+            Navigator.of(dialogContext).pop();
+          },
+          child: Text(l.save),
+        ),
+      ],
+    ),
+  );
 }

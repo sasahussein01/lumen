@@ -165,6 +165,15 @@ class AppState extends ChangeNotifier {
     await saveConversation(conv);
   }
 
+  /// Keeps what he has typed but not sent, so leaving a chat and coming back
+  /// finds the words still there.
+  Future<void> setDraft(Conversation conv, String text) async {
+    if (conv.draft == text) return;
+    conv.draft = text;
+    await repo.saveConversation(conv);
+    notifyListeners();
+  }
+
   void stopStreaming() {
     client.cancel();
   }

@@ -38,6 +38,9 @@ import 'package:lumen/ui/settings/settings_subpages.dart';
 import 'package:lumen/ui/workspace_page.dart';
 import 'package:lumen/ui/search_page.dart';
 import 'package:lumen/ui/settings/licenses_page.dart';
+import 'package:lumen/ui/settings/stats_page.dart';
+import 'package:lumen/ui/lock_page.dart';
+import 'package:lumen/data/app_lock.dart';
 
 const String kSampleReply = '''
 ## خطة سريعة
@@ -151,11 +154,17 @@ Future<AppState> _state(WidgetTester tester) async {
   return state;
 }
 
-Widget _host(AppState state, Widget page, {double textScale = 1.0}) {
+Widget _host(
+  AppState state,
+  Widget page, {
+  double textScale = 1.0,
+  bool light = false,
+  bool still = false,
+}) {
   final AppSettings s = state.settings;
   return MaterialApp(
     debugShowCheckedModeBanner: false,
-    theme: buildAppTheme(s, Brightness.dark),
+    theme: buildAppTheme(s, light ? Brightness.light : Brightness.dark),
     locale: const Locale('ar'),
     supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
     localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
@@ -166,7 +175,10 @@ Widget _host(AppState state, Widget page, {double textScale = 1.0}) {
     builder: (BuildContext context, Widget? child) => L10nScope(
       l10n: const L10n(true),
       child: MediaQuery(
-        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(textScale),
+          disableAnimations: still,
+        ),
         child: child ?? const SizedBox.shrink(),
       ),
     ),
@@ -182,11 +194,12 @@ Future<void> _shoot(
   Size logical = const Size(360, 780),
   double textScale = 1.0,
   double scroll = 0,
+  bool light = false,
 }) async {
   tester.view.physicalSize = logical * 2;
   tester.view.devicePixelRatio = 2.0;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(_host(state, page, textScale: textScale));
+  await tester.pumpWidget(_host(state, page, textScale: textScale, light: light));
   // Asset images decode on a real async path; give them a slice of real time
   // before the frame is captured, otherwise they render as empty boxes.
   await tester.runAsync(() async {
@@ -1785,5 +1798,100 @@ void _motionTests() {
     expect(find.byType(LumenMotion), findsOneWidget);
     expect(find.byType(LottieBuilder), findsNothing);
     expect(find.text(const L10n(true).listeningNow), findsOneWidget);
+  });
+
+  Future<void> pumpHomeLight(WidgetTester tester, AppState state) async {
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(state, HomePage(state: state), light: true, still: true),
+    );
+    // The mark is an asset image: decode it on the real async path first, so
+    // the frame is the same whether or not an earlier test warmed the cache.
+    await tester.runAsync(() async {
+      final ByteData data = await rootBundle.load('assets/brand/app-mark.png');
+      await precacheImage(
+        MemoryImage(data.buffer.asUint8List()),
+        tester.element(find.byType(MaterialApp)),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    });
+    await tester.pump(const Duration(milliseconds: 900));
+  }
+
+  Future<void> openDrawer(WidgetTester tester) async {
+    await tester.tap(find.byIcon(Icons.menu_rounded));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  testWidgets('drawer pinned and drafts', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    state.conversations.first.pinned = true;
+    state.conversations[1].draft = 'فكر في اسم يبدأ بحرف اللام و سهل النطق';
+    await pumpHomeLight(tester, state);
+    await openDrawer(tester);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/95_drawer_pinned.png'),
+    );
+  });
+
+  testWidgets('drawer search finds a chat', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await pumpHomeLight(tester, state);
+    await openDrawer(tester);
+    await tester.enterText(find.byKey(const Key('drawer-search')), 'API');
+    // Drop the caret before the frame is taken: a blinking cursor makes the
+    // picture differ from run to run.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 300));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/96_drawer_search.png'),
+    );
+  });
+
+  testWidgets('stats page', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shoot(
+      tester,
+      state,
+      StatsPage(state: state),
+      '97_stats',
+      light: true,
+    );
+  });
+
+  testWidgets('lock page', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    late AppLock lock;
+    await tester.runAsync(() async {
+      lock = await AppLock.load();
+    });
+    await _shoot(
+      tester,
+      state,
+      LockPage(lock: lock),
+      '98_lock',
+      light: true,
+    );
+  });
+
+  testWidgets('composer keeps one shape while replying', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    conv.messages.add(
+      ChatMessage(role: Role.assistant, text: 'بكتب الرد دلوقتي', streaming: true),
+    );
+    state.streaming = true;
+    await _shoot(
+      tester,
+      state,
+      HomePage(state: state),
+      '99_home_streaming_composer',
+      light: true,
+    );
   });
 }

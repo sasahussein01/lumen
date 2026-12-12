@@ -72,12 +72,31 @@ class _ChatPageState extends State<ChatPage> {
   void initState() {
     super.initState();
     widget.state.addListener(_onState);
+    // Pick up whatever he had typed here and left unsent.
+    final Conversation? existing = _conv;
+    if (existing != null && existing.draft.isNotEmpty) {
+      _controller.text = existing.draft;
+      _controller.selection = TextSelection.collapsed(
+        offset: _controller.text.length,
+      );
+    }
+    _controller.addListener(_saveDraft);
     WidgetsBinding.instance.addPostFrameCallback((_) => _jumpToBottom());
+  }
+
+  /// Autosaves the unsent text with the conversation, so the drawer can show
+  /// a draft line and coming back finds the words in place.
+  void _saveDraft() {
+    final Conversation? conv = _conv;
+    if (conv == null) return;
+    if (conv.draft == _controller.text) return;
+    widget.state.setDraft(conv, _controller.text);
   }
 
   @override
   void dispose() {
     widget.state.removeListener(_onState);
+    _controller.removeListener(_saveDraft);
     _controller.dispose();
     _scroll.dispose();
     super.dispose();
@@ -355,6 +374,20 @@ class _ChatPageState extends State<ChatPage> {
                   ),
                   ListTile(
                     leading: Icon(
+                      Icons.ios_share_rounded,
+                      color: scheme.onSurface,
+                    ),
+                    title: Text(
+                      l.exportChat,
+                      style: appText(color: scheme.onSurface),
+                    ),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      _exportChat(conv);
+                    },
+                  ),
+                  ListTile(
+                    leading: Icon(
                       Icons.cleaning_services_rounded,
                       color: scheme.onSurface,
                     ),
@@ -407,6 +440,31 @@ class _ChatPageState extends State<ChatPage> {
         );
       },
     );
+  }
+
+  /// Writes the conversation into the app's own workspace as a Markdown file,
+  /// so it can be read outside Lumen and shared like any other document.
+  Future<void> _exportChat(Conversation conv) async {
+    final L10n l = L10nScope.of(context);
+    final String title = conv.title.isEmpty ? 'Lumen' : conv.title;
+    final StringBuffer out = StringBuffer();
+    out.writeln('# $title');
+    out.writeln();
+    for (final ChatMessage m in conv.messages) {
+      out.writeln(m.role == Role.user ? '## أنا' : '## Lumen');
+      out.writeln();
+      out.writeln(m.text.trim());
+      out.writeln();
+    }
+    final String stamp = DateTime.now()
+        .toIso8601String()
+        .replaceAll(RegExp(r'[:.]'), '-')
+        .substring(0, 16);
+    await widget.state.addWorkspaceText('chat-$stamp.md', out.toString());
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l.exportDone)));
   }
 
   Future<void> _renameDialog(Conversation conv) async {

@@ -6,10 +6,12 @@ import '../../core/theme.dart';
 import '../../state/app_state.dart';
 import '../auth/auth_page.dart';
 import '../../data/auth.dart';
+import '../lock_gate.dart';
 import '../profile_page.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/common.dart';
 import 'models_page.dart';
+import 'stats_page.dart';
 import 'settings_subpages.dart';
 
 /// Shared shell for settings and its sub-pages: flat warm background, slim top
@@ -207,6 +209,29 @@ class SettingsPage extends StatelessWidget {
                   value: state.activeProvider.model,
                   showChevron: true,
                   onTap: () => push(ModelsPage(state: state)),
+                ),
+              ],
+            ),
+            AppGroup(
+              header: l.statistics,
+              children: <Widget>[
+                AppRow(
+                  icon: Icons.insights_rounded,
+                  label: l.statistics,
+                  value: '${state.conversations.length}',
+                  showChevron: true,
+                  onTap: () => push(StatsPage(state: state)),
+                ),
+              ],
+            ),
+            AppGroup(
+              header: l.appLock,
+              children: <Widget>[
+                AppRow(
+                  icon: Icons.lock_outline_rounded,
+                  label: l.appLock,
+                  showChevron: true,
+                  onTap: () => openLockSettings(context),
                 ),
               ],
             ),
