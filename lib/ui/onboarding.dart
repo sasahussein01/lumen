@@ -134,7 +134,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     child: Container(
                       height: 54,
                       decoration: BoxDecoration(
-                        color: widget.accent,
+                        color: primaryFill(widget.accent),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Center(

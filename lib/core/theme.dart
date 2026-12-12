@@ -108,6 +108,14 @@ const Map<AccentChoice, int> kAccentSeeds = <AccentChoice, int>{
 /// its lifted tint (a silver), which is also the icon's own colour. Light mode
 /// uses the seed as-is: a dark accent on off-white keeps the CTA at high
 /// contrast.
+/// The accent is lifted in dark mode so icons and labels read on a black
+/// page, which makes it too pale to fill a button under white text. A filled
+/// primary uses clay in that case, so the label always has contrast.
+Color primaryFill(Color accent) {
+  if (accent.computeLuminance() <= 0.42) return accent;
+  return const Color(0xFFB5512F);
+}
+
 Color accentColorOf(AccentChoice choice, {bool dark = true}) {
   final Color seed = Color(
     dark

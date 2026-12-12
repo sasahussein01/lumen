@@ -96,7 +96,7 @@ class _AuthGateState extends State<AuthGate> {
                     label: l.authGoogle,
                     icon: Icons.account_circle_outlined,
                     filled: true,
-                    accent: accent,
+                    accent: primaryFill(accent),
                     card: card,
                     ink: ink,
                     busy: _busy,
