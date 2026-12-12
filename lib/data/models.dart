@@ -265,6 +265,9 @@ class ProviderConfig {
 
   bool get isFreeAi => kind == 'freeai';
 
+  /// Gemini's own API shape: contents, systemInstruction, SSE.
+  bool get isGemini => kind == 'gemini';
+
   /// The ChatBox / Florate endpoint: token first, then a streamed reply.
   bool get isFlorate => kind == 'florate';
 
@@ -329,6 +332,27 @@ final ProviderConfig kFlorateProvider = ProviderConfig(
     'gemini-3-flash-lab',
     'gpt-4o-mini-lab',
     'resp_gpt-5.1-chat',
+  ],
+);
+
+/// The Gemini key, compiled in from a private repo secret at build time. It is
+/// the same key the Egyptian voice uses; it never appears in the source.
+const String kGeminiKey = String.fromEnvironment('LUMEN_GEMINI_KEY');
+
+/// Text chat on his own Gemini free tier. It is first in the list because the
+/// keyless endpoint can run out of credits and leave the app with nothing to
+/// say.
+final ProviderConfig kGeminiProvider = ProviderConfig(
+  id: 'gemini',
+  kind: 'gemini',
+  name: 'Gemini',
+  baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+  apiKey: kGeminiKey,
+  model: 'gemini-3.8-flash',
+  models: <String>[
+    'gemini-3.8-flash',
+    'gemini-3.5-flash',
+    'gemini-3.1-flash-lite',
   ],
 );
 

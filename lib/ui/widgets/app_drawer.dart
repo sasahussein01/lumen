@@ -150,7 +150,7 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                     type: MaterialType.transparency,
                     child: SafeArea(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
+                        padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
@@ -166,7 +166,7 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                                       Text(
                                         'Lumen',
                                         style: appSerif(
-                                          size: 32,
+                                          size: 27,
                                           color: scheme.onSurface,
                                           height: 1.05,
                                         ),
@@ -178,7 +178,7 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                                               .length,
                                         ),
                                         style: appText(
-                                          size: 12.5,
+                                          size: 11.5,
                                           color: scheme.onSurface.withValues(
                                             alpha: 0.42,
                                           ),
@@ -193,7 +193,7 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 12),
                             _DrawerRow(
                               icon: Icons.forum_outlined,
                               label: l.recentChats,
@@ -289,16 +289,16 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                               },
                             ),
                             Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              padding: const EdgeInsets.symmetric(vertical: 9),
                               child: Divider(
                                 color: scheme.onSurface.withValues(alpha: 0.08),
                                 height: 1,
                               ),
                             ),
                             Container(
-                              height: 40,
+                              height: 36,
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
+                                horizontal: 11,
                               ),
                               decoration: BoxDecoration(
                                 color: scheme.onSurface.withValues(alpha: 0.05),
@@ -354,14 +354,14 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 18),
+                            const SizedBox(height: 12),
                             Row(
                               children: <Widget>[
                                 Expanded(
                                   child: Text(
                                     l.recentChats,
                                     style: appText(
-                                      size: 13,
+                                      size: 12,
                                       weight: FontWeight.w600,
                                       color: scheme.onSurface.withValues(
                                         alpha: 0.45,
@@ -393,7 +393,7 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 4),
                             Expanded(
                               child: _RecentsList(
                                 state: widget.state,
@@ -408,10 +408,10 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                                   child: GestureDetector(
                                     onTap: widget.onNewChat,
                                     child: Container(
-                                      height: 52,
+                                      height: 46,
                                       decoration: BoxDecoration(
                                         color: widget.accent,
-                                        borderRadius: BorderRadius.circular(26),
+                                        borderRadius: BorderRadius.circular(23),
                                       ),
                                       child: Row(
                                         mainAxisAlignment:
@@ -420,7 +420,7 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                                           Text(
                                             l.newChat,
                                             style: appText(
-                                              size: 15,
+                                              size: 14,
                                               weight: FontWeight.w700,
                                               color: Colors.white,
                                             ),
@@ -450,7 +450,7 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                                   child: AvatarCircle(
                                     settings: widget.state.settings,
                                     accent: widget.accent,
-                                    size: 50,
+                                    size: 46,
                                   ),
                                 ),
                                 const SizedBox(width: 4),
@@ -514,9 +514,9 @@ class _DrawerRow extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
+        padding: const EdgeInsets.symmetric(vertical: 2),
         child: Container(
-          height: 48,
+          height: 40,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
@@ -524,20 +524,20 @@ class _DrawerRow extends StatelessWidget {
           child: Row(
             children: <Widget>[
               Container(
-                width: 32,
-                height: 32,
+                width: 27,
+                height: 27,
                 decoration: BoxDecoration(
                   color: accent.withValues(alpha: 0.11),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(icon, size: 17, color: accent),
+                child: Icon(icon, size: 15, color: accent),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   label,
                   style: appText(
-                    size: 16.5,
+                    size: 14.5,
                     weight: FontWeight.w500,
                     color: scheme.onSurface,
                   ),
@@ -545,7 +545,7 @@ class _DrawerRow extends StatelessWidget {
               ),
               Icon(
                 Icons.chevron_left_rounded,
-                size: 18,
+                size: 16,
                 color: scheme.onSurface.withValues(alpha: 0.25),
               ),
             ],
@@ -699,7 +699,7 @@ class _RecentRow extends StatelessWidget {
         onLongPress: () => _chatSheet(context, state, conv),
         borderRadius: BorderRadius.circular(14),
         child: Container(
-          padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
+          padding: const EdgeInsets.fromLTRB(9, 7, 9, 7),
           decoration: BoxDecoration(
             color: active ? accent.withValues(alpha: 0.09) : null,
             borderRadius: BorderRadius.circular(14),
@@ -716,7 +716,7 @@ class _RecentRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: appText(
-                        size: 14.5,
+                        size: 13.5,
                         weight: active ? FontWeight.w600 : FontWeight.w500,
                         color: active
                             ? accent
@@ -731,7 +731,7 @@ class _RecentRow extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: appText(
-                            size: 11.5,
+                            size: 11,
                             color: scheme.onSurface.withValues(alpha: 0.4),
                           ),
                         ),

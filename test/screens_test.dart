@@ -689,6 +689,32 @@ void main() {
     );
   });
 
+  testWidgets('the drawer in the light', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shoot(
+      tester,
+      state,
+      Stack(
+        children: <Widget>[
+          const ColoredBox(
+            color: Color(0xFFF4F3EE),
+            child: SizedBox.expand(),
+          ),
+          AppDrawerOverlay(
+            open: true,
+            accent: const Color(0xFFC15F3C),
+            state: state,
+            onClose: () {},
+            onNewChat: () {},
+            onOpenChat: (Conversation c) {},
+          ),
+        ],
+      ),
+      'look_drawer_light',
+      light: true,
+    );
+  });
+
   testWidgets('the drawer in the dark', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     await _shoot(

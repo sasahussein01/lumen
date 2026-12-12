@@ -53,10 +53,18 @@ class Repository {
     await p.setString('settings', jsonEncode(settings.toJson()));
   }
 
+  /// Gemini first when the build carries a key, then the keyless endpoints.
+  /// A provider with no key is left out instead of failing at send time.
+  static List<ProviderConfig> _defaultProviders() => <ProviderConfig>[
+    if (kGeminiProvider.apiKey.isNotEmpty) kGeminiProvider,
+    kFlorateProvider,
+    kFreeAiProvider,
+  ];
+
   Future<List<ProviderConfig>> loadProviders() async {
     final SharedPreferences p = await prefs;
     final String? raw = p.getString('providers');
-    if (raw == null) return <ProviderConfig>[kFlorateProvider, kFreeAiProvider];
+    if (raw == null) return _defaultProviders();
     try {
       final List<dynamic> list = jsonDecode(raw) as List<dynamic>;
       final List<ProviderConfig> loaded = list
@@ -64,10 +72,16 @@ class Repository {
             (dynamic e) => ProviderConfig.fromJson(e as Map<String, dynamic>),
           )
           .toList();
-      if (loaded.isEmpty) return <ProviderConfig>[kFlorateProvider, kFreeAiProvider];
+      if (loaded.isEmpty) return _defaultProviders();
+      // A list saved before the key existed still gets the working provider,
+      // so an update does not leave him on an endpoint that ran dry.
+      if (kGeminiKey.isNotEmpty &&
+          !loaded.any((ProviderConfig p) => p.id == 'gemini')) {
+        loaded.insert(0, kGeminiProvider);
+      }
       return loaded;
     } catch (_) {
-      return <ProviderConfig>[kFlorateProvider, kFreeAiProvider];
+      return _defaultProviders();
     }
   }
 
@@ -176,4 +190,10 @@ class Repository {
     }
     return total;
   }
+}
+
+/// A test hook for the provider order.
+class RepositoryTestHook {
+  static List<ProviderConfig> defaultProviders() =>
+      Repository._defaultProviders();
 }

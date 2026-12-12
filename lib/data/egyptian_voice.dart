@@ -8,6 +8,8 @@ import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'models.dart' show kGeminiKey;
+
 /// One of the Egyptian voices he can pick between. [name] is what he sees; the
 /// code name is the service's, and it never reaches the screen.
 class EgyptianVoiceOption {
@@ -39,7 +41,7 @@ class EgyptianVoice {
   static final EgyptianVoice instance = EgyptianVoice._();
 
   /// Baked in at build time from a private repo secret, never in the source.
-  static const String buildKey = String.fromEnvironment('LUMEN_TTS_KEY');
+  static const String buildKey = kGeminiKey;
   static const String buildVoice = String.fromEnvironment(
     'LUMEN_TTS_VOICE',
     defaultValue: 'ar-eg-assistant-11',

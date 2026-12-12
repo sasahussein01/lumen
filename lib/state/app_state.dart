@@ -384,37 +384,61 @@ class AppState extends ChangeNotifier {
       );
     }
 
+    ProviderConfig answeredBy = provider;
     try {
-      // The keyless endpoint sometimes answers with a canned apology, or with
-      // nothing at all. Neither is an answer, so walk the model chain until one
-      // of them actually replies.
-      final List<String> chain = <String>[
-        if (provider.model.trim().isNotEmpty) provider.model.trim(),
-        ...kFallbackModels.where((String m) => m != provider.model.trim()),
+      // Two chains, because either can be the thing that fails: the endpoint
+      // can run out of credits and answer 402, and a single model can return a
+      // canned apology or nothing at all. Walk the providers, and within each
+      // one walk its models, until something actually replies. The last resort
+      // is the phone-side one, so the app never ends with nothing to say.
+      final List<ProviderConfig> providerChain = <ProviderConfig>[
+        provider,
+        ...providers.where((ProviderConfig p) => p.id != provider.id),
       ];
-      final int limit = chain.length > 3 ? 3 : chain.length;
-      for (int attempt = 0; attempt < limit; attempt++) {
-        if (attempt > 0) {
-          reply.text = '';
-          notifyListeners();
-          await Future<void>.delayed(const Duration(milliseconds: 400));
-        }
-        final ProviderConfig attemptProvider = provider.copyWith(
-          model: chain[attempt],
-        );
-        final Stream<String> stream = client.stream(
-          provider: attemptProvider,
-          messages: wire,
-          temperature: settings.temperature,
-          maxTokens: settings.maxTokens,
-        );
-        await for (final String piece in stream) {
-          reply.text += piece;
-          notifyListeners();
-        }
-        if (reply.text.trim().isNotEmpty && !_isServerApology(reply.text)) {
-          if (chain[attempt] != conv.model) conv.model = chain[attempt];
-          break;
+      bool answered = false;
+      for (int pi = 0; pi < providerChain.length && !answered; pi++) {
+        final ProviderConfig pv = providerChain[pi];
+        if (pv.isGemini && pv.apiKey.isEmpty) continue;
+        final List<String> chain = <String>[
+          if (pv.model.trim().isNotEmpty) pv.model.trim(),
+          if (pv.isGemini)
+            ...pv.models.where((String m) => m != pv.model.trim())
+          else
+            ...kFallbackModels.where((String m) => m != pv.model.trim()),
+        ];
+        final int limit = chain.length > 3 ? 3 : chain.length;
+        for (int attempt = 0; attempt < limit && !answered; attempt++) {
+          if (attempt > 0 || pi > 0) {
+            reply.text = '';
+            notifyListeners();
+            await Future<void>.delayed(const Duration(milliseconds: 400));
+          }
+          final ProviderConfig attemptProvider = pv.copyWith(
+            model: chain[attempt],
+          );
+          try {
+            final Stream<String> stream = client.stream(
+              provider: attemptProvider,
+              messages: wire,
+              temperature: settings.temperature,
+              maxTokens: settings.maxTokens,
+            );
+            await for (final String piece in stream) {
+              reply.text += piece;
+              notifyListeners();
+            }
+          } catch (e) {
+            // A refusal here is a reason to try the next one, not the end.
+            reply.error = e.toString();
+            continue;
+          }
+          if (reply.text.trim().isNotEmpty && !_isServerApology(reply.text)) {
+            answered = true;
+            answeredBy = pv;
+            reply.error = null;
+            if (chain[attempt] != conv.model) conv.model = chain[attempt];
+            if (pv.id != conv.providerId) conv.providerId = pv.id;
+          }
         }
       }
       if (_isServerApology(reply.text)) {
@@ -422,11 +446,11 @@ class AppState extends ChangeNotifier {
         reply.error = 'السيرفر مردّش رد حقيقي المرة دي. جرّب تبعت الرسالة تاني.';
       }
       if (reply.text.trim().isEmpty && reply.error == null) {
-        reply.error = 'Empty response from ${provider.name}';
+        reply.error = 'Empty response from ${answeredBy.name}';
       }
       final List<ToolStep> steps = executeFileBlocks(conv, reply);
       reply.steps.addAll(steps);
-      await _toolRound(conv, reply, wire, provider);
+      await _toolRound(conv, reply, wire, answeredBy);
     } catch (e) {
       reply.error = e.toString();
     } finally {

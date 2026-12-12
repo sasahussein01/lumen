@@ -97,6 +97,126 @@ class HttpAiClient {
     }
   }
 
+  /// Gemini's own streaming shape: contents + systemInstruction, SSE frames
+  /// carrying candidates[].content.parts[].text. One request per message, and
+  /// an error is raised as an AiException so the caller can fall back.
+  Stream<String> _geminiStream({
+    required ProviderConfig provider,
+    required List<AiMessage> messages,
+    required double temperature,
+    required int maxTokens,
+    required String systemPrompt,
+  }) async* {
+    final HttpClient client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 30);
+    _client = client;
+    _cancelled = false;
+    try {
+      final String model = provider.model.trim().isEmpty
+          ? 'gemini-3.8-flash'
+          : provider.model.trim();
+      final Uri uri = Uri.parse(
+        '${_join(provider.baseUrl, '/models/$model:streamGenerateContent')}'
+        '?alt=sse',
+      );
+      final HttpClientRequest req = await client.postUrl(uri);
+      req.headers.set('content-type', 'application/json');
+      req.headers.set('x-goog-api-key', provider.apiKey);
+      final String sys = <String>[
+        if (systemPrompt.trim().isNotEmpty) systemPrompt.trim(),
+        for (final AiMessage m in messages)
+          if (m.role == 'system' && m.text.trim().isNotEmpty) m.text.trim(),
+      ].join('\n\n');
+      final List<Map<String, dynamic>> contents = <Map<String, dynamic>>[];
+      for (final AiMessage m in messages) {
+        if (m.role == 'system') continue;
+        contents.add(<String, dynamic>{
+          'role': m.role == 'assistant' ? 'model' : 'user',
+          'parts': <Map<String, dynamic>>[
+            <String, dynamic>{'text': m.text},
+          ],
+        });
+      }
+      req.add(
+        utf8.encode(
+          jsonEncode(<String, dynamic>{
+            if (sys.isNotEmpty)
+              'systemInstruction': <String, dynamic>{
+                'parts': <Map<String, dynamic>>[
+                  <String, dynamic>{'text': sys},
+                ],
+              },
+            'contents': contents,
+            'generationConfig': <String, dynamic>{
+              'temperature': temperature,
+              'maxOutputTokens': maxTokens,
+            },
+          }),
+        ),
+      );
+      final HttpClientResponse resp = await req.close();
+      if (resp.statusCode >= 400) {
+        final String body = await resp.transform(utf8.decoder).join();
+        throw AiException('HTTP ${resp.statusCode} ${_geminiMessage(body)}');
+      }
+      String carry = '';
+      await for (final String chunk in resp.transform(utf8.decoder)) {
+        if (_cancelled) return;
+        carry += chunk;
+        while (carry.contains('\n')) {
+          final int at = carry.indexOf('\n');
+          final String line = carry.substring(0, at).trim();
+          carry = carry.substring(at + 1);
+          if (!line.startsWith('data:')) continue;
+          final String payload = line.substring(5).trim();
+          if (payload.isEmpty || payload == '[DONE]') continue;
+          final String? text = geminiTextOf(payload);
+          if (text != null && text.isNotEmpty) yield text;
+        }
+      }
+    } on AiException {
+      rethrow;
+    } catch (e) {
+      throw AiException('$e');
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  /// The words in one SSE frame, if it carries any.
+  static String? geminiTextOf(String json) {
+    try {
+      final Object? obj = jsonDecode(json);
+      if (obj is! Map) return null;
+      final Object? candidates = obj['candidates'];
+      if (candidates is! List || candidates.isEmpty) return null;
+      final Object? content = (candidates.first as Map)['content'];
+      if (content is! Map) return null;
+      final Object? parts = content['parts'];
+      if (parts is! List) return null;
+      final StringBuffer out = StringBuffer();
+      for (final Object? p in parts) {
+        if (p is Map && p['text'] is String) out.write(p['text'] as String);
+      }
+      return out.toString();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The API's own explanation of a refusal, short enough for a step row.
+  static String _geminiMessage(String body) {
+    try {
+      final Object? d = jsonDecode(body);
+      if (d is Map && d['error'] is Map) {
+        final Map e = d['error'] as Map;
+        final String s = '${e['status'] ?? ''} ${e['message'] ?? ''}'.trim();
+        return s.length > 160 ? s.substring(0, 160) : s;
+      }
+    } catch (_) {}
+    return body.length > 160 ? body.substring(0, 160) : body;
+  }
+
   final FlorateClient _florate = FlorateClient();
 
   Stream<String> stream({
@@ -107,6 +227,16 @@ class HttpAiClient {
     String systemPrompt = '',
     bool webSearch = false,
   }) async* {
+    if (provider.isGemini) {
+      yield* _geminiStream(
+        provider: provider,
+        messages: messages,
+        temperature: temperature,
+        maxTokens: maxTokens,
+        systemPrompt: systemPrompt,
+      );
+      return;
+    }
     if (provider.isFlorate) {
       yield* _florate.stream(
         provider: provider,
@@ -241,4 +371,10 @@ class HttpAiClient {
     final String t = s.replaceAll(RegExp(r'\s+'), ' ').trim();
     return t.length <= 200 ? t : '${t.substring(0, 200)}...';
   }
+}
+
+/// A test hook: the SSE parsing is the one part of the Gemini path that can be
+/// checked without a key, so it is reachable from tests.
+class AiHttpClientTestHook {
+  static String? geminiText(String frame) => HttpAiClient.geminiTextOf(frame);
 }
