@@ -27,6 +27,7 @@ flutter:
   assets:
     - assets/fonts/OFL.txt
     - assets/fileicons/
+    - assets/brand/
     - assets/fonts/OFL-JetBrainsMono.txt
   fonts:
     - family: Rubik
@@ -40,6 +41,12 @@ flutter:
           weight: 500
         - asset: assets/fonts/SF-Pro-Display-Semibold.otf
           weight: 600
+    - family: Amiri
+      fonts:
+        - asset: assets/fonts/Amiri-Regular.ttf
+    - family: Newsreader
+      fonts:
+        - asset: assets/fonts/Newsreader.ttf
     - family: JetBrainsMono
       fonts:
         - asset: assets/fonts/JetBrainsMono.ttf

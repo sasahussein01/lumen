@@ -39,7 +39,7 @@ class HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  Color get _accent => accentColorOf(widget.state.settings.accent);
+  Color get _accent => accentColorOf(widget.state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark);
 
   /// Chat list previews should read as text, not as raw markdown.
   String _plainPreview(String text) {
@@ -146,7 +146,9 @@ class HomePageState extends State<HomePage> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
                   children: <Widget>[
-                    const SizedBox(height: 34),
+                    const SizedBox(height: 22),
+                    Center(child: AppMark(size: 52, accent: _accent)),
+                    const SizedBox(height: 8),
                     RotatingGreeting(
                       accent: _accent,
                       color: fg,
@@ -270,34 +272,7 @@ class _Suggestion extends StatelessWidget {
   final Color accent;
 
   @override
-  Widget build(BuildContext context) {
-    final bool dark = Theme.of(context).brightness == Brightness.dark;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: dark ? Palette.surface : Palette.surfaceLight,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: dark ? Palette.stroke : const Color(0x11000000)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(icon, size: 15, color: accent),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: appText(
-                size: 13,
-                color: dark ? Palette.textDim : Palette.textDimLight,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AppChip(label: label, icon: icon, onTap: onTap);
 }
 
 class _RecentRow extends StatelessWidget {
@@ -322,10 +297,10 @@ class _RecentRow extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
             color: dark ? Palette.surface : Palette.surfaceLight,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(24),
             border: Border.all(color: dark ? Palette.stroke : const Color(0x11000000)),
           ),
           child: Row(

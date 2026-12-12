@@ -120,10 +120,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   GestureDetector(
                     onTap: _next,
                     child: Container(
-                      height: 56,
+                      height: 54,
                       decoration: BoxDecoration(
                         color: widget.accent,
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(999),
                       ),
                       child: Center(
                         child: Row(
@@ -134,14 +134,14 @@ class _OnboardingPageState extends State<OnboardingPage> {
                               style: appText(
                                 size: 16,
                                 weight: FontWeight.w600,
-                                color: dark ? const Color(0xFF17150F) : Colors.white,
+                                color: context.c.onAccent,
                               ),
                             ),
                             const SizedBox(width: 8),
                             Icon(
                               last ? Icons.check_rounded : Icons.arrow_forward_rounded,
                               size: 18,
-                              color: dark ? const Color(0xFF17150F) : Colors.white,
+                              color: context.c.onAccent,
                             ),
                           ],
                         ),
@@ -191,7 +191,7 @@ class _WelcomePage extends StatelessWidget {
           const SizedBox(height: 34),
           Text(
             'Lumen',
-            style: appText(size: 42, weight: FontWeight.w600, color: fg, letterSpacing: -1.2, height: 1.1),
+            style: appSerif(size: 40, color: fg, height: 1.15),
           ),
           const SizedBox(height: 14),
           Text(
@@ -257,7 +257,7 @@ class _LanguagePage extends StatelessWidget {
         children: <Widget>[
           Text(
             l.onboardingLanguageTitle,
-            style: appText(size: 30, weight: FontWeight.w600, color: fg, letterSpacing: -0.6, height: 1.2),
+            style: appSerif(size: 32, color: fg, height: 1.3),
           ),
           const SizedBox(height: 12),
           Text(
@@ -336,7 +336,7 @@ class _ReadyPage extends StatelessWidget {
         children: <Widget>[
           Text(
             l.onboardingReadyTitle,
-            style: appText(size: 30, weight: FontWeight.w600, color: fg, letterSpacing: -0.6, height: 1.2),
+            style: appSerif(size: 32, color: fg, height: 1.3),
           ),
           const SizedBox(height: 26),
           ...rows.map((List<Object> row) {

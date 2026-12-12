@@ -63,9 +63,15 @@ Future<void> _loadFonts() async {
       ..addFont(rootBundle.load('assets/fonts/SF-Pro-Display-$name.otf'));
     await sf.load();
   }
+  final FontLoader serif = FontLoader('Newsreader')
+    ..addFont(rootBundle.load('assets/fonts/Newsreader.ttf'));
+  final FontLoader amiri = FontLoader('Amiri')
+    ..addFont(rootBundle.load('assets/fonts/Amiri-Regular.ttf'));
   final FontLoader mono = FontLoader('JetBrainsMono')
     ..addFont(rootBundle.load('assets/fonts/JetBrainsMono.ttf'));
   await mono.load();
+  await serif.load();
+  await amiri.load();
 }
 
 Future<AppState> _state(WidgetTester tester) async {

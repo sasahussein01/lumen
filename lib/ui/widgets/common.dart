@@ -10,28 +10,23 @@ class AppMark extends StatelessWidget {
   const AppMark({super.key, this.size = 58, required this.accent});
 
   final double size;
+
+  /// Kept for call sites that pass the current accent; the mark itself is the
+  /// icon file, which carries its own black and silver.
   final Color accent;
 
   @override
   Widget build(BuildContext context) {
-    final bool dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: dark ? Palette.surface : Palette.surfaceLight,
-        borderRadius: BorderRadius.circular(size * 0.3),
-        border: Border.all(color: dark ? Palette.stroke : const Color(0x14000000)),
-        gradient: RadialGradient(
-          colors: <Color>[accent.withValues(alpha: 0.22), accent.withValues(alpha: 0.04)],
-        ),
-      ),
-      child: Center(
-        child: Icon(
-          Icons.image_outlined,
-          size: size * 0.40,
-          color: (dark ? Palette.textFaint : Palette.textDimLight),
-        ),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.225),
+      child: Image.asset(
+        // Below 120px the wordmark baked into the icon turns to mush, so the
+        // mark alone is used; the full lockup is kept for larger placements.
+        size >= 120 ? 'assets/brand/app-icon.png' : 'assets/brand/app-mark.png',
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.medium,
       ),
     );
   }

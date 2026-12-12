@@ -82,7 +82,7 @@ class WorkspacePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color accent = accentColorOf(state.settings.accent);
+    final Color accent = accentColorOf(state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark);
 
     return AnimatedBuilder(
       animation: state,

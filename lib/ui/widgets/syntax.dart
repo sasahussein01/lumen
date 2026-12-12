@@ -30,29 +30,29 @@ class CodePalette {
   final Color attribute;
 
   static const CodePalette dark = CodePalette(
-    plain: Color(0xFFD9D4CC),
-    keyword: Color(0xFFD9A05B),
-    string: Color(0xFF9CAF88),
-    number: Color(0xFFC98B6B),
-    comment: Color(0xFF6E6862),
-    type: Color(0xFFC7A9C4),
-    function: Color(0xFFD8C3A5),
-    punctuation: Color(0xFF8A857E),
-    tag: Color(0xFFC98B6B),
-    attribute: Color(0xFFD8C3A5),
+    plain: Color(0xFFD3D7DB),
+    keyword: Color(0xFFF1F4F6),
+    string: Color(0xFFA9BFB4),
+    number: Color(0xFFD8CDB4),
+    comment: Color(0xFF6E7378),
+    type: Color(0xFFC3C9CF),
+    function: Color(0xFFE3E8EB),
+    punctuation: Color(0xFF8B9096),
+    tag: Color(0xFFC9CFD5),
+    attribute: Color(0xFFD8CDB4),
   );
 
   static const CodePalette light = CodePalette(
-    plain: Color(0xFF2A2723),
-    keyword: Color(0xFF9A5B12),
-    string: Color(0xFF4E6B3A),
-    number: Color(0xFF9B4A2F),
-    comment: Color(0xFF8A857E),
-    type: Color(0xFF6C4A78),
-    function: Color(0xFF7A5A2E),
-    punctuation: Color(0xFF6B6660),
-    tag: Color(0xFF9B4A2F),
-    attribute: Color(0xFF7A5A2E),
+    plain: Color(0xFF24262A),
+    keyword: Color(0xFF101215),
+    string: Color(0xFF3E5C4C),
+    number: Color(0xFF7A6033),
+    comment: Color(0xFF8A8D91),
+    type: Color(0xFF4A5057),
+    function: Color(0xFF2A2E33),
+    punctuation: Color(0xFF6B6F74),
+    tag: Color(0xFF3F444A),
+    attribute: Color(0xFF6E5A34),
   );
 }
 

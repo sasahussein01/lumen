@@ -44,7 +44,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color accent = accentColorOf(widget.state.settings.accent);
+    final Color accent = accentColorOf(widget.state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark);
     final AppSettings s = widget.state.settings;
 
     return AnimatedBuilder(

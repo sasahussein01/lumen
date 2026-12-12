@@ -1,3 +1,17 @@
+## Design system
+
+The UI is governed by [`docs/premium-flutter-design-system.md`](docs/premium-flutter-design-system.md).
+It is not inspiration: it is the rule book. Tokens (`lib/core/tokens.dart`) and the
+component kit (`lib/core/kit.dart`) are copied from it, and screens are built from
+those widgets (`AppCard`, `SettingsGroup`, `SettingsTile`, `PillButton`, `AppChip`,
+`FloatingNavPill`, `KitComposer`, `StepTrace`, `EmptyState`, `Skeleton`, `Greeting`).
+Do not restyle the kit, do not hardcode colours, radii or font sizes in a screen.
+
+Palette: the **midnight** mood for dark and **mist** for light (never pure black or
+white), seeded from the **Frost Gray** accent (`#2B2F36`), lifted to a silver on dark
+so the primary action keeps its contrast. Display type is Newsreader (Latin) with
+Amiri (Arabic); body is SF Pro Display with Rubik.
+
 # Lumen
 
 A personal AI chat app for Android: Flutter, iOS 27 liquid glass interface, streaming replies,

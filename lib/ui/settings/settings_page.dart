@@ -69,7 +69,7 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
     final bool dark = Theme.of(context).brightness == Brightness.dark;
-    final Color accent = accentColorOf(state.settings.accent);
+    final Color accent = accentColorOf(state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark);
 
     void push(Widget page) => Navigator.of(context).push<void>(
           GlassPageRoute(builder: (BuildContext context) => page),

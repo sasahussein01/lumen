@@ -85,7 +85,7 @@ class _ModelSheetState extends State<_ModelSheet> {
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color accent = accentColorOf(widget.state.settings.accent);
+    final Color accent = accentColorOf(widget.state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark);
     final String currentModel = widget.conversation?.model.isNotEmpty == true
         ? widget.conversation!.model
         : widget.state.settings.model;
@@ -232,7 +232,7 @@ class _PromptSheetState extends State<_PromptSheet> {
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color accent = accentColorOf(widget.state.settings.accent);
+    final Color accent = accentColorOf(widget.state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark);
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 26, 20, 20),

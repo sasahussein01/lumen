@@ -5,43 +5,66 @@ import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import 'app_settings.dart';
+import 'kit.dart';
+import 'tokens.dart';
+
+export 'kit.dart';
+export 'tokens.dart';
 
 const String kFontFamily = 'SFPro';
 const List<String> kFontFallback = <String>['Rubik'];
+const String kSerifFamily = 'Newsreader';
+const List<String> kSerifFallback = <String>['Amiri', 'Rubik'];
 
-/// Warm, neutral, near-black. No blue anywhere.
+/// Neutral, cool near-black and off-white. The palette follows the app icon
+/// (a monochrome black, white and silver mark) inside the design system's
+/// midnight / mist moods: never pure black, never pure white.
 class Palette {
   const Palette._();
 
-  static const Color bg = Color(0xFF0F0E0D);
-  static const Color bgDeep = Color(0xFF0A0A09);
-  static const Color surface = Color(0xFF1B1A18);
-  static const Color surfaceAlt = Color(0xFF232120);
-  static const Color stroke = Color(0x1AFFFFFF);
-  static const Color text = Color(0xFFEDE9E3);
-  static const Color textDim = Color(0xFFA9A39B);
-  static const Color textFaint = Color(0xFF6E6862);
+  static const Color bg = Color(0xFF0A0C10);
+  static const Color bgDeep = Color(0xFF07080B);
+  static const Color surface = Color(0xFF12151B);
+  static const Color surfaceAlt = Color(0xFF181C24);
+  static const Color surfaceHigh = Color(0xFF212631);
+  static const Color stroke = Color(0x14FFFFFF);
+  static const Color text = Color(0xFFE8EAF0);
+  static const Color textDim = Color(0xFF9AA1B0);
+  static const Color textFaint = Color(0xFF646B7A);
 
-  static const Color bgLight = Color(0xFFF7F5F2);
+  static const Color bgLight = Color(0xFFF1F3F8);
   static const Color surfaceLight = Color(0xFFFFFFFF);
-  static const Color textLight = Color(0xFF1A1917);
-  static const Color textDimLight = Color(0xFF6B6660);
+  static const Color surfaceAltLight = Color(0xFFEAEDF3);
+  static const Color textLight = Color(0xFF0F172A);
+  static const Color textDimLight = Color(0xFF4B5468);
+  static const Color textFaintLight = Color(0xFF8089A0);
 }
 
-Color accentColorOf(AccentChoice choice) {
-  switch (choice) {
-    case AccentChoice.sand:
-      return const Color(0xFFD8C3A5);
-    case AccentChoice.clay:
-      return const Color(0xFFC98B6B);
-    case AccentChoice.amber:
-      return const Color(0xFFD9A05B);
-    case AccentChoice.sage:
-      return const Color(0xFF9CAF88);
-    case AccentChoice.rose:
-      return const Color(0xFFC97B84);
-  }
+/// Accent seeds from the design system's A2 table. Frost Gray is the default and
+/// the seed the app's own identity is built from; the rest are calmer options.
+const Map<AccentChoice, int> kAccentSeeds = <AccentChoice, int>{
+  AccentChoice.sand: 0xFF2B2F36, // Frost Gray
+  AccentChoice.sage: 0xFF1B6B4A, // Bamboo Green
+  AccentChoice.amber: 0xFF8A5A00, // Amber Gold
+  AccentChoice.clay: 0xFF8C4B3B, // Terracotta Clay
+  AccentChoice.rose: 0xFF86506E, // Smoky Rose
+};
+
+/// The seed itself is too dark to sit on a near-black canvas, so dark mode uses
+/// its lifted tint (a silver), which is also the icon's own colour. Light mode
+/// uses the seed as-is: a dark accent on off-white keeps the CTA at high
+/// contrast.
+Color accentColorOf(AccentChoice choice, {bool dark = true}) {
+  final Color seed = Color(kAccentSeeds[choice] ?? kAccentSeeds[AccentChoice.sand]!);
+  return dark ? _lift(seed, .68) : seed;
 }
+
+Color _lift(Color c, double amount) => Color.fromARGB(
+      255,
+      ((c.r + (1 - c.r) * amount) * 255).round(),
+      ((c.g + (1 - c.g) * amount) * 255).round(),
+      ((c.b + (1 - c.b) * amount) * 255).round(),
+    );
 
 /// Cheap by design: the app runs the shader-free glass tier.
 GlassQuality glassQualityOf(QualityChoice choice) => GlassQuality.minimal;
@@ -67,44 +90,103 @@ TextStyle appText({
   );
 }
 
+/// Display serif: Latin Newsreader, Arabic falls back to Amiri. Only for
+/// greetings, onboarding titles and the drawer brand.
+TextStyle appSerif({
+  double size = 32,
+  FontWeight weight = FontWeight.w500,
+  Color? color,
+  double? height,
+  double? letterSpacing,
+}) {
+  return TextStyle(
+    fontFamily: kSerifFamily,
+    fontFamilyFallback: kSerifFallback,
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: height ?? 1.25,
+    letterSpacing: letterSpacing,
+  );
+}
+
 ThemeData buildAppTheme(AppSettings settings, Brightness brightness) {
   final bool dark = brightness == Brightness.dark;
-  final Color accent = accentColorOf(settings.accent);
-  final Color bg = dark ? Palette.bg : Palette.bgLight;
-  final Color surface = dark ? Palette.surface : Palette.surfaceLight;
-  final Color text = dark ? Palette.text : Palette.textLight;
+  final Color accent = accentColorOf(settings.accent, dark: dark);
+  final AppColors c = AppColors.make(brightness: brightness, accent: accent, warm: false);
 
-  final ColorScheme scheme = ColorScheme.fromSeed(
-    seedColor: accent,
-    brightness: brightness,
-  ).copyWith(
-    surface: surface,
-    onSurface: text,
-    primary: accent,
-    onPrimary: dark ? const Color(0xFF17150F) : Colors.white,
-    error: const Color(0xFFE08A7E),
-    onError: const Color(0xFF1A0F0D),
-    errorContainer: const Color(0xFF3A2420),
-    onErrorContainer: const Color(0xFFF2D8D2),
-    outline: dark ? Palette.stroke : const Color(0x14000000),
+  final ColorScheme scheme = ColorScheme.fromSeed(seedColor: accent, brightness: brightness).copyWith(
+    primary: c.accent,
+    onPrimary: c.onAccent,
+    surface: c.surface1,
+    onSurface: c.text,
+    error: c.danger,
+    onError: Colors.white,
+    outline: c.border,
   );
 
-  final TextTheme base = dark ? Typography.material2021().white : Typography.material2021().black;
+  final TextTheme tt = TextTheme(
+    displayLarge: appSerif(size: 40, height: 1.15, color: c.text),
+    displayMedium: appSerif(size: 32, height: 1.25, color: c.text),
+    headlineSmall: appText(size: 24, weight: FontWeight.w700, color: c.text, letterSpacing: -0.2, height: 1.3),
+    titleLarge: appText(size: 20, weight: FontWeight.w700, color: c.text, height: 1.35),
+    titleMedium: appText(size: 17, weight: FontWeight.w600, color: c.text, height: 1.4),
+    bodyLarge: appText(size: 17, color: c.text, height: 1.6),
+    bodyMedium: appText(size: 15, color: c.textDim, height: 1.55),
+    bodySmall: appText(size: 13, color: c.textFaint, height: 1.45),
+    labelLarge: appText(size: 16, weight: FontWeight.w600, color: c.text),
+  );
 
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
+    scaffoldBackgroundColor: c.bg,
+    extensions: <ThemeExtension<dynamic>>[c],
     fontFamily: kFontFamily,
-    scaffoldBackgroundColor: bg,
-    splashFactory: NoSplash.splashFactory,
+    textTheme: tt,
+    primaryTextTheme: tt,
+    splashFactory: InkSparkle.splashFactory,
     highlightColor: Colors.transparent,
-    textTheme: base.apply(fontFamily: kFontFamily, fontFamilyFallback: kFontFallback, bodyColor: text, displayColor: text),
+    dividerTheme: DividerThemeData(color: c.border, thickness: 1, space: 1),
+    iconTheme: IconThemeData(color: c.textDim, size: 24),
+    appBarTheme: AppBarTheme(
+      backgroundColor: c.bg,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      titleTextStyle: tt.titleLarge,
+      iconTheme: IconThemeData(color: c.text),
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (Set<WidgetState> s) => s.contains(WidgetState.selected) ? c.onAccent : c.textDim,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (Set<WidgetState> s) => s.contains(WidgetState.selected) ? c.accent : c.surface3,
+      ),
+      trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: c.text,
+      contentTextStyle: tt.bodyMedium?.copyWith(color: c.bg),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.pill)),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: c.surface1,
+      surfaceTintColor: Colors.transparent,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(R.xl)),
+      ),
+    ),
     cupertinoOverrideTheme: CupertinoThemeData(
       brightness: brightness,
       primaryColor: accent,
       barBackgroundColor: Colors.transparent,
-      textTheme: CupertinoTextThemeData(textStyle: appText(color: text)),
+      textTheme: CupertinoTextThemeData(textStyle: appText(color: c.text)),
     ),
     pageTransitionsTheme: PageTransitionsTheme(
       builders: <TargetPlatform, PageTransitionsBuilder>{
@@ -112,13 +194,12 @@ ThemeData buildAppTheme(AppSettings settings, Brightness brightness) {
         TargetPlatform.iOS: const GlassPageTransitionsBuilder(),
       },
     ),
-    appBarTheme: const AppBarTheme(backgroundColor: Colors.transparent, elevation: 0),
-    dividerTheme: DividerThemeData(color: scheme.outline, thickness: 1, space: 1),
   );
 }
 
-/// Flat warm wallpaper. No blur layers, no filters: this is the cheapest
-/// possible backdrop that still reads as depth behind the chrome.
+/// Flat wallpaper. No blur layers, no filters: the cheapest backdrop that still
+/// reads as depth behind the chrome. A very soft radial wash, as the design
+/// system allows.
 class AppBackground extends StatelessWidget {
   const AppBackground({super.key, required this.accent, required this.brightness});
 
@@ -135,8 +216,8 @@ class AppBackground extends StatelessWidget {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: dark
-                ? const <Color>[Color(0xFF141311), Palette.bgDeep]
-                : const <Color>[Color(0xFFFBF9F6), Color(0xFFF0ECE6)],
+                ? const <Color>[Color(0xFF0D1016), Palette.bgDeep]
+                : const <Color>[Color(0xFFF6F7FA), Palette.bgLight],
           ),
         ),
         child: Align(
@@ -147,7 +228,7 @@ class AppBackground extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: RadialGradient(
                   colors: <Color>[
-                    accent.withValues(alpha: dark ? 0.10 : 0.14),
+                    accent.withValues(alpha: dark ? 0.10 : 0.12),
                     accent.withValues(alpha: 0),
                   ],
                 ),
@@ -156,38 +237,6 @@ class AppBackground extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// A flat dark card used in place of blurred glass inside scrolling content.
-class AppCard extends StatelessWidget {
-  const AppCard({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(16),
-    this.radius = 22,
-    this.color,
-    this.border = true,
-  });
-
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-  final double radius;
-  final Color? color;
-  final bool border;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: color ?? (dark ? Palette.surface : Palette.surfaceLight),
-        borderRadius: BorderRadius.circular(radius),
-        border: border ? Border.all(color: dark ? Palette.stroke : const Color(0x11000000)) : null,
-      ),
-      child: child,
     );
   }
 }

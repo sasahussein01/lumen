@@ -134,7 +134,7 @@ class AppGroup extends StatelessWidget {
         rows.add(Divider(
           height: 1,
           thickness: 1,
-          indent: 56,
+          indent: 68,
           color: dark ? const Color(0x0FFFFFFF) : const Color(0x0D000000),
         ));
       }
@@ -144,23 +144,18 @@ class AppGroup extends StatelessWidget {
       children: <Widget>[
         if (header != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 22, 18, 8),
-            child: Text(
-              header!.toUpperCase(),
-              style: appText(
-                size: 11.5,
-                weight: FontWeight.w600,
-                color: dark ? Palette.textFaint : Palette.textDimLight,
-                letterSpacing: 0.9,
-              ),
-            ),
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
+            child: Text(header!, style: Theme.of(context).textTheme.bodyMedium),
           ),
         Container(
-          margin: const EdgeInsets.symmetric(horizontal: 14),
+          margin: const EdgeInsets.symmetric(horizontal: 20),
           decoration: BoxDecoration(
             color: dark ? Palette.surface : Palette.surfaceLight,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: dark ? Palette.stroke : const Color(0x11000000)),
+            borderRadius: BorderRadius.circular(32),
+            border: Border.all(color: dark ? Palette.stroke : const Color(0x14000000)),
+            boxShadow: dark
+                ? null
+                : const <BoxShadow>[BoxShadow(color: Color(0x0F141408), blurRadius: 24, offset: Offset(0, 8))],
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(children: rows),
@@ -210,13 +205,13 @@ class AppRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
         child: Row(
           children: <Widget>[
             if (icon != null) ...<Widget>[
               SizedBox(
                 width: 26,
-                child: Icon(icon, size: 19, color: destructive ? fg : (iconColor ?? fg.withValues(alpha: 0.85))),
+                child: Icon(icon, size: 24, color: destructive ? fg : (iconColor ?? fg.withValues(alpha: 0.85))),
               ),
               const SizedBox(width: 16),
             ] else
@@ -224,7 +219,7 @@ class AppRow extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: appText(size: 15, weight: FontWeight.w400, color: fg),
+                style: appText(size: 17, weight: FontWeight.w400, color: fg, height: 1.4),
               ),
             ),
             if (value != null)
@@ -233,7 +228,7 @@ class AppRow extends StatelessWidget {
                 child: Text(
                   value!,
                   style: appText(
-                    size: 13.5,
+                    size: 15,
                     color: dark ? Palette.textDim : Palette.textDimLight,
                   ),
                 ),
@@ -269,74 +264,57 @@ class AppNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool dark = Theme.of(context).brightness == Brightness.dark;
-    final Color accent = Theme.of(context).colorScheme.primary;
+    final AppColors c = context.c;
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
-        child: Container(
-          height: 76,
-          decoration: BoxDecoration(
-            color: dark ? Palette.surface : Palette.surfaceLight,
-            borderRadius: BorderRadius.circular(32),
-            border: Border.all(color: dark ? Palette.stroke : const Color(0x11000000)),
-          ),
-          child: Row(
-            children: List<Widget>.generate(items.length, (int i) {
-              final bool active = i == index;
-              final AppNavItem item = items[i];
-              return Expanded(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(28),
-                  onTap: () => onSelected(i),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-                    child: Center(
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOutCubic,
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                        decoration: BoxDecoration(
-                          color: active
-                              ? (dark ? Palette.surfaceAlt : const Color(0xFFE9E4DC))
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Icon(
-                              active ? item.activeIcon ?? item.icon : item.icon,
-                              size: 19,
-                              color: active
-                                  ? (dark ? Palette.text : Palette.textLight)
-                                  : (dark ? Palette.textFaint : Palette.textDimLight),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              item.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.clip,
-                              softWrap: false,
-                              style: appText(
-                                size: 10,
-                                height: 1.0,
-                                weight: active ? FontWeight.w600 : FontWeight.w400,
-                                color: active
-                                    ? (dark ? Palette.text : Palette.textLight)
-                                    : (dark ? Palette.textFaint : Palette.textDimLight),
-                              ),
-                            ),
-                          ],
+      minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: c.surface1.withValues(alpha: .96),
+          borderRadius: BorderRadius.circular(40),
+          border: Border.all(color: c.border),
+        ),
+        child: Row(
+          children: List<Widget>.generate(items.length, (int i) {
+            final bool active = i == index;
+            final AppNavItem item = items[i];
+            return Expanded(
+              child: Tap(
+                onTap: () => onSelected(i),
+                child: AnimatedContainer(
+                  duration: Dur.med,
+                  curve: Curves.easeOutCubic,
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(
+                    color: active ? c.surface3 : Colors.transparent,
+                    borderRadius: BorderRadius.circular(32),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
+                        active ? (item.activeIcon ?? item.icon) : item.icon,
+                        size: 24,
+                        color: active ? c.text : c.textDim,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        item.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.clip,
+                        softWrap: false,
+                        style: context.t.bodySmall?.copyWith(
+                          color: active ? c.text : c.textDim,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
-              );
-            }),
-          ),
+              ),
+            );
+          }),
         ),
       ),
     );

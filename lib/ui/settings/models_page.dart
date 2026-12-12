@@ -20,7 +20,7 @@ class ModelsPage extends StatelessWidget {
     return AnimatedBuilder(
       animation: state,
       builder: (BuildContext context, Widget? child) {
-        final Color accent = accentColorOf(state.settings.accent);
+        final Color accent = accentColorOf(state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark);
         return SettingsScaffold(
           title: l.models,
           accent: accent,
@@ -156,7 +156,7 @@ class _ProviderEditPageState extends State<ProviderEditPage> {
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color accent = accentColorOf(widget.state.settings.accent);
+    final Color accent = accentColorOf(widget.state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark);
     final bool isFree = widget.provider?.isFreeAi ?? false;
 
     Widget field(String label, TextEditingController controller,

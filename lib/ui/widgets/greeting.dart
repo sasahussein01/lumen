@@ -48,7 +48,7 @@ class _RotatingGreetingState extends State<RotatingGreeting> {
   Widget build(BuildContext context) {
     final String phrase = widget.phrases[_index % widget.phrases.length];
     return SizedBox(
-      height: 96,
+      height: 112,
       child: Center(
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 620),
@@ -86,12 +86,11 @@ class _RotatingGreetingState extends State<RotatingGreeting> {
             phrase,
             key: ValueKey<String>(phrase),
             textAlign: TextAlign.center,
-            style: appText(
-              size: 27,
+            style: appSerif(
+              size: 30,
               weight: FontWeight.w500,
               color: widget.color,
-              height: 1.3,
-              letterSpacing: -0.2,
+              height: 1.35,
             ),
           ),
         ),

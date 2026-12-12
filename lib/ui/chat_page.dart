@@ -34,7 +34,7 @@ class _ChatPageState extends State<ChatPage> {
   int _lastLength = 0;
   int _lastTextLength = 0;
 
-  Color get _accent => accentColorOf(widget.state.settings.accent);
+  Color get _accent => accentColorOf(widget.state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark);
 
   Conversation? get _conv {
     for (final Conversation c in widget.state.conversations) {

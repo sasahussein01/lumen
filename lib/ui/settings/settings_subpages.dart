@@ -183,7 +183,7 @@ class AppearancePage extends StatelessWidget {
       builder: (BuildContext context, Widget? child) {
         return SettingsScaffold(
           title: l.appearance,
-          accent: accentColorOf(s.accent),
+          accent: accentColorOf(s.accent, dark: Theme.of(context).brightness == Brightness.dark),
           children: <Widget>[
             AppGroup(
               header: l.themeMode,
@@ -214,7 +214,7 @@ class AppearancePage extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                   child: Row(
                     children: AccentChoice.values.map((AccentChoice choice) {
-                      final Color c = accentColorOf(choice);
+                      final Color c = accentColorOf(choice, dark: Theme.of(context).brightness == Brightness.dark);
                       final bool selected = choice == s.accent;
                       return Padding(
                         padding: const EdgeInsetsDirectional.only(end: 14),
@@ -283,7 +283,7 @@ class BehaviorPage extends StatelessWidget {
       builder: (BuildContext context, Widget? child) {
         return SettingsScaffold(
           title: l.chatBehavior,
-          accent: accentColorOf(s.accent),
+          accent: accentColorOf(s.accent, dark: Theme.of(context).brightness == Brightness.dark),
           children: <Widget>[
             AppGroup(
               header: l.chatBehavior,
@@ -353,7 +353,7 @@ class _PromptsPageState extends State<PromptsPage> {
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
     final bool dark = Theme.of(context).brightness == Brightness.dark;
-    final Color accent = accentColorOf(widget.state.settings.accent);
+    final Color accent = accentColorOf(widget.state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark);
     return SettingsScaffold(
       title: l.defaultSystemPrompt,
       accent: accent,
@@ -429,7 +429,7 @@ class AttachmentsPage extends StatelessWidget {
       builder: (BuildContext context, Widget? child) {
         return SettingsScaffold(
           title: l.attachments,
-          accent: accentColorOf(s.accent),
+          accent: accentColorOf(s.accent, dark: Theme.of(context).brightness == Brightness.dark),
           children: <Widget>[
             AppGroup(
               header: l.attachments,
@@ -502,7 +502,7 @@ class _DataPageState extends State<DataPage> {
     final L10n l = L10nScope.of(context);
     return SettingsScaffold(
       title: l.data,
-      accent: accentColorOf(widget.state.settings.accent),
+      accent: accentColorOf(widget.state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark),
       children: <Widget>[
         AppGroup(
           header: l.storageUsed,

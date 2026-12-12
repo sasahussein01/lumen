@@ -69,7 +69,12 @@ class _LumenAppState extends State<LumenApp> {
               ? const _BootScreen()
               : !state.onboarded
                   ? OnboardingPage(
-                      accent: accentColorOf(s.accent),
+                      accent: accentColorOf(
+                        s.accent,
+                        dark: s.themeMode == ThemeMode.dark ||
+                            (s.themeMode == ThemeMode.system &&
+                                MediaQuery.platformBrightnessOf(context) == Brightness.dark),
+                      ),
                       onDone: () => state.completeOnboarding(),
                       onLanguage: (String code) =>
                           state.updateSettings(state.settings.copyWith(language: code)),
