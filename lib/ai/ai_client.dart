@@ -130,11 +130,28 @@ class HttpAiClient {
       final List<Map<String, dynamic>> contents = <Map<String, dynamic>>[];
       for (final AiMessage m in messages) {
         if (m.role == 'system') continue;
+        final List<Map<String, dynamic>> parts = <Map<String, dynamic>>[];
+        if (m.text.trim().isNotEmpty) {
+          parts.add(<String, dynamic>{'text': m.text});
+        }
+        // The picture itself goes to the model, not just its name: he can
+        // photograph a page or a screen and ask about it.
+        for (final String path in m.imagePaths) {
+          try {
+            final File f = File(path);
+            if (!f.existsSync()) continue;
+            parts.add(<String, dynamic>{
+              'inline_data': <String, dynamic>{
+                'mime_type': _mimeOf(path),
+                'data': base64Encode(f.readAsBytesSync()),
+              },
+            });
+          } catch (_) {}
+        }
+        if (parts.isEmpty) continue;
         contents.add(<String, dynamic>{
           'role': m.role == 'assistant' ? 'model' : 'user',
-          'parts': <Map<String, dynamic>>[
-            <String, dynamic>{'text': m.text},
-          ],
+          'parts': parts,
         });
       }
       req.add(
@@ -186,6 +203,15 @@ class HttpAiClient {
     } finally {
       client.close(force: true);
     }
+  }
+
+  static String _mimeOf(String path) {
+    final String p = path.toLowerCase();
+    if (p.endsWith('.png')) return 'image/png';
+    if (p.endsWith('.webp')) return 'image/webp';
+    if (p.endsWith('.gif')) return 'image/gif';
+    if (p.endsWith('.heic')) return 'image/heic';
+    return 'image/jpeg';
   }
 
   /// The words in one SSE frame, if it carries any.

@@ -20,6 +20,10 @@ import 'reminders_page.dart';
 import 'voice_model_sheet.dart';
 import 'voice_picker_sheet.dart';
 import 'terminal_sheet.dart';
+import 'memory_page.dart';
+import '../quran_page.dart';
+import '../browser_page.dart';
+import '../../data/memory_store.dart';
 import '../../data/terminal_bridge.dart';
 import 'voice_test_sheet.dart';
 import 'settings_subpages.dart';
@@ -300,6 +304,25 @@ class SettingsPage extends StatelessWidget {
                       ),
                     );
                   },
+                ),
+                AppRow(
+                  icon: Icons.public_rounded,
+                  label: l.browserRow,
+                  showChevron: true,
+                  onTap: () => push(const BrowserPage()),
+                ),
+                AppRow(
+                  icon: Icons.menu_book_rounded,
+                  label: l.quranRow,
+                  showChevron: true,
+                  onTap: () => push(const QuranPage()),
+                ),
+                AppRow(
+                  icon: Icons.auto_awesome_outlined,
+                  label: l.memoryRow,
+                  value: '${MemoryStore.instance.notes.length}',
+                  showChevron: true,
+                  onTap: () => push(const MemoryPage()),
                 ),
                 AppRow(
                   icon: Icons.terminal_rounded,

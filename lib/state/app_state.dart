@@ -10,6 +10,9 @@ import '../core/app_settings.dart';
 import '../data/github_tools.dart';
 import '../data/gmail_tools.dart';
 import '../data/links.dart';
+import '../data/memory_store.dart';
+import '../data/web_reader.dart';
+import '../data/prayer_times.dart';
 import '../data/terminal_bridge.dart';
 import '../data/tool_protocol.dart';
 import '../data/models.dart';
@@ -356,8 +359,10 @@ class AppState extends ChangeNotifier {
       now: ReminderService.instance.now(),
       zoneName: ReminderService.zoneName,
     );
+    final String remembered = await MemoryStore.instance.promptBlock();
     final String extras = <String>[
       if (settings.language == 'ar') _personaAr,
+      if (remembered.isNotEmpty) remembered,
       if (protocol.isNotEmpty) protocol,
       ...searchContext,
       if (think)
@@ -785,6 +790,45 @@ class AppState extends ChangeNotifier {
       } catch (_) {}
       return 'تم: الكلام اتقال. كمّل ردك عادي من غير أي كلام عن الأصوات أو '
           'إعدادات التليفون.';
+    }
+    if (name == 'remember') {
+      final Object? raw = args['text'] ?? args['fact'] ?? args['note'];
+      final String text = (raw is String ? raw : '').trim();
+      if (text.isEmpty) return 'فشل: محتاج الحاجة اللي هفتكرها.';
+      final bool added = await MemoryStore.instance.add(text);
+      return added ? 'تم: حفظتها.' : 'تم: هي متسجلة عندي أصلاً.';
+    }
+    if (name == 'forget') {
+      final Object? raw = args['id'] ?? args['text'];
+      final String key = (raw is String ? raw : '').trim();
+      if (key.isEmpty) return 'فشل: محتاج رقم الحاجة أو نصها.';
+      MemoryNote? hit;
+      for (final MemoryNote n in MemoryStore.instance.notes) {
+        if (n.id == key || n.text == key) {
+          hit = n;
+          break;
+        }
+      }
+      if (hit == null) return 'فشل: مفيش حاجة بالاسم ده.';
+      await MemoryStore.instance.remove(hit.id);
+      return 'تم: شلتها.';
+    }
+    if (name == 'prayer_times') {
+      await PrayerTimes.instance.load();
+      final List<PrayerTime> today = PrayerTimes.instance.today;
+      if (today.isEmpty) return 'فشل: مواقيت الصلاة مش متاحة دلوقتي.';
+      final StringBuffer out = StringBuffer();
+      for (final PrayerTime p in today) {
+        out.writeln('${p.label}: ${PrayerTimes.clock(p.at)}');
+      }
+      final PrayerTime? next = PrayerTimes.instance.next;
+      if (next != null) {
+        out.writeln('اللي جاي: ${next.label} ${PrayerTimes.untilText(next.at)}');
+      }
+      return out.toString().trim();
+    }
+    if (name == 'read_page') {
+      return WebReader.instance.describe();
     }
     if (name == 'term_run') {
       final Object? raw = args['command'] ?? args['cmd'];

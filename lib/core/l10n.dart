@@ -213,6 +213,38 @@ class L10n {
   String get effortDeep => _s('عميق', 'Deep');
   String effortChip(String level) => _s('تفكير $level', 'Effort: $level');
   String get chatSection => _s('المحادثة', 'Chat');
+  String get memoryRow => _s('ذاكرة Lumen', 'Lumen memory');
+  String get memoryTitle => _s('اللي فاكره عنك', 'What it remembers');
+  String get memoryBody => _s(
+    'حاجات صغيرة بتفضل معاه من محادثة للتانية. تقدر تمسح أي واحدة، و هو بيقدر يضيف لوحده.',
+    'Small things that stay with it between chats. You can delete any of them, and it can add its own.',
+  );
+  String get memoryAddHint => _s('اكتب حاجة تفتكرها', 'Add something to remember');
+  String get memoryEmpty => _s('مفيش حاجة متسجلة لسه', 'Nothing saved yet');
+  String get browserRow => _s('المتصفح', 'Browser');
+  String get browserFill => _s('املأ الدخول', 'Fill login');
+  String get browserSave => _s('احفظ دخول', 'Save login');
+  String get browserNoLogin => _s('مفيش دخول محفوظ للموقع ده', 'No saved login for this site');
+  String get browserFilled => _s('اتملى', 'Filled');
+  String get browserNoFields => _s('مفيش خانات دخول في الصفحة دي', 'No sign-in fields on this page');
+  String browserSaveTitle(String host) => _s('حفظ دخول $host', 'Save login for $host');
+  String get browserUser => _s('اسم المستخدم', 'Username');
+  String get browserPass => _s('الباسورد', 'Password');
+  String get browserSaved => _s('اتحفظ في تخزين آمن على الموبايل', 'Saved in encrypted storage on the phone');
+  String get quranRow => _s('القرآن', 'Quran');
+  String get quranTitle => _s('القرآن الكريم', 'Quran');
+  String get quranSearch => _s('دوّر على سورة', 'Find a surah');
+  String get quranFailed => _s(
+    'مش عارف أوصل للتلاوة دلوقتي. جرّب تاني.',
+    'Could not reach the recitation right now.',
+  );
+  String get prayerTitle => _s('مواقيت الصلاة', 'Prayer times');
+  String prayerRemindersToday(int n) => _s('فاضل $n تذكير النهاردة', '$n reminders left today');
+
+  String prayerNext(String name) => _s('الصلاة الجاية: $name', 'Next: $name');
+  String get prayerDoneToday => _s('خلصت صلوات النهاردة', "Today's prayers are done");
+  String get prayerTomorrow => _s('الفجر بكرة الصبح', 'Fajr tomorrow morning');
+
   String get terminalRow => _s('الطرفية', 'Terminal');
   String get terminalAskTitle => _s('أمر في الطرفية', 'A terminal command');
   String get terminalAskRun => _s('شغّله', 'Run it');

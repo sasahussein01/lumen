@@ -20,6 +20,7 @@ import 'widgets/common.dart';
 import 'workspace_page.dart';
 import 'settings/models_page.dart';
 import 'widgets/home_composer.dart';
+import 'widgets/prayer_card.dart';
 import 'widgets/add_to_chat_sheet.dart';
 import 'widgets/voice_note_sheet.dart';
 import 'widgets/model_sheet.dart';
@@ -406,6 +407,10 @@ class HomePageState extends State<HomePage> with SingleTickerProviderStateMixin 
                 opacity: typing ? 0 : 1,
                 duration: const Duration(milliseconds: 180),
                 child: Container(height: 1, color: h.hairline),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                child: PrayerCard(),
               ),
               _rise(
                 _aCard,

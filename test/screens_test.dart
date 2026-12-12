@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -43,6 +44,10 @@ import 'package:lumen/ui/settings/linked_accounts.dart';
 import 'package:lumen/ui/settings/settings_page.dart';
 import 'package:lumen/ui/settings/voice_picker_sheet.dart';
 import 'package:lumen/ui/settings/terminal_sheet.dart';
+import 'package:lumen/ui/settings/memory_page.dart';
+import 'package:lumen/ui/quran_page.dart';
+import 'package:lumen/data/prayer_times.dart';
+import 'package:lumen/data/memory_store.dart';
 import 'package:lumen/data/terminal_bridge.dart';
 import 'package:lumen/ui/settings/settings_subpages.dart';
 import 'package:lumen/ui/workspace_page.dart';
@@ -242,14 +247,17 @@ Future<void> _shootLight(
   WidgetTester tester,
   AppState state,
   Widget page,
-  String name,
-) async {
+  String name, {
+  bool pushed = false,
+}) async {
   tester.view.physicalSize = const Size(720, 1560);
   tester.view.devicePixelRatio = 2.0;
   addTearDown(tester.view.reset);
   final AppSettings s = state.settings.copyWith(themeMode: ThemeMode.light);
+  final GlobalKey<NavigatorState> nav = GlobalKey<NavigatorState>();
   await tester.pumpWidget(
     MaterialApp(
+      navigatorKey: nav,
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(s, Brightness.light),
       locale: const Locale('ar'),
@@ -263,9 +271,16 @@ Future<void> _shootLight(
         l10n: const L10n(true),
         child: child ?? const SizedBox.shrink(),
       ),
-      home: page,
+      home: pushed ? const Scaffold(backgroundColor: Color(0xFFF4F3EE)) : page,
     ),
   );
+  if (pushed) {
+    unawaited(nav.currentState!.push(
+      MaterialPageRoute<void>(builder: (BuildContext _) => page),
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+  }
   await tester.runAsync(() async {
     for (final String path in kFileIconAssets.values) {
       final ByteData data = await rootBundle.load(path);
@@ -740,6 +755,32 @@ void main() {
       'look_terminal',
       light: true,
     );
+  });
+
+  testWidgets('the home card with the next prayer', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final DateTime now = DateTime.now();
+    // Relative to now, so the card always has a prayer that is still coming.
+    PrayerTimes.instance.debugSet(<PrayerTime>[
+      PrayerTime('fajr', 'الفجر', now.subtract(const Duration(hours: 9))),
+      PrayerTime('dhuhr', 'الظهر', now.subtract(const Duration(hours: 4))),
+      PrayerTime('asr', 'العصر', now.add(const Duration(minutes: 96))),
+      PrayerTime('maghrib', 'المغرب', now.add(const Duration(hours: 3))),
+      PrayerTime('isha', 'العشاء', now.add(const Duration(hours: 4))),
+    ]);
+    await _shoot(tester, state, HomePage(state: state), 'look_home_prayer', light: true);
+  });
+
+  testWidgets('the quran list', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shootLight(tester, state, const QuranPage(), 'look_quran', pushed: true);
+  });
+
+  testWidgets('what it remembers', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await MemoryStore.instance.add('بيشتغل على تطبيق Lumen');
+    await MemoryStore.instance.add('مش بيحب الردود الطويلة');
+    await _shootLight(tester, state, const MemoryPage(), 'look_memory', pushed: true);
   });
 
   testWidgets('the drawer in the dark', (WidgetTester tester) async {

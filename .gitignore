@@ -50,3 +50,4 @@ app.*.map.json
 # signing material is injected from Actions secrets
 android/key.properties
 android/app/lumen-release.jks
+test/failures/
