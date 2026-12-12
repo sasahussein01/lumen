@@ -4,6 +4,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/voice.dart';
+import '../../data/voice_model.dart';
 import '../../state/app_state.dart';
 import '../auth/auth_page.dart';
 import '../../data/auth.dart';
@@ -15,6 +16,7 @@ import '../widgets/common.dart';
 import 'models_page.dart';
 import 'stats_page.dart';
 import 'reminders_page.dart';
+import 'voice_model_sheet.dart';
 import 'voice_test_sheet.dart';
 import 'settings_subpages.dart';
 
@@ -215,6 +217,13 @@ class SettingsPage extends StatelessWidget {
                       : Voice.instance.language,
                   showChevron: true,
                   onTap: () => Voice.instance.speak(l.voiceTest),
+                ),
+                AppRow(
+                  icon: Icons.download_for_offline_outlined,
+                  label: l.voiceModelTitle,
+                  value: VoiceModel.instance.describe(),
+                  showChevron: true,
+                  onTap: () => VoiceModelSheet.show(context),
                 ),
                 AppRow(
                   icon: Icons.health_and_safety_outlined,

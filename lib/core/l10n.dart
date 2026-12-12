@@ -424,6 +424,27 @@ class L10n {
     'دوس تسمع صوت تليفونك. لو مفيش صوت، نزّل صوت عربي من إعدادات الجهاز.',
     'Tap to hear the phone voice. If nothing plays, install an Arabic voice in the device settings.',
   );
+  String get voiceModelTitle => _s('صوت Lumen', 'Lumen voice');
+  String get voiceModelBody => _s(
+    'صوت عربي بيشتغل جوه التطبيق نفسه، من غير نت ومن غير أي حاجة تتسطّب على تليفونك. بينزل مرة واحدة وقت ما تحب.',
+    'An Arabic voice that runs inside the app: no network, nothing to install on your phone. It downloads once, when you want it.',
+  );
+  String get voiceModelReadyBody => _s(
+    'الصوت متحمل وجاهز، وبقى هو اللي بيتكلم في التطبيق.',
+    'The voice is downloaded and ready, and it is the one the app speaks with.',
+  );
+  String get voiceModelDownload => _s('نزّل الصوت', 'Download the voice');
+  String get voiceModelNotAvailable =>
+      _s('الصوت مش متاح دلوقتي', 'Not available yet');
+  String get voiceModelDelete => _s('امسحه', 'Delete');
+  String voiceModelProgress(int percent) =>
+      _s('بيتحمل $percent٪', 'Downloading $percent%');
+  String voiceModelSize(String size) =>
+      _s('متحمل على الجهاز$size', 'On the device: $size');
+  String get voiceModelNote => _s(
+    'لو النت قطع، التحميل بيكمل من الأول لما ترجع تجرب. مش بيأثر على أي حاجة تانية في التطبيق.',
+    'If the connection drops, try again later. Nothing else in the app is affected.',
+  );
   String get voiceTestTitle => _s('اختبار الصوت', 'Voice check');
   String get voiceTestSpeak => _s('النطق المباشر', 'Speaking out loud');
   String get voiceTestSpeakOk =>
