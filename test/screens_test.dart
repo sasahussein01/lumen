@@ -128,8 +128,8 @@ Widget _host(AppState state, Widget page) {
 }
 
 Future<void> _shoot(WidgetTester tester, AppState state, Widget page, String name) async {
-  tester.view.physicalSize = const Size(1080, 2340);
-  tester.view.devicePixelRatio = 3.0;
+  tester.view.physicalSize = const Size(720, 1560);
+  tester.view.devicePixelRatio = 2.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(_host(state, page));
   await tester.pump(const Duration(milliseconds: 900));
