@@ -87,6 +87,9 @@ class ChatMessage {
   /// When the reply stopped streaming, so the UI can say how long it thought.
   DateTime? doneAt;
 
+  /// 1 for a thumbs up, -1 for a thumbs down, null when not rated.
+  int? feedback;
+
   Map<String, dynamic> toJson() => <String, dynamic>{
     'id': id,
     'role': role.name,

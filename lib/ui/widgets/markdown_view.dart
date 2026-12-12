@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import 'file_icons.dart';
+import 'html_preview.dart';
 import 'syntax.dart';
 
 enum BlockKind { paragraph, heading, code, bullets, numbered, quote, divider }
@@ -467,6 +468,14 @@ class _CodeBlockState extends State<CodeBlock> {
   bool _copied = false;
   bool _saved = false;
   bool _collapsed = false;
+  bool _preview = false;
+
+  bool get _isHtml {
+    final String lang = widget.language.toLowerCase().trim();
+    if (lang == 'html' || lang == 'htm') return true;
+    final String head = widget.code.trimLeft().toLowerCase();
+    return head.startsWith('<!doctype html') || head.startsWith('<html');
+  }
 
   String get _visible {
     if (!_collapsed) return widget.code;
@@ -546,6 +555,22 @@ class _CodeBlockState extends State<CodeBlock> {
                   ),
                 ),
                 const Spacer(),
+                if (_isHtml) ...<Widget>[
+                  _Segment(
+                    label: l.codeTab,
+                    selected: !_preview,
+                    onTap: () => setState(() => _preview = false),
+                    dark: dark,
+                  ),
+                  const SizedBox(width: 4),
+                  _Segment(
+                    label: l.previewTab,
+                    selected: _preview,
+                    onTap: () => setState(() => _preview = true),
+                    dark: dark,
+                  ),
+                  const SizedBox(width: 4),
+                ],
                 _IconAction(
                   icon: _copied
                       ? Icons.check_rounded
@@ -567,8 +592,17 @@ class _CodeBlockState extends State<CodeBlock> {
             ),
           ),
           Divider(height: 1, thickness: 1, color: hairline),
-          LayoutBuilder(
-            builder: (BuildContext context, BoxConstraints constraints) {
+          if (_preview && _isHtml)
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: HtmlPreview(html: widget.code),
+              ),
+            )
+          else
+            LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
               final double room = constraints.maxWidth - _padH * 2;
               final TextPainter painter = TextPainter(
                 text: TextSpan(children: spans, style: mono),
@@ -672,6 +706,54 @@ class _IconAction extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(8),
           child: Icon(icon, size: 16, color: color),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// One half of the code card's الكود / معاينة switch.
+class _Segment extends StatelessWidget {
+  const _Segment({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    required this.dark,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color fg = dark ? Palette.text : Palette.textLight;
+    final Color dim = dark ? Palette.textDim : Palette.textDimLight;
+    return Tap(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        height: 26,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected
+              ? (dark ? Palette.surfaceHigh : const Color(0xFFE4DCCB))
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Text(
+          label,
+          style: appText(
+            size: 11,
+            weight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: selected ? fg : dim,
+          ),
         ),
       ),
     );

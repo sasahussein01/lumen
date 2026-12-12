@@ -34,6 +34,7 @@ class Composer extends StatelessWidget {
     this.thinkOn = false,
     this.onSearch,
     this.onThink,
+    this.onVoice,
     this.previews = const <String, Uint8List>{},
   });
 
@@ -56,6 +57,7 @@ class Composer extends StatelessWidget {
   final bool thinkOn;
   final VoidCallback? onSearch;
   final VoidCallback? onThink;
+  final VoidCallback? onVoice;
 
   /// Ready decoded bytes per attachment path, for callers that already hold
   /// them (the screenshot harness).
@@ -75,6 +77,7 @@ class Composer extends StatelessWidget {
       onStop: onStop,
       searchOn: searchOn,
       thinkOn: thinkOn,
+      onVoice: onVoice,
       onSearch: onSearch,
       onThink: onThink,
       banner: LinkPreviewBar(controller: controller),

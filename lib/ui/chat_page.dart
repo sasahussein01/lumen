@@ -3,8 +3,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:speech_to_text/speech_recognition_result.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 
 import '../core/l10n.dart';
 import '../core/theme.dart';
@@ -40,6 +43,9 @@ class _ChatPageState extends State<ChatPage> {
   int _lastTextLength = 0;
   bool _search = false;
   bool _think = false;
+  final SpeechToText _speech = SpeechToText();
+  final FlutterTts _tts = FlutterTts();
+  bool _listening = false;
 
   Color get _accent => accentColorOf(
     widget.state.settings.accent,
@@ -97,6 +103,33 @@ class _ChatPageState extends State<ChatPage> {
       duration: const Duration(milliseconds: 260),
       curve: Curves.easeOut,
     );
+  }
+
+  Future<void> _dictate() async {
+    if (_listening) {
+      await _speech.stop();
+      if (mounted) setState(() => _listening = false);
+      return;
+    }
+    if (!await _speech.initialize()) return;
+    if (!mounted) return;
+    setState(() => _listening = true);
+    await _speech.listen(
+      localeId: 'ar_EG',
+      onResult: (SpeechRecognitionResult result) {
+        if (!mounted) return;
+        _controller.text = result.recognizedWords;
+        _controller.selection = TextSelection.collapsed(
+          offset: _controller.text.length,
+        );
+      },
+    );
+  }
+
+  Future<void> _speak(String text) async {
+    await _tts.stop();
+    await _tts.setLanguage('ar');
+    await _tts.speak(text);
   }
 
   Future<void> _pickImage() async {
@@ -463,6 +496,12 @@ class _ChatPageState extends State<ChatPage> {
                               onRetry: () => widget.state.retryLast(conv),
                               onSaveCode: _saveCode,
                               onOpenStep: _openStep,
+                              onSpeak: _speak,
+                              onFeedback: (int? value) {
+                                message.feedback = value;
+                                HapticFeedback.selectionClick();
+                                widget.state.bumpWorkspace();
+                              },
                             ),
                           );
                         },
@@ -483,6 +522,7 @@ class _ChatPageState extends State<ChatPage> {
                 onRemoveAttachment: (Attachment a) =>
                     setState(() => _attachments.remove(a)),
                 streaming: widget.state.streaming,
+                onVoice: _dictate,
                 searchOn: _search,
                 thinkOn: _think,
                 onSearch: () => setState(() => _search = !_search),
@@ -534,6 +574,8 @@ class MessageTile extends StatelessWidget {
     required this.accent,
     required this.onRetry,
     required this.onSaveCode,
+    required this.onFeedback,
+    required this.onSpeak,
     this.onOpenStep,
     this.showAuthor = false,
   });
@@ -542,6 +584,8 @@ class MessageTile extends StatelessWidget {
   final Color accent;
   final VoidCallback onRetry;
   final void Function(String code, String language) onSaveCode;
+  final void Function(int? value) onFeedback;
+  final void Function(String text) onSpeak;
   final void Function(ToolStep step)? onOpenStep;
   final bool showAuthor;
 
@@ -727,6 +771,29 @@ class MessageTile extends StatelessWidget {
                   ),
                   const SizedBox(width: 2),
                   _MiniIcon(
+                    icon: Icons.thumb_up_outlined,
+                    label: l.thumbUpLabel,
+                    active: message.feedback == 1,
+                    color: scheme.onSurface.withValues(alpha: 0.38),
+                    onTap: () => onFeedback(message.feedback == 1 ? null : 1),
+                  ),
+                  const SizedBox(width: 2),
+                  _MiniIcon(
+                    icon: Icons.thumb_down_outlined,
+                    label: l.thumbDownLabel,
+                    active: message.feedback == -1,
+                    color: scheme.onSurface.withValues(alpha: 0.38),
+                    onTap: () => onFeedback(message.feedback == -1 ? null : -1),
+                  ),
+                  const SizedBox(width: 2),
+                  _MiniIcon(
+                    icon: Icons.volume_up_outlined,
+                    label: l.speakLabel,
+                    color: scheme.onSurface.withValues(alpha: 0.38),
+                    onTap: () => onSpeak(message.text),
+                  ),
+                  const SizedBox(width: 2),
+                  _MiniIcon(
                     icon: Icons.ios_share_rounded,
                     label: l.shareLabel,
                     color: scheme.onSurface.withValues(alpha: 0.38),
@@ -752,12 +819,14 @@ class _MiniIcon extends StatelessWidget {
     required this.label,
     required this.color,
     required this.onTap,
+    this.active = false,
   });
 
   final IconData icon;
   final String label;
   final Color color;
   final VoidCallback onTap;
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
@@ -768,7 +837,11 @@ class _MiniIcon extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         child: Padding(
           padding: const EdgeInsets.all(6),
-          child: Icon(icon, size: 15, color: color),
+          child: Icon(
+            icon,
+            size: 15,
+            color: active ? Theme.of(context).colorScheme.primary : color,
+          ),
         ),
       ),
     );

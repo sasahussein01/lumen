@@ -30,6 +30,11 @@ class L10n {
   String get confirm => _s('تأكيد', 'Confirm');
   String get send => _s('إرسال', 'Send');
   String get stop => _s('إيقاف', 'Stop');
+  String get thumbUpLabel => _s('أعجبني', 'Good reply');
+  String get thumbDownLabel => _s('مش حلو', 'Bad reply');
+  String get codeTab => _s('الكود', 'Code');
+  String get previewTab => _s('معاينة', 'Preview');
+  String get speakLabel => _s('نطق', 'Speak');
   String get muteLabel => _s('كتم', 'Mute');
   String get retryLabel => _s('إعادة', 'Retry');
   String get shareLabel => _s('مشاركة', 'Share');

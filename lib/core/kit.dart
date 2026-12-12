@@ -549,6 +549,7 @@ class KitComposer extends StatefulWidget {
     this.thinkOn = false,
     this.onSearch,
     this.onThink,
+    this.onVoice,
   });
 
   final ValueChanged<String> onSend;
@@ -566,6 +567,7 @@ class KitComposer extends StatefulWidget {
   final bool thinkOn;
   final VoidCallback? onSearch;
   final VoidCallback? onThink;
+  final VoidCallback? onVoice;
 
   @override
   State<KitComposer> createState() => _KitComposerState();
@@ -667,6 +669,14 @@ class _KitComposerState extends State<KitComposer> {
                 onTap: widget.onAttach,
                 size: 40,
               ),
+              if (widget.onVoice != null) ...<Widget>[
+                const SizedBox(width: 6),
+                RoundIconButton(
+                  icon: Icons.mic_none_rounded,
+                  onTap: widget.onVoice,
+                  size: 40,
+                ),
+              ],
               const Spacer(),
               _TogglePill(
                 icon: Icons.public_rounded,
