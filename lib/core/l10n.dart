@@ -231,6 +231,17 @@ class L10n {
   String get browserUser => _s('اسم المستخدم', 'Username');
   String get browserPass => _s('الباسورد', 'Password');
   String get browserSaved => _s('اتحفظ في تخزين آمن على الموبايل', 'Saved in encrypted storage on the phone');
+  String get loginsTitle => _s('المواقع اللي محفوظ لها دخول', 'Saved logins');
+  String get loginsBody => _s(
+    'كل موقع حفظت له دخول في المتصفح. الباسوردات متخزنة مشفرة على الموبايل و مش بتتعرض هنا، تقدر تمسح أي واحد.',
+    'Every site you saved a login for in the browser. The passwords sit encrypted on the phone and are not shown here; you can delete any of them.',
+  );
+  String get loginsEmpty => _s(
+    'لسه مفيش دخول محفوظ. افتح موقع من المتصفح و اضغط أيقونة الحفظ.',
+    'No saved logins yet. Open a site in the browser and tap the save icon.',
+  );
+  String get loginsDelete => _s('امسح', 'Delete');
+  String get browserLogins => _s('الدخولات المحفوظة', 'Saved logins');
   String get quranRow => _s('القرآن', 'Quran');
   String get quranTitle => _s('القرآن الكريم', 'Quran');
   String get quranSearch => _s('دوّر على سورة', 'Find a surah');

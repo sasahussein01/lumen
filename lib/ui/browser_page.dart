@@ -5,6 +5,7 @@ import '../core/app_settings.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../data/web_reader.dart';
+import 'settings/logins_page.dart';
 
 /// A browser inside Lumen. He can open anything, the model can read what is on
 /// the page, and a login he saved fills with one tap. Payment pages are the one
@@ -231,6 +232,15 @@ class _BrowserPageState extends State<BrowserPage> {
             onPressed: _host.isEmpty ? null : _fill,
             icon: Icon(Icons.password_rounded, size: 20, color: accent),
             tooltip: l.browserFill,
+          ),
+          IconButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (BuildContext _) => const LoginsPage(),
+              ),
+            ),
+            icon: Icon(Icons.key_rounded, size: 20, color: dim),
+            tooltip: l.browserLogins,
           ),
           IconButton(
             onPressed: _host.isEmpty ? null : _saveLogin,

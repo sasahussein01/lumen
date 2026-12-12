@@ -50,7 +50,16 @@ class SavedLogins {
 
   static String _key(String host) => 'lumen.login.${host.toLowerCase()}';
 
+  /// Test-only stand-in, so a frame can show a full list without the phone's
+  /// keystore. Never set in the app.
+  List<SavedLogin>? _debug;
+
+  void debugSet(List<SavedLogin> logins) => _debug = logins;
+
   Future<List<String>> hosts() async {
+    if (_debug != null) {
+      return _debug!.map((SavedLogin l) => l.host).toList();
+    }
     final Map<String, String> all = await _store.readAll();
     return all.keys
         .where((String k) => k.startsWith('lumen.login.'))
@@ -59,6 +68,12 @@ class SavedLogins {
   }
 
   Future<SavedLogin?> get(String host) async {
+    if (_debug != null) {
+      for (final SavedLogin l in _debug!) {
+        if (l.host.toLowerCase() == host.toLowerCase()) return l;
+      }
+      return null;
+    }
     final String? raw = await _store.read(key: _key(host));
     if (raw == null || raw.isEmpty) return null;
     try {

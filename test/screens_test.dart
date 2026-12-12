@@ -44,7 +44,9 @@ import 'package:lumen/ui/settings/linked_accounts.dart';
 import 'package:lumen/ui/settings/settings_page.dart';
 import 'package:lumen/ui/settings/voice_picker_sheet.dart';
 import 'package:lumen/ui/settings/terminal_sheet.dart';
+import 'package:lumen/ui/settings/logins_page.dart';
 import 'package:lumen/ui/settings/memory_page.dart';
+import 'package:lumen/data/web_reader.dart';
 import 'package:lumen/ui/quran_page.dart';
 import 'package:lumen/data/prayer_times.dart';
 import 'package:lumen/data/memory_store.dart';
@@ -781,6 +783,17 @@ void main() {
     await MemoryStore.instance.add('بيشتغل على تطبيق Lumen');
     await MemoryStore.instance.add('مش بيحب الردود الطويلة');
     await _shootLight(tester, state, const MemoryPage(), 'look_memory', pushed: true);
+  });
+
+  testWidgets('the logins it holds', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    SavedLogins.instance.debugSet(<SavedLogin>[
+      SavedLogin(host: 'github.com', username: 'sasahussein01', password: 'x'),
+      SavedLogin(host: 'mail.google.com', username: 'mostafa@gmail.com', password: 'x'),
+      SavedLogin(host: 'x.com', username: '@mostafa', password: 'x'),
+    ]);
+    await _shootLight(tester, state, const LoginsPage(), 'look_logins', pushed: true);
+    SavedLogins.instance.debugSet(<SavedLogin>[]);
   });
 
   testWidgets('the drawer in the dark', (WidgetTester tester) async {
