@@ -407,33 +407,6 @@ Future<void> _homeState(
   );
 }
 
-Future<void> _pumpChatLight(
-  WidgetTester tester,
-  AppState state,
-  Conversation conv,
-) async {
-  tester.view.physicalSize = const Size(720, 1560);
-  tester.view.devicePixelRatio = 2.0;
-  addTearDown(tester.view.reset);
-  await tester.pumpWidget(
-    _host(
-      state,
-      ChatPage(state: state, conversationId: conv.id),
-      light: true,
-      still: true,
-    ),
-  );
-  await tester.runAsync(() async {
-    final ByteData data = await rootBundle.load('assets/brand/app-mark.png');
-    await precacheImage(
-      MemoryImage(data.buffer.asUint8List()),
-      tester.element(find.byType(MaterialApp)),
-    );
-    await Future<void>.delayed(const Duration(milliseconds: 60));
-  });
-  await tester.pump(const Duration(milliseconds: 900));
-}
-
 void main() {
   setUpAll(() async {
     await _loadFonts();

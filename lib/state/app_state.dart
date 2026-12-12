@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ai/ai_client.dart';
 import '../core/app_settings.dart';
@@ -43,6 +44,20 @@ class AppState extends ChangeNotifier {
     settings = await repo.loadSettings();
     onboarded = (await repo.prefs).getBool('onboarded') ?? false;
     providers = await repo.loadProviders();
+    // One-time move to the ChatBox endpoint he asked to be the working one.
+    // The other providers stay in the list, so this is a default, not a lock.
+    final SharedPreferences prefs = await repo.prefs;
+    final bool moved = prefs.getBool('lumen.provider.moved.florate') ?? false;
+    if (!moved && providerById('florate') != null) {
+      if (settings.providerId == 'free-ai' || settings.providerId.isEmpty) {
+        settings = settings.copyWith(
+          providerId: 'florate',
+          model: kFlorateProvider.model,
+        );
+        await repo.saveSettings(settings);
+      }
+      await prefs.setBool('lumen.provider.moved.florate', true);
+    }
     final List<Conversation> loaded = await repo.loadConversations();
     conversations
       ..clear()

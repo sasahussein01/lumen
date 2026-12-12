@@ -56,7 +56,7 @@ class Repository {
   Future<List<ProviderConfig>> loadProviders() async {
     final SharedPreferences p = await prefs;
     final String? raw = p.getString('providers');
-    if (raw == null) return <ProviderConfig>[kFreeAiProvider];
+    if (raw == null) return <ProviderConfig>[kFlorateProvider, kFreeAiProvider];
     try {
       final List<dynamic> list = jsonDecode(raw) as List<dynamic>;
       final List<ProviderConfig> loaded = list
@@ -64,10 +64,10 @@ class Repository {
             (dynamic e) => ProviderConfig.fromJson(e as Map<String, dynamic>),
           )
           .toList();
-      if (loaded.isEmpty) return <ProviderConfig>[kFreeAiProvider];
+      if (loaded.isEmpty) return <ProviderConfig>[kFlorateProvider, kFreeAiProvider];
       return loaded;
     } catch (_) {
-      return <ProviderConfig>[kFreeAiProvider];
+      return <ProviderConfig>[kFlorateProvider, kFreeAiProvider];
     }
   }
 

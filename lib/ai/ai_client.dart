@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../data/models.dart';
+import 'florate_client.dart';
 
 class AiMessage {
   const AiMessage({
@@ -33,6 +34,7 @@ class HttpAiClient {
   bool get isCancelled => _cancelled;
 
   void cancel() {
+    _florate.cancel();
     _cancelled = true;
     _client?.close(force: true);
     _client = null;
@@ -95,12 +97,25 @@ class HttpAiClient {
     }
   }
 
+  final FlorateClient _florate = FlorateClient();
+
   Stream<String> stream({
     required ProviderConfig provider,
     required List<AiMessage> messages,
     required double temperature,
     required int maxTokens,
+    String systemPrompt = '',
+    bool webSearch = false,
   }) async* {
+    if (provider.isFlorate) {
+      yield* _florate.stream(
+        provider: provider,
+        messages: messages,
+        systemPrompt: systemPrompt,
+        webSearch: webSearch,
+      );
+      return;
+    }
     _cancelled = false;
     final HttpClient client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 30);

@@ -235,7 +235,7 @@ class ProviderConfig {
   }) : models = models ?? <String>[];
 
   final String id;
-  final String kind; // 'freeai' | 'openai'
+  final String kind; // 'freeai' | 'openai' | 'florate'
   final String name;
   final String baseUrl;
   final String apiKey;
@@ -243,6 +243,18 @@ class ProviderConfig {
   final List<String> models;
 
   bool get isFreeAi => kind == 'freeai';
+
+  /// The ChatBox / Florate endpoint: token first, then a streamed reply.
+  bool get isFlorate => kind == 'florate';
+
+  /// Which search engine its func_scopes should ask for.
+  String get searchModel => isFlorate && models.contains('sonar-pro')
+      ? 'sonar-pro'
+      : 'sonar';
+
+  /// Present so the file scope can be switched on per provider without a
+  /// rebuild.
+  String get fileScope => isFlorate ? 'v3' : '';
 
   ProviderConfig copyWith({
     String? name,
@@ -284,6 +296,21 @@ class ProviderConfig {
         .toList(),
   );
 }
+
+final ProviderConfig kFlorateProvider = ProviderConfig(
+  id: 'florate',
+  kind: 'florate',
+  name: 'ChatBox',
+  baseUrl: 'https://api.florate.io',
+  model: 'resp_gpt-6-luna-lab',
+  models: <String>[
+    'resp_gpt-6-luna-lab',
+    'gemini-3-flash-lab',
+    'gpt-4o-mini-lab',
+    'resp_gpt-5.1-chat',
+    'sonar-pro',
+  ],
+);
 
 final ProviderConfig kFreeAiProvider = ProviderConfig(
   id: 'free-ai',
