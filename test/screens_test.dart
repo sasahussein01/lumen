@@ -607,7 +607,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 60));
     });
     await tester.pump(const Duration(milliseconds: 900));
-    await tester.drag(find.byType(ListView), const Offset(0, 430));
+    await tester.drag(find.byType(ListView), const Offset(0, 300));
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),
