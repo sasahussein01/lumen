@@ -75,6 +75,16 @@ class L10n {
   String get authGoogle => _s('المتابعة بجوجل', 'Continue with Google');
   String get authGateTitle => _s('أهلاً بيك في Lumen', 'Welcome to Lumen');
   String get linkedAccounts => _s('الحسابات المرتبطة', 'Linked accounts');
+  String get reminders => _s('التذكيرات', 'Reminders');
+  String get remindersEmpty => _s(
+    'مفيش تذكيرات دلوقتي. قول للـ Lumen: فكرني بكرة الصبح الساعة ٩.',
+    'No reminders yet. Ask Lumen: remind me tomorrow at 9.',
+  );
+  String get remindersNote => _s(
+    'التذكيرات بتشتغل على تليفونك بتوقيت القاهرة، من غير نت.',
+    'Reminders run on this phone in Cairo time, without a network.',
+  );
+  String get reminderCancel => _s('إلغاء', 'Cancel');
   String get googleConsentTitle => _s(
     'قبل ما نربط جوجل',
     'Before we link Google',

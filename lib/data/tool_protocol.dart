@@ -63,9 +63,14 @@ class ToolProtocol {
     required bool gmail,
     required bool github,
     required String language,
+    DateTime? now,
+    String zoneName = 'Africa/Cairo',
   }) {
-    if (!gmail && !github) return '';
     final StringBuffer out = StringBuffer();
+    if (now != null) {
+      out.writeln(_clock(now, zoneName));
+      out.writeln();
+    }
     out.writeln('Tools you can use. To call one, reply with only a fenced');
     out.writeln('block like this and nothing else:');
     out.writeln('```tool');
@@ -93,7 +98,40 @@ class ToolProtocol {
         out.writeln('  args: ${_args(f)}');
       }
     }
+    out.writeln();
+    out.writeln('Reminders:');
+    out.writeln('- reminder_set: schedule a notification on this phone.');
+    out.writeln('  args: when (required, local wall clock in $zoneName as');
+    out.writeln('  YYYY-MM-DDTHH:MM), message (required, what to remind');
+    out.writeln('  him of, in his own language).');
+    out.writeln('- reminder_list: list the reminders that are still coming.');
+    out.writeln('- reminder_cancel: cancel one by id.');
+    out.writeln('  args: id (required).');
+    out.writeln('When he asks to be reminded, work out the date and time from');
+    out.writeln('the clock above and call reminder_set once. Never guess the');
+    out.writeln('time zone: everything is $zoneName.');
     return out.toString().trim();
+  }
+
+  /// The date, time and weekday the model needs before it can understand
+  /// "بكرة" or "الصبح".
+  static String _clock(DateTime now, String zoneName) {
+    const List<String> weekdays = <String>[
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ];
+    final String two = now.day.toString().padLeft(2, '0');
+    final String month = now.month.toString().padLeft(2, '0');
+    final String hour = now.hour.toString().padLeft(2, '0');
+    final String minute = now.minute.toString().padLeft(2, '0');
+    return 'Clock: it is now ${now.year}-$month-${two}T$hour:$minute '
+        '(${weekdays[now.weekday - 1]}) in $zoneName. Use this for every '
+        'relative time he says: اليوم, بكرة, بعد بكرة, الصبح, بالليل.';
   }
 
   static String _args(Map<String, dynamic> fn) {

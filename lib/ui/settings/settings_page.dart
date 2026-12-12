@@ -13,6 +13,7 @@ import 'linked_accounts.dart';
 import '../widgets/common.dart';
 import 'models_page.dart';
 import 'stats_page.dart';
+import 'reminders_page.dart';
 import 'settings_subpages.dart';
 
 /// Shared shell for settings and its sub-pages: flat warm background, slim top
@@ -197,6 +198,21 @@ class SettingsPage extends StatelessWidget {
                       ),
                     );
                   },
+                ),
+              ],
+            ),
+            AppGroup(
+              header: l.reminders,
+              footer: l.remindersNote,
+              children: <Widget>[
+                AppRow(
+                  icon: Icons.alarm_rounded,
+                  label: l.reminders,
+                  value: state.reminders.isEmpty
+                      ? '0'
+                      : '${state.reminders.length}',
+                  showChevron: true,
+                  onTap: () => push(RemindersPage(state: state)),
                 ),
               ],
             ),

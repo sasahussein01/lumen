@@ -1,0 +1,261 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+
+/// One reminder the model set, kept here so it can be listed and cancelled
+/// after the app restarts.
+class Reminder {
+  const Reminder({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.when,
+  });
+
+  final int id;
+  final String title;
+  final String body;
+
+  /// Wall-clock time in [ReminderService.zoneName].
+  final DateTime when;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'id': id,
+    'title': title,
+    'body': body,
+    'when': when.toIso8601String(),
+  };
+
+  static Reminder? fromJson(Map<String, dynamic> json) {
+    final Object? id = json['id'];
+    final Object? when = json['when'];
+    if (id is! int || when is! String) return null;
+    final DateTime? parsed = DateTime.tryParse(when);
+    if (parsed == null) return null;
+    return Reminder(
+      id: id,
+      title: (json['title'] as String?) ?? '',
+      body: (json['body'] as String?) ?? '',
+      when: parsed,
+    );
+  }
+}
+
+/// Schedules local notifications. Everything is on the device: no network, no
+/// account, no key. The zone is pinned to Cairo because that is where he lives,
+/// so "بكرة الصبح ٩" always means nine in the morning in Cairo whatever the
+/// phone's own clock setting says.
+class ReminderService {
+  ReminderService._();
+
+  static final ReminderService instance = ReminderService._();
+
+  static const String zoneName = 'Africa/Cairo';
+  static const String channelId = 'lumen_reminders';
+  static const String channelName = 'تذكيرات Lumen';
+  static const String soundResource = 'lumen_chime';
+  static const String _storeKey = 'lumen.reminders';
+
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
+
+  bool _ready = false;
+  String? _error;
+
+  /// Null when the service is usable; otherwise why it is not.
+  String? get error => _error;
+  bool get ready => _ready;
+
+  Future<void> init() async {
+    if (_ready) return;
+    try {
+      tzdata.initializeTimeZones();
+      tz.setLocalLocation(tz.getLocation(zoneName));
+
+      const AndroidInitializationSettings android =
+          AndroidInitializationSettings('@mipmap/ic_launcher');
+      await _plugin.initialize(
+        settings: const InitializationSettings(android: android),
+      );
+
+      final AndroidFlutterLocalNotificationsPlugin? androidPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      await androidPlugin?.createNotificationChannel(
+        AndroidNotificationChannel(
+          channelId,
+          channelName,
+          description: 'التذكيرات اللي بتطلبها من Lumen',
+          importance: Importance.max,
+          playSound: true,
+          sound: RawResourceAndroidNotificationSound(soundResource),
+          enableVibration: true,
+          vibrationPattern: Int64List.fromList(<int>[0, 220, 120, 260]),
+        ),
+      );
+      _ready = true;
+    } catch (e) {
+      _error = e.toString();
+    }
+  }
+
+  /// The current moment in Cairo, which is what the model is told.
+  DateTime now() => tz.TZDateTime.now(tz.getLocation(zoneName));
+
+  /// Schedules a reminder. [when] is a wall-clock time already expressed in
+  /// Cairo's zone. Returns the stored reminder, or throws with a reason.
+  Future<Reminder> schedule({
+    required String title,
+    required String body,
+    required DateTime when,
+  }) async {
+    await init();
+    if (!_ready) {
+      throw StateError(_error ?? 'الإشعارات مش متاحة على الجهاز ده.');
+    }
+    // Asked here rather than at launch: the prompt makes sense the first time
+    // he actually asks for a reminder, not the first time he opens the app.
+    await _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.requestNotificationsPermission();
+    final DateTime nowLocal = now();
+    if (!when.isAfter(nowLocal)) {
+      throw StateError('الوقت اللي طلبته عدّى بالفعل.');
+    }
+
+    final List<Reminder> all = await pending();
+    final int id = all.isEmpty
+        ? 1
+        : all.map((Reminder r) => r.id).reduce((int a, int b) => a > b ? a : b) +
+              1;
+    final tz.TZDateTime fire = tz.TZDateTime(
+      tz.getLocation(zoneName),
+      when.year,
+      when.month,
+      when.day,
+      when.hour,
+      when.minute,
+    );
+
+    await _plugin.zonedSchedule(
+      id: id,
+      title: title.isEmpty ? 'تذكير من Lumen' : title,
+      body: body,
+      scheduledDate: fire,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          channelId,
+          channelName,
+          channelDescription: 'التذكيرات اللي بتطلبها من Lumen',
+          importance: Importance.max,
+          priority: Priority.high,
+          playSound: true,
+          sound: RawResourceAndroidNotificationSound(soundResource),
+          enableVibration: true,
+          vibrationPattern: Int64List.fromList(<int>[0, 220, 120, 260]),
+          category: AndroidNotificationCategory.reminder,
+          styleInformation: BigTextStyleInformation(''),
+        ),
+      ),
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+    );
+
+    final Reminder reminder = Reminder(
+      id: id,
+      title: title,
+      body: body,
+      when: when,
+    );
+    all.add(reminder);
+    await _save(all);
+    return reminder;
+  }
+
+  Future<List<Reminder>> pending() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final String? raw = prefs.getString(_storeKey);
+    if (raw == null || raw.isEmpty) return <Reminder>[];
+    try {
+      final Object? decoded = jsonDecode(raw);
+      if (decoded is! List) return <Reminder>[];
+      final List<Reminder> out = <Reminder>[];
+      for (final Object? item in decoded) {
+        if (item is Map<String, dynamic>) {
+          final Reminder? r = Reminder.fromJson(item);
+          if (r != null) out.add(r);
+        }
+      }
+      out.sort((Reminder a, Reminder b) => a.when.compareTo(b.when));
+      return out;
+    } catch (_) {
+      return <Reminder>[];
+    }
+  }
+
+  Future<void> cancel(int id) async {
+    await init();
+    await _plugin.cancel(id: id);
+    final List<Reminder> all = await pending();
+    all.removeWhere((Reminder r) => r.id == id);
+    await _save(all);
+  }
+
+  Future<void> cancelAll() async {
+    await init();
+    await _plugin.cancelAll();
+    await _save(<Reminder>[]);
+  }
+
+  Future<void> _save(List<Reminder> all) async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _storeKey,
+      jsonEncode(all.map((Reminder r) => r.toJson()).toList()),
+    );
+  }
+
+  /// A reminder written the way he would say it, for the confirmation line and
+  /// the step row.
+  static String describe(DateTime when, {bool arabic = true}) {
+    const List<String> weekdaysAr = <String>[
+      'الاثنين',
+      'الثلاثاء',
+      'الأربعاء',
+      'الخميس',
+      'الجمعة',
+      'السبت',
+      'الأحد',
+    ];
+    const List<String> monthsAr = <String>[
+      'يناير',
+      'فبراير',
+      'مارس',
+      'أبريل',
+      'مايو',
+      'يونيو',
+      'يوليو',
+      'أغسطس',
+      'سبتمبر',
+      'أكتوبر',
+      'نوفمبر',
+      'ديسمبر',
+    ];
+    final String weekday = weekdaysAr[when.weekday - 1];
+    final String month = monthsAr[when.month - 1];
+    final int hour12 = when.hour % 12 == 0 ? 12 : when.hour % 12;
+    final String period = when.hour < 12 ? 'الصبح' : (when.hour < 18 ? 'بعد الضهر' : 'بالليل');
+    final String minute = when.minute.toString().padLeft(2, '0');
+    if (!arabic) {
+      return '${when.year}-${when.month.toString().padLeft(2, '0')}-'
+          '${when.day.toString().padLeft(2, '0')} $hour12:$minute $period';
+    }
+    return '$weekday ${when.day} $month، الساعة $hour12:$minute $period';
+  }
+}

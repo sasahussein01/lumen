@@ -37,14 +37,16 @@ void main() {
     );
     expect(gmailOnly, contains('gmail_search'));
     expect(gmailOnly, isNot(contains('github_')));
-    expect(
-      ToolProtocol.instructions(
-        gmail: false,
-        github: false,
-        language: '',
-      ),
-      isEmpty,
+    // With nothing linked the account tools stay out, but the reminder tools
+    // are always there because they need no account at all.
+    final String none = ToolProtocol.instructions(
+      gmail: false,
+      github: false,
+      language: '',
     );
+    expect(none, isNot(contains('gmail_')));
+    expect(none, isNot(contains('github_')));
+    expect(none, contains('reminder_set'));
   });
 
   test('a search request carries the query and the cap', () {

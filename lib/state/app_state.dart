@@ -12,6 +12,7 @@ import '../data/gmail_tools.dart';
 import '../data/links.dart';
 import '../data/tool_protocol.dart';
 import '../data/models.dart';
+import '../data/reminders.dart';
 import '../data/web_search.dart';
 import '../data/repository.dart';
 
@@ -28,6 +29,18 @@ class AppState extends ChangeNotifier {
   AppSettings settings = const AppSettings();
   List<ProviderConfig> providers = <ProviderConfig>[];
   final List<Conversation> conversations = <Conversation>[];
+
+  /// Reminders still waiting to fire, soonest first, for the settings row.
+  final List<Reminder> reminders = <Reminder>[];
+
+  /// Re-reads the scheduled reminders from the store and tells the UI.
+  Future<void> refreshReminders() async {
+    final List<Reminder> all = await ReminderService.instance.pending();
+    reminders
+      ..clear()
+      ..addAll(all);
+    notifyListeners();
+  }
   String? activeId;
   bool loading = true;
   bool streaming = false;
@@ -58,6 +71,9 @@ class AppState extends ChangeNotifier {
     onboarded = (await repo.prefs).getBool('onboarded') ?? false;
     authDone = (await repo.prefs).getBool('lumen.auth.done') ?? false;
     providers = await repo.loadProviders();
+    reminders
+      ..clear()
+      ..addAll(await ReminderService.instance.pending());
     // One-time move to the ChatBox endpoint he asked to be the working one.
     // The other providers stay in the list, so this is a default, not a lock.
     final SharedPreferences prefs = await repo.prefs;
@@ -328,6 +344,8 @@ class AppState extends ChangeNotifier {
       gmail: gmailToken != null && gmailToken.isNotEmpty,
       github: githubToken != null && githubToken.isNotEmpty,
       language: settings.language == 'ar' ? 'العربية' : 'English',
+      now: ReminderService.instance.now(),
+      zoneName: ReminderService.zoneName,
     );
     final String extras = <String>[
       if (protocol.isNotEmpty) protocol,
@@ -677,7 +695,66 @@ class AppState extends ChangeNotifier {
       }
       return GmailTools(accessToken: token).call(name, args);
     }
+    if (name.startsWith('reminder_')) {
+      return _reminderTool(name, args);
+    }
     return 'فشل: أداة غير معروفة ($name).';
+  }
+
+  /// Reminders are local: no account, no network. The model gives a wall-clock
+  /// time in Cairo and the app schedules the notification on the device.
+  Future<String> _reminderTool(String name, Map<String, dynamic> args) async {
+    final ReminderService service = ReminderService.instance;
+    try {
+      switch (name) {
+        case 'reminder_set':
+          final Object? rawWhen = args['when'] ?? args['time'];
+          final Object? rawMessage = args['message'] ?? args['title'];
+          final DateTime? when = rawWhen is String
+              ? DateTime.tryParse(rawWhen)
+              : null;
+          if (when == null) {
+            return 'فشل: محتاج وقت صريح بصيغة YYYY-MM-DDTHH:MM بتوقيت القاهرة.';
+          }
+          final String message = (rawMessage is String ? rawMessage : '').trim();
+          if (message.isEmpty) {
+            return 'فشل: محتاج نص التذكير.';
+          }
+          final Reminder reminder = await service.schedule(
+            title: 'Lumen',
+            body: message,
+            when: when,
+          );
+          await refreshReminders();
+          return 'تم: هفكّرك "${reminder.body}" '
+              '${ReminderService.describe(reminder.when)} '
+              '(رقم التذكير ${reminder.id}).';
+        case 'reminder_list':
+          final List<Reminder> all = await service.pending();
+          if (all.isEmpty) return 'مفيش تذكيرات متبقية.';
+          final StringBuffer out = StringBuffer('تذكيراتك الجاية:');
+          for (final Reminder r in all) {
+            out.write(
+              '\n- ${r.id}: ${r.body} — '
+              '${ReminderService.describe(r.when)}',
+            );
+          }
+          return out.toString();
+        case 'reminder_cancel':
+          final Object? rawId = args['id'];
+          final int? id = rawId is int
+              ? rawId
+              : int.tryParse(rawId?.toString() ?? '');
+          if (id == null) return 'فشل: محتاج رقم التذكير.';
+          await service.cancel(id);
+          await refreshReminders();
+          return 'تم: اتلغى التذكير رقم $id.';
+        default:
+          return 'فشل: أداة تذكير غير معروفة ($name).';
+      }
+    } catch (e) {
+      return 'فشل: $e';
+    }
   }
 
   Future<void> retryLast(Conversation conv) async {

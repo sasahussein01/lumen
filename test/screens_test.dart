@@ -32,6 +32,8 @@ import 'package:lumen/ui/widgets/lumen_motion.dart';
 import 'package:lumen/ui/widgets/motion.dart';
 import 'package:lumen/ui/widgets/steps.dart';
 import 'package:lumen/ui/home_page.dart';
+import 'package:lumen/ui/settings/reminders_page.dart';
+import 'package:lumen/data/reminders.dart';
 import 'package:lumen/ui/widgets/home_composer.dart';
 import 'package:lumen/ui/profile_page.dart';
 import 'package:lumen/ui/settings/models_page.dart';
@@ -2268,6 +2270,64 @@ void _motionTests() {
         ),
       ),
       '124_linked_accounts_light',
+      light: true,
+    );
+  });
+
+  testWidgets('the reminders row in settings', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    state.reminders
+      ..clear()
+      ..add(
+        Reminder(
+          id: 1,
+          title: 'Lumen',
+          body: 'اتصل بأمك',
+          when: DateTime(2026, 12, 13, 9, 0),
+        ),
+      );
+    await _shoot(
+      tester,
+      state,
+      Scaffold(
+        body: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: AppGroup(
+              header: const L10n(true).reminders,
+              footer: const L10n(true).remindersNote,
+              children: <Widget>[
+                AppRow(
+                  icon: Icons.alarm_rounded,
+                  label: const L10n(true).reminders,
+                  value: '${state.reminders.length}',
+                  showChevron: true,
+                  onTap: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      '126_reminders_row_light',
+      light: true,
+    );
+  });
+
+  testWidgets('the reminders page with one waiting', (
+    WidgetTester tester,
+  ) async {
+    final AppState state = await _state(tester);
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'lumen.reminders':
+          '[{"id":1,"title":"Lumen","body":"اتصل بأمك",'
+          '"when":"2026-12-13T09:00:00.000"}]',
+    });
+    await _shoot(
+      tester,
+      state,
+      RemindersPage(state: state),
+      '127_reminders_page_light',
       light: true,
     );
   });
