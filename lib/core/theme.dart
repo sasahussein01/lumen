@@ -10,6 +10,33 @@ export 'tokens.dart';
 
 const String kFontFamily = 'SFPro';
 const List<String> kFontFallback = <String>['Rubik'];
+/// The iPhone-like alternative: one grotesque family with a real Arabic face
+/// beside it, both SIL Open Font License, and everything shifted heavier.
+/// It is a preview switch until he picks between the two.
+class LumenType {
+  const LumenType._();
+
+  static bool ios = false;
+
+  static String get family => ios ? 'IBMPlexSans' : kFontFamily;
+  static List<String> get fallback =>
+      ios ? const <String>['IBMPlexSansArabic'] : kFontFallback;
+  static String get serifFamily => ios ? 'IBMPlexSans' : kSerifFamily;
+  static List<String> get serifFallback =>
+      ios ? const <String>['IBMPlexSansArabic'] : kSerifFallback;
+
+  /// Nothing thin or light survives the switch, but the ranks stay apart.
+  static FontWeight get weight => ios ? FontWeight.w600 : FontWeight.w400;
+  static FontWeight lift(FontWeight w) {
+    if (!ios) return w;
+    final int v = w.value;
+    if (v <= 400) return FontWeight.w600;
+    if (v <= 500) return FontWeight.w600;
+    if (v <= 600) return FontWeight.w700;
+    return FontWeight.w700;
+  }
+}
+
 const String kSerifFamily = 'Newsreader';
 const List<String> kSerifFallback = <String>['Amiri', 'Rubik'];
 
@@ -157,17 +184,21 @@ TextStyle appText({
   TextDecoration? decoration,
 }) {
   return TextStyle(
-    fontFamily: kFontFamily,
-    fontFamilyFallback: kFontFallback,
+    fontFamily: LumenType.family,
+    fontFamilyFallback: LumenType.fallback,
     fontSize: size,
-    fontWeight: weight,
+    fontWeight: LumenType.lift(weight),
     color: color,
     height: height,
     letterSpacing: letterSpacing,
     decoration: decoration,
-    fontVariations: <FontVariation>[
-      FontVariation('wght', weight.value.toDouble()),
-    ],
+    // The variable-weight axis belongs to the variable family; the
+    // iPhone-style variant ships real static faces, so it must not carry it.
+    fontVariations: LumenType.ios
+        ? null
+        : <FontVariation>[
+            FontVariation('wght', weight.value.toDouble()),
+          ],
   );
 }
 
@@ -181,8 +212,8 @@ TextStyle appSerif({
   double? letterSpacing,
 }) {
   return TextStyle(
-    fontFamily: kSerifFamily,
-    fontFamilyFallback: kSerifFallback,
+    fontFamily: LumenType.serifFamily,
+    fontFamilyFallback: LumenType.serifFallback,
     fontSize: size,
     fontWeight: weight,
     color: color,
