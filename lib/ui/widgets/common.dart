@@ -19,9 +19,10 @@ class AppMark extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(size * 0.225),
       child: Image.asset(
-        // Below 120px the wordmark baked into the icon turns to mush, so the
-        // mark alone is used; the full lockup is kept for larger placements.
-        size >= 120 ? 'assets/brand/app-icon.png' : 'assets/brand/app-mark.png',
+        // One asset at every size: the mark inside its own padded tile, so the
+        // orbit never touches the container edge. The full lockup with the
+        // wordmark is only used where the wordmark can actually read.
+        size >= 140 ? 'assets/brand/app-icon.png' : 'assets/brand/app-mark.png',
         width: size,
         height: size,
         fit: BoxFit.cover,
