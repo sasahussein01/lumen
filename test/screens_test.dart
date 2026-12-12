@@ -44,6 +44,7 @@ import 'package:lumen/ui/settings/linked_accounts.dart';
 import 'package:lumen/ui/settings/settings_page.dart';
 import 'package:lumen/ui/settings/voice_picker_sheet.dart';
 import 'package:lumen/ui/settings/terminal_sheet.dart';
+import 'package:lumen/data/agent_task.dart';
 import 'package:lumen/data/api_keys.dart';
 import 'package:lumen/ui/settings/api_keys_page.dart';
 import 'package:lumen/ui/settings/capabilities_page.dart';
@@ -829,6 +830,40 @@ void main() {
       'look_agent_chat',
       light: true,
     );
+  });
+
+  testWidgets('a task that stopped when the app closed', (
+    WidgetTester tester,
+  ) async {
+    final AppState state = await _state(tester);
+    AgentTasks.instance.debugSet(
+      AgentTask(
+        conversationId: 'conv-x',
+        site: 'aistudio.google.com',
+        steps: 9,
+        at: DateTime.now().subtract(const Duration(minutes: 20)),
+      ),
+    );
+    await _shootLight(
+      tester,
+      state,
+      Scaffold(
+        backgroundColor: const Color(0xFFF4F3EE),
+        body: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: <Widget>[
+            const SizedBox(height: 12),
+            ResumeTaskStrip(
+              conversationId: 'conv-x',
+              onResume: (String _) {},
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+      'look_resume',
+    );
+    AgentTasks.instance.debugSet(null);
   });
 
   testWidgets('the quran list', (WidgetTester tester) async {

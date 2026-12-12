@@ -4,6 +4,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/app_settings.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
+import '../../data/agent_task.dart';
 import '../../data/web_agent.dart';
 
 /// The browser while the agent is working, small, above the composer, so he can
@@ -264,6 +265,107 @@ class _AgentHumanDialogState extends State<AgentHumanDialog> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The task that stopped when the app closed: one line, and a way to carry on
+/// from the same page instead of starting the whole thing again.
+class ResumeTaskStrip extends StatefulWidget {
+  const ResumeTaskStrip({
+    super.key,
+    required this.conversationId,
+    required this.onResume,
+  });
+
+  final String conversationId;
+
+  /// Called with the words to send back into the chat.
+  final void Function(String text) onResume;
+
+  @override
+  State<ResumeTaskStrip> createState() => _ResumeTaskStripState();
+}
+
+class _ResumeTaskStripState extends State<ResumeTaskStrip> {
+  AgentTask? _task;
+
+  @override
+  void initState() {
+    super.initState();
+    AgentTasks.instance.read().then((AgentTask? t) {
+      if (!mounted || t == null) return;
+      if (t.conversationId != widget.conversationId) return;
+      // Only something that is not the run happening right now.
+      if (DateTime.now().difference(t.at).inMinutes < 1) return;
+      setState(() => _task = t);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AgentTask? task = _task;
+    if (task == null) return const SizedBox.shrink();
+    final L10n l = L10nScope.of(context);
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final Color ink = dark ? Palette.text : Palette.textLight;
+    final Color dim = dark ? Palette.textDim : Palette.textDimLight;
+    final Color accent = accentColorOf(AccentChoice.sand, dark: dark);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+        decoration: BoxDecoration(
+          color: dark ? Palette.surface : Palette.surfaceLight,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: dark ? Palette.stroke : const Color(0x11000000),
+          ),
+        ),
+        child: Row(
+          children: <Widget>[
+            Icon(Icons.play_circle_outline_rounded, size: 18, color: accent),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                l.resumeTask(task.site),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: appText(size: 12.5, color: ink, height: 1.4),
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                final String site = task.site;
+                setState(() => _task = null);
+                AgentTasks.instance.clear();
+                widget.onResume(l.resumeAsk(site));
+              },
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 30),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                l.resumeContinue,
+                style: appText(
+                  size: 12,
+                  weight: FontWeight.w700,
+                  color: accent,
+                ),
+              ),
+            ),
+            IconButton(
+              onPressed: () {
+                setState(() => _task = null);
+                AgentTasks.instance.clear();
+              },
+              icon: Icon(Icons.close_rounded, size: 16, color: dim),
+              tooltip: l.apiKeysDelete,
+            ),
+          ],
+        ),
       ),
     );
   }

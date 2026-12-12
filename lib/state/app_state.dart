@@ -11,6 +11,7 @@ import '../data/github_tools.dart';
 import '../data/gmail_tools.dart';
 import '../data/links.dart';
 import '../data/memory_store.dart';
+import '../data/agent_task.dart';
 import '../data/api_keys.dart';
 import '../data/web_agent.dart';
 import '../data/web_reader.dart';
@@ -664,6 +665,7 @@ class AppState extends ChangeNotifier {
     ProviderConfig provider,
   ) async {
     WebAgent.instance.reset();
+    _agentConvId = conv.id;
     bool usedWeb = false;
     // A chat reply gets two tool rounds. A browser task is a chain of small
     // steps, so it gets the step budget instead, and the same cap stops it.
@@ -738,6 +740,11 @@ class AppState extends ChangeNotifier {
     agentRunning = false;
     agentPaused = false;
     agentStep = '';
+    // A run that finished on its own leaves nothing to pick up; one that was
+    // stopped or ran out of steps keeps its record for next time.
+    if (usedWeb && !WebAgent.instance.cancelled && !agentPaused) {
+      unawaited(AgentTasks.instance.clear());
+    }
     notifyListeners();
   }
 
@@ -895,6 +902,10 @@ class AppState extends ChangeNotifier {
   /// What it is doing right now, in one short line.
   String agentStep = '';
 
+  /// The conversation the current run belongs to, so a paused task can be
+  /// picked up in the same chat after the app closes.
+  String _agentConvId = '';
+
   /// Set by the chat page: puts the live page in front of him so he can clear a
   /// captcha or type a code, and completes when he is done.
   Future<void> Function(String site, String reason)? askHumanPage;
@@ -972,6 +983,16 @@ class AppState extends ChangeNotifier {
     }
     agent.steps++;
     agentRunning = true;
+    unawaited(
+      AgentTasks.instance.save(
+        AgentTask(
+          conversationId: _agentConvId,
+          site: WebAgent.instance.host,
+          steps: agent.steps,
+          at: DateTime.now(),
+        ),
+      ),
+    );
     try {
       switch (name) {
         case 'web_open':

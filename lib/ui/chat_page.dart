@@ -1303,6 +1303,14 @@ class _ChatPageState extends State<ChatPage> {
                         });
                       },
                     ),
+                  if (!widget.state.agentRunning)
+                    ResumeTaskStrip(
+                      conversationId: widget.conversationId,
+                      onResume: (String text) {
+                        _controller.text = text;
+                        _send();
+                      },
+                    ),
                   if (widget.state.agentRunning)
                     AgentCard(
                       step: widget.state.agentStep,

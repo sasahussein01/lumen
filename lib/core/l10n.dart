@@ -264,6 +264,15 @@ class L10n {
   String get capCompare => _s('قارن لي الأسعار من ٣ مواقع و قولي الأرخص', 'Compare the prices on three sites and tell me the cheapest');
   String get capFillTitle => _s('يدخل بحسابك', 'Signs in for you');
   String get capFill => _s('دخل على الموقع ده بحسابي المحفوظ و هات لي آخر حاجة فيه', 'Sign in to this site with my saved login and bring me the latest thing on it');
+  String resumeTask(String site) => _s(
+    site.isEmpty ? 'فيه مهمة وقفت في النص' : 'كان شغال على $site و وقف',
+    site.isEmpty ? 'A task stopped halfway' : 'It was working on $site and stopped',
+  );
+  String resumeAsk(String site) => _s(
+    'كمّل المهمة اللي وقفت عندها على $site من نفس الصفحة',
+    'Continue the task you stopped on $site from the same page',
+  );
+  String get resumeContinue => _s('كمّل', 'Continue');
   String get agentWorking => _s('شغال على الموقع', 'Working on the page');
   String get agentCancel => _s('وقّف', 'Stop');
   String get agentWaitingTitle => _s('محتاجك في حاجة', 'Need you for a second');
