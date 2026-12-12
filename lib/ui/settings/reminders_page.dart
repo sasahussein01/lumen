@@ -140,7 +140,13 @@ class _RemindersPageState extends State<RemindersPage> {
                           ),
                           Switch(
                             value: widget.state.settings.reminderFollowUps,
-                            activeThumbColor: c.accent,
+                            activeThumbColor:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFF17150F)
+                                : Colors.white,
+                            activeTrackColor: c.accent,
+                            inactiveThumbColor: c.surface1,
+                            inactiveTrackColor: c.surface3,
                             onChanged: (bool v) async {
                               await widget.state.updateSettings(
                                 widget.state.settings.copyWith(
