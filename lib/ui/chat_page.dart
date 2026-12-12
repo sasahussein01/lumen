@@ -13,6 +13,7 @@ import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../data/models.dart';
 import '../state/app_state.dart';
+import 'widgets/forward_sheet.dart';
 import 'widgets/app_shell.dart';
 import 'widgets/common.dart';
 import 'workspace_page.dart';
@@ -763,8 +764,8 @@ class _ChatPageState extends State<ChatPage> {
     );
   }
 
-  /// Picks where a forwarded message should land. Chats already here come
-  /// first, and a fresh one is always one tap away.
+  /// Picks where a forwarded message should land, in the same sheet language
+  /// as the "+" sheet rather than a dialog.
   Future<void> _forwardSheet(List<ChatMessage> messages) async {
     final L10n l = L10nScope.of(context);
     final List<Conversation> others = widget.state.conversations
@@ -772,87 +773,21 @@ class _ChatPageState extends State<ChatPage> {
           (Conversation c) => c.id != widget.conversationId && !c.archived,
         )
         .toList();
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (BuildContext sheetContext) {
-        final ColorScheme scheme = Theme.of(sheetContext).colorScheme;
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Material(
-              color: scheme.surface,
-              borderRadius: BorderRadius.circular(26),
-              clipBehavior: Clip.antiAlias,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.6,
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            l.pickChat,
-                            style: appText(
-                              size: 15,
-                              weight: FontWeight.w600,
-                              color: scheme.onSurface,
-                            ),
-                          ),
-                        ),
-                      ),
-                      ListTile(
-                        leading: Icon(
-                          Icons.add_comment_outlined,
-                          color: scheme.onSurface,
-                        ),
-                        title: Text(
-                          l.newChat,
-                          style: appText(color: scheme.onSurface),
-                        ),
-                        onTap: () {
-                          Navigator.of(sheetContext).pop();
-                          final Conversation fresh = widget.state
-                              .createConversation(open: false);
-                          for (final ChatMessage m in messages) {
-                            widget.state.forwardMessage(fresh, m);
-                          }
-                          _forwarded(l, fresh);
-                        },
-                      ),
-                      for (final Conversation c in others)
-                        ListTile(
-                          leading: Icon(
-                            Icons.forum_outlined,
-                            color: scheme.onSurface,
-                          ),
-                          title: Text(
-                            c.title.isEmpty ? l.newChat : c.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: appText(color: scheme.onSurface),
-                          ),
-                          onTap: () {
-                            Navigator.of(sheetContext).pop();
-                            for (final ChatMessage m in messages) {
-                              widget.state.forwardMessage(c, m);
-                            }
-                            _forwarded(l, c);
-                          },
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
+    await ForwardSheet.show(
+      context,
+      chats: others,
+      onNewChat: () {
+        final Conversation fresh = widget.state.createConversation(open: false);
+        for (final ChatMessage m in messages) {
+          widget.state.forwardMessage(fresh, m);
+        }
+        _forwarded(l, fresh);
+      },
+      onPick: (Conversation target) {
+        for (final ChatMessage m in messages) {
+          widget.state.forwardMessage(target, m);
+        }
+        _forwarded(l, target);
       },
     );
   }

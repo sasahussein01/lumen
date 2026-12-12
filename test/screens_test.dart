@@ -2259,6 +2259,56 @@ void _motionTests() {
     );
   });
 
+  testWidgets('forward picker sheet dark', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(
+        state,
+        ChatPage(state: state, conversationId: conv.id),
+        still: true,
+      ),
+    );
+    await tester.runAsync(() async {
+      final ByteData data = await rootBundle.load('assets/brand/app-mark.png');
+      await precacheImage(
+        MemoryImage(data.buffer.asUint8List()),
+        tester.element(find.byType(MaterialApp)),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    });
+    await tester.pump(const Duration(milliseconds: 900));
+    final Finder tile = find
+        .byWidgetPredicate(
+          (Widget w) => w is MessageTile && w.message.text.trim().isNotEmpty,
+        )
+        .first;
+    final GestureDetector press = tester.widget<GestureDetector>(
+      find.ancestor(of: tile, matching: find.byType(GestureDetector)).first,
+    );
+    press.onLongPress!.call();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    final ListTile forward = tester.widget<ListTile>(
+      find
+          .ancestor(
+            of: find.text(const L10n(true).forwardMessage),
+            matching: find.byType(ListTile),
+          )
+          .first,
+    );
+    forward.onTap!.call();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 400));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/117_forward_sheet_dark.png'),
+    );
+  });
+
   testWidgets('a forwarded message lands in the other chat', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     final Conversation source = state.conversations.first;
