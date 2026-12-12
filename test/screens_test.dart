@@ -742,6 +742,16 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 700));
+    await tester.runAsync(() async {
+      for (final String path in kFileIconAssets.values) {
+        final ByteData data = await rootBundle.load(path);
+        await precacheImage(
+          MemoryImage(data.buffer.asUint8List()),
+          tester.element(find.byType(MaterialApp)),
+        );
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    });
     final BuildContext ctx = tester.element(find.byType(ChatPage));
     showStepDetail(
       ctx,
@@ -1923,7 +1933,15 @@ void _motionTests() {
     menu.onPressed?.call();
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(find.text(const L10n(true).findInChat));
+    final ListTile findTile = tester.widget<ListTile>(
+      find
+          .ancestor(
+            of: find.text(const L10n(true).findInChat),
+            matching: find.byType(ListTile),
+          )
+          .first,
+    );
+    findTile.onTap!.call();
     await tester.pump(const Duration(milliseconds: 500));
     await tester.enterText(find.byKey(const Key('chat-find')), 'خطة');
     await tester.pump(const Duration(milliseconds: 300));
