@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'dart:io';
+
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
@@ -19,10 +21,16 @@ IconData fileIconFor(String name) {
 
 /// Collapsible group of the steps the model asked for and the app executed.
 class StepGroup extends StatefulWidget {
-  const StepGroup({super.key, required this.steps, required this.accent});
+  const StepGroup({
+    super.key,
+    required this.steps,
+    required this.accent,
+    this.onOpenStep,
+  });
 
   final List<ToolStep> steps;
   final Color accent;
+  final void Function(ToolStep step)? onOpenStep;
 
   @override
   State<StepGroup> createState() => _StepGroupState();
@@ -87,7 +95,9 @@ class _StepGroupState extends State<StepGroup> {
                 children: <Widget>[
                   Divider(height: 1, color: dark ? Palette.stroke : const Color(0x11000000)),
                   ...widget.steps.map((ToolStep step) {
-                    return Padding(
+                    return InkWell(
+                      onTap: widget.onOpenStep == null ? null : () => widget.onOpenStep!(step),
+                      child: Padding(
                       padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
                       child: Row(
                         children: <Widget>[
@@ -126,7 +136,10 @@ class _StepGroupState extends State<StepGroup> {
                             '${(step.millis / 1000).toStringAsFixed(2)}s',
                             style: appText(size: 11.5, color: dim),
                           ),
+                          const SizedBox(width: 4),
+                          Icon(Icons.chevron_right_rounded, size: 16, color: dim),
                         ],
+                      ),
                       ),
                     );
                   }),
@@ -138,4 +151,81 @@ class _StepGroupState extends State<StepGroup> {
       ),
     );
   }
+}
+
+
+/// Detail panel for one executed step: what ran, on which file, how long it
+/// took, and the file's current content.
+Future<void> showStepDetail(
+  BuildContext context, {
+  required ToolStep step,
+  required String? content,
+  required Color accent,
+}) {
+  final bool dark = Theme.of(context).brightness == Brightness.dark;
+  return showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: dark ? Palette.surface : Palette.surfaceLight,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (BuildContext context) {
+      final ColorScheme scheme = Theme.of(context).colorScheme;
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Icon(fileIconFor(step.target), size: 18, color: accent),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '${step.action} ${step.target}',
+                      style: appText(
+                        size: 16,
+                        weight: FontWeight.w600,
+                        color: dark ? Palette.text : Palette.textLight,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${(step.millis / 1000).toStringAsFixed(2)}s',
+                    style: appText(size: 12.5, color: dark ? Palette.textDim : Palette.textDimLight),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Container(
+                constraints: const BoxConstraints(maxHeight: 300),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: dark ? Palette.surfaceAlt : const Color(0xFFF3EFE9),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: scheme.outline),
+                ),
+                child: SingleChildScrollView(
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: SelectableText(
+                      content ?? '',
+                      style: TextStyle(
+                        fontFamily: 'JetBrainsMono',
+                        fontSize: 12.5,
+                        height: 1.55,
+                        color: dark ? Palette.text : Palette.textLight,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }

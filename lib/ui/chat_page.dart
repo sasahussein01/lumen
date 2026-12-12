@@ -107,6 +107,19 @@ class _ChatPageState extends State<ChatPage> {
     widget.state.send(text, attachments: attachments);
   }
 
+  void _openStep(ToolStep step) {
+    String? content;
+    for (final File f in widget.state.workspaceFiles) {
+      if (f.path.endsWith(step.target)) {
+        try {
+          content = f.readAsStringSync();
+        } catch (_) {}
+        break;
+      }
+    }
+    showStepDetail(context, step: step, content: content, accent: _accent);
+  }
+
   Future<void> _saveCode(String code, String language) async {
     final String ext = language.isEmpty ? 'txt' : language.toLowerCase();
     final String name = 'snippet-${DateTime.now().millisecondsSinceEpoch}.$ext';
@@ -269,6 +282,7 @@ class _ChatPageState extends State<ChatPage> {
                             accent: _accent,
                             onRetry: () => widget.state.retryLast(conv),
                             onSaveCode: _saveCode,
+                            onOpenStep: _openStep,
                           );
                         },
                       ),
@@ -322,12 +336,14 @@ class MessageTile extends StatelessWidget {
     required this.accent,
     required this.onRetry,
     required this.onSaveCode,
+    this.onOpenStep,
   });
 
   final ChatMessage message;
   final Color accent;
   final VoidCallback onRetry;
   final void Function(String code, String language) onSaveCode;
+  final void Function(ToolStep step)? onOpenStep;
 
   @override
   Widget build(BuildContext context) {
@@ -401,7 +417,12 @@ class MessageTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                if (message.steps.isNotEmpty) StepGroup(steps: message.steps, accent: accent),
+                if (message.steps.isNotEmpty)
+                  StepGroup(
+                    steps: message.steps,
+                    accent: accent,
+                    onOpenStep: onOpenStep,
+                  ),
                 if (message.text.isEmpty && message.streaming)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
