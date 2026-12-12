@@ -460,6 +460,40 @@ void main() {
     );
   });
 
+  testWidgets('a reply with work in it', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    conv.messages.add(
+      ChatMessage(role: Role.user, text: 'فكرني بكرة الصبح الساعة ٩ أتصل بأمك'),
+    );
+    conv.messages.add(
+      ChatMessage(
+        role: Role.assistant,
+        text:
+            'تمام يا مصطفى، هفكّرك بكرة ٩ الصبح. حطيت التذكير على تليفونك، '
+            'وهيبعتلك تاني لو مردتش عليّا.',
+        steps: <ToolStep>[
+          ToolStep(
+            action: 'reminder_set',
+            target: '',
+            millis: 640,
+            ok: true,
+            detail:
+                'تم: هفكّرك "اتصل بأمك" الأحد 13 ديسمبر، الساعة 9:00 الصبح '
+                '(رقم التذكير 1).',
+          ),
+        ],
+      ),
+    );
+    await _shoot(
+      tester,
+      state,
+      ChatPage(state: state, conversationId: conv.id),
+      '128_reply_steps_light',
+      light: true,
+    );
+  });
+
   testWidgets('settings', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     await _shoot(tester, state, SettingsPage(state: state), '03_settings',

@@ -1115,6 +1115,12 @@ class _ChatPageState extends State<ChatPage> {
                                             widget.state.retryLast(conv),
                                         onSaveCode: _saveCode,
                                         onOpenStep: _openStep,
+                                        onCancelReminder: (int id) async {
+                                          await widget.state.runTool(
+                                            'reminder_cancel',
+                                            <String, dynamic>{'id': id},
+                                          );
+                                        },
                                         onOpenAttachment: _openAttachment,
                                         onSpeak: _speak,
                                         onFeedback: (int? value) {
@@ -1423,6 +1429,7 @@ class MessageTile extends StatelessWidget {
     required this.onSpeak,
     this.onOpenStep,
     this.onOpenAttachment,
+    this.onCancelReminder,
     this.showAuthor = false,
     this.highlight,
   });
@@ -1435,6 +1442,7 @@ class MessageTile extends StatelessWidget {
   final void Function(String text) onSpeak;
   final void Function(ToolStep step)? onOpenStep;
   final void Function(Attachment attachment)? onOpenAttachment;
+  final void Function(int reminderId)? onCancelReminder;
   final bool showAuthor;
 
   /// When set and found in the text, the message carries a small accent bar so
@@ -1575,6 +1583,18 @@ class MessageTile extends StatelessWidget {
               accent: accent,
               onOpenStep: onOpenStep,
             ),
+          // A reminder the model just set gets a card of its own, with the
+          // time it will ring and a way to drop it, rather than only a line of
+          // text he would have to trust.
+          for (final ToolStep step in message.steps)
+            if (step.ok && step.action == 'reminder_set')
+              if (_reminderIdOf(step) case final int id)
+                ReminderCard(
+                  line: _reminderLineOf(step),
+                  accent: accent,
+                  reminderId: id,
+                  onCancel: onCancelReminder,
+                ),
           if (message.text.isEmpty && message.streaming)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
@@ -2249,4 +2269,23 @@ class _SelectionBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The reminder id the app wrote into the tool result, so the card can cancel
+/// exactly that reminder.
+int? _reminderIdOf(ToolStep step) {
+  final RegExpMatch? m = RegExp(
+    r'(?:رقم التذكير|reminder)\D{0,4}(\d+)',
+  ).firstMatch(step.detail ?? '');
+  if (m == null) return null;
+  return int.tryParse(m.group(1) ?? '');
+}
+
+/// The line under the card title: what it will say and when.
+String _reminderLineOf(ToolStep step) {
+  String line = (step.detail ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
+  line = line.replaceFirst(RegExp(r'^(تم|نجح)\s*[:：]\s*'), '');
+  line = line.replaceAll(RegExp(r'\s*\(?رقم التذكير\s*\d+\)?'), '');
+  if (line.length > 140) line = '${line.substring(0, 140)}…';
+  return line;
 }

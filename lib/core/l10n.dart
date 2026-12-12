@@ -419,6 +419,12 @@ class L10n {
     'نماذج جاهزة من غير مفاتيح، و أي مزوّد متوافق مع OpenAI.',
     'Ready models with no keys, plus any OpenAI-compatible provider.',
   );
+  String get reminderCardTitle => _s('التذكير اتضبط', 'Reminder set');
+  String get reminderCardOk => _s('تمام', 'Got it');
+  String get reminderCardCancel => _s('شيله', 'Remove');
+  String stepsWorked(int seconds) =>
+      arabic ? 'اشتغلت $seconds ث' : 'Worked for ${seconds}s';
+  String secondsShort(int seconds) => arabic ? '$seconds ث' : '${seconds}s';
   String stepsTitle(int n) =>
       arabic ? 'نفّذ $n خطوة' : (n == 1 ? 'Ran 1 step' : 'Ran $n steps');
   String get pinned => _s('مثبتة', 'Pinned');

@@ -5,6 +5,30 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import 'file_icons.dart';
 
+/// The step row shows what happened in words a person reads, not the name of
+/// the tool that did it.
+String stepLabel(String action) {
+  const Map<String, String> labels = <String, String>{
+    'reminder_set': 'ضبط التذكير',
+    'reminder_list': 'راجع التذكيرات',
+    'reminder_cancel': 'لغى تذكير',
+    'gmail_search': 'بحث في الجيميل',
+    'gmail_list_threads': 'قرأ الإيميلات',
+    'gmail_get_thread': 'فتح إيميل',
+    'gmail_send': 'بعت إيميل',
+    'gmail_archive': 'أرشف إيميل',
+    'github_repos': 'قرأ المستودعات',
+    'github_search_code': 'بحث في الكود',
+    'github_read_file': 'قرأ ملف',
+    'github_write_file': 'كتب ملف',
+  };
+  final String? known = labels[action];
+  if (known != null) return known;
+  if (action.startsWith('gmail_')) return 'عملية على الجيميل';
+  if (action.startsWith('github_')) return 'عملية على جيت هاب';
+  return action.replaceAll('_', ' ');
+}
+
 IconData fileIconFor(String name) {
   final String n = name.toLowerCase();
   if (n.endsWith('.html') || n.endsWith('.htm')) return Icons.html_rounded;
@@ -51,136 +75,349 @@ class _StepGroupState extends State<StepGroup> {
       (int sum, ToolStep s) => sum + s.millis,
     );
 
+    // The reference look: bare rows on the page, no card, a small chevron on
+    // the leading edge, the label, then the elapsed time in grey. Collapsed it
+    // is one line that says how long the work took.
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Container(
-        decoration: BoxDecoration(
-          color: dark ? Palette.surface : Palette.surfaceLight,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: dark ? Palette.stroke : const Color(0x11000000),
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            InkWell(
-              onTap: () => setState(() => _open = !_open),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-                child: Row(
-                  children: <Widget>[
-                    Icon(
-                      Icons.auto_awesome_rounded,
-                      size: 16,
-                      color: widget.accent,
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => setState(() => _open = !_open),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+              child: Row(
+                children: <Widget>[
+                  AnimatedRotation(
+                    turns: _open ? 0.25 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: Icon(
+                      Icons.chevron_right_rounded,
+                      size: 17,
+                      color: dim,
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    l.stepsWorked((totalMs / 1000).round()),
+                    style: appText(
+                      size: 13.5,
+                      weight: FontWeight.w500,
+                      color: fg,
+                    ),
+                  ),
+                  if (!_open && widget.steps.isNotEmpty) ...<Widget>[
+                    const SizedBox(width: 8),
+                    Flexible(
                       child: Text(
-                        l.stepsTitle(widget.steps.length),
-                        style: appText(
-                          size: 14,
-                          weight: FontWeight.w500,
-                          color: fg,
+                        stepLabel(widget.steps.last.action),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: appText(size: 12.5, color: dim),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: _open
+                ? Column(
+                    children: widget.steps.map((ToolStep step) {
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: widget.onOpenStep == null
+                            ? null
+                            : () => widget.onOpenStep!(step),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
+                          child: Row(
+                            children: <Widget>[
+                              Icon(
+                                step.ok
+                                    ? Icons.chevron_right_rounded
+                                    : Icons.error_outline_rounded,
+                                size: 16,
+                                color: step.ok
+                                    ? dim
+                                    : const Color(0xFFE08A7E),
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  stepLabel(step.action),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: appText(
+                                    size: 13.5,
+                                    weight: FontWeight.w500,
+                                    color: step.ok
+                                        ? fg
+                                        : const Color(0xFFE08A7E),
+                                  ),
+                                ),
+                              ),
+                              if (step.target.isNotEmpty) ...<Widget>[
+                                const SizedBox(width: 6),
+                                FileTypeIcon(name: step.target, size: 14),
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Text(
+                                    step.target,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: appText(size: 12.5, color: dim),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(width: 8),
+                              Text(
+                                l.secondsShort((step.millis / 1000).round()),
+                                style: appText(size: 12, color: dim),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ),
+                      );
+                    }).toList(),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A small card that sits inside a reply: an icon tile, a title, one line of
+/// reason and two pill actions. Used for the things the app did that he may
+/// want to keep or undo, like a reminder it just set.
+class InlineActionCard extends StatelessWidget {
+  const InlineActionCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.line,
+    required this.accent,
+    this.primaryLabel,
+    this.onPrimary,
+    this.secondaryLabel,
+    this.onSecondary,
+  });
+
+  final IconData icon;
+  final String title;
+  final String line;
+  final Color accent;
+  final String? primaryLabel;
+  final VoidCallback? onPrimary;
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final Color fg = dark ? Palette.text : Palette.textLight;
+    final Color dim = dark ? Palette.textDim : Palette.textDimLight;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+      decoration: BoxDecoration(
+        color: dark ? Palette.surface : Palette.surfaceLight,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: dark ? Palette.stroke : const Color(0x11000000),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 18, color: accent),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
                     Text(
-                      '${(totalMs / 1000).toStringAsFixed(2)}s',
-                      style: appText(size: 12, color: dim),
-                    ),
-                    const SizedBox(width: 6),
-                    AnimatedRotation(
-                      turns: _open ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 200),
-                      child: Icon(
-                        Icons.expand_more_rounded,
-                        size: 18,
-                        color: dim,
+                      title,
+                      style: appText(
+                        size: 14.5,
+                        weight: FontWeight.w600,
+                        color: fg,
                       ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      line,
+                      style: appText(size: 12.5, color: dim, height: 1.45),
                     ),
                   ],
                 ),
               ),
-            ),
-            AnimatedCrossFade(
-              duration: const Duration(milliseconds: 200),
-              crossFadeState: _open
-                  ? CrossFadeState.showSecond
-                  : CrossFadeState.showFirst,
-              firstChild: const SizedBox(width: double.infinity),
-              secondChild: Column(
-                children: <Widget>[
-                  Divider(
-                    height: 1,
-                    color: dark ? Palette.stroke : const Color(0x11000000),
+            ],
+          ),
+          if (primaryLabel != null || secondaryLabel != null) ...<Widget>[
+            const SizedBox(height: 12),
+            Row(
+              children: <Widget>[
+                if (primaryLabel != null)
+                  _Pill(
+                    label: primaryLabel!,
+                    onTap: onPrimary,
+                    filled: true,
+                    accent: accent,
                   ),
-                  ...widget.steps.map((ToolStep step) {
-                    return InkWell(
-                      onTap: widget.onOpenStep == null
-                          ? null
-                          : () => widget.onOpenStep!(step),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
-                        child: Row(
-                          children: <Widget>[
-                            Icon(
-                              step.ok
-                                  ? Icons.edit_outlined
-                                  : Icons.error_outline_rounded,
-                              size: 16,
-                              color: step.ok ? dim : const Color(0xFFE08A7E),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Row(
-                                children: <Widget>[
-                                  Text(
-                                    step.action,
-                                    style: appText(
-                                      size: 13.5,
-                                      weight: FontWeight.w500,
-                                      color: step.ok
-                                          ? fg
-                                          : const Color(0xFFE08A7E),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  FileTypeIcon(name: step.target, size: 15),
-                                  const SizedBox(width: 6),
-                                  Flexible(
-                                    child: Text(
-                                      step.target,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: appText(size: 13, color: dim),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Text(
-                              '${(step.millis / 1000).toStringAsFixed(2)}s',
-                              style: appText(size: 11.5, color: dim),
-                            ),
-                            const SizedBox(width: 4),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              size: 16,
-                              color: dim,
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }),
-                ],
-              ),
+                if (primaryLabel != null && secondaryLabel != null)
+                  const SizedBox(width: 8),
+                if (secondaryLabel != null)
+                  _Pill(
+                    label: secondaryLabel!,
+                    onTap: onSecondary,
+                    filled: false,
+                    accent: accent,
+                  ),
+              ],
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({
+    required this.label,
+    required this.onTap,
+    required this.filled,
+    required this.accent,
+  });
+
+  final String label;
+  final VoidCallback? onTap;
+  final bool filled;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final Color fg = dark ? Palette.text : Palette.textLight;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: filled
+              ? accent.withValues(alpha: 0.16)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: filled
+                ? Colors.transparent
+                : (dark ? Palette.stroke : const Color(0x22000000)),
+          ),
         ),
+        child: Text(
+          label,
+          style: appText(
+            size: 13,
+            weight: FontWeight.w600,
+            color: filled ? accent : fg,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The card that appears when a reminder was just set: what it will say, when
+/// it will say it, and two ways out of it.
+class ReminderCard extends StatefulWidget {
+  const ReminderCard({
+    super.key,
+    required this.line,
+    required this.accent,
+    required this.reminderId,
+    this.onCancel,
+  });
+
+  final String line;
+  final Color accent;
+  final int reminderId;
+  final void Function(int id)? onCancel;
+
+  @override
+  State<ReminderCard> createState() => _ReminderCardState();
+}
+
+class _ReminderCardState extends State<ReminderCard> {
+  bool _gone = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_gone) return const SizedBox.shrink();
+    final L10n l = L10nScope.of(context);
+    return InlineActionCard(
+      icon: Icons.alarm_rounded,
+      title: l.reminderCardTitle,
+      line: widget.line,
+      accent: widget.accent,
+      primaryLabel: l.reminderCardOk,
+      onPrimary: () => setState(() => _gone = true),
+      secondaryLabel: l.reminderCardCancel,
+      onSecondary: () {
+        widget.onCancel?.call(widget.reminderId);
+        setState(() => _gone = true);
+      },
+    );
+  }
+}
+
+/// A quiet confirmation line, like the reference's saved-state row.
+class SavedRow extends StatelessWidget {
+  const SavedRow({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final Color green = dark
+        ? const Color(0xFF9BB783)
+        : const Color(0xFF5C7A4A);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: <Widget>[
+          Icon(Icons.check_rounded, size: 16, color: green),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              text,
+              style: appText(
+                size: 13,
+                color: dark ? Palette.textDim : Palette.textDimLight,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
