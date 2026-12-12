@@ -103,13 +103,23 @@ class ToolProtocol {
     out.writeln('- reminder_set: schedule a notification on this phone.');
     out.writeln('  args: when (required, local wall clock in $zoneName as');
     out.writeln('  YYYY-MM-DDTHH:MM), message (required, what to remind');
-    out.writeln('  him of, in his own language).');
+    out.writeln('  him of, in his own language), event_time (optional, when');
+    out.writeln('  the thing itself starts, same format), lead_minutes');
+    out.writeln('  (optional, how long before event_time to wake him).');
     out.writeln('- reminder_list: list the reminders that are still coming.');
     out.writeln('- reminder_cancel: cancel one by id.');
     out.writeln('  args: id (required).');
-    out.writeln('When he asks to be reminded, work out the date and time from');
-    out.writeln('the clock above and call reminder_set once. Never guess the');
-    out.writeln('time zone: everything is $zoneName.');
+    out.writeln('When he mentions something at a time and wants waking, do');
+    out.writeln('the arithmetic yourself: put the event in event_time and a');
+    out.writeln('sensible lead in lead_minutes, about 30 minutes before a');
+    out.writeln('lesson or an appointment, 45 before a flight or an exam, 10');
+    out.writeln('before a call. Write message as the thing to do, not the');
+    out.writeln('time: "قوم اتشطف واتلبس، الدرس الساعة ١٠".');
+    out.writeln('Answer the way a friend would, in one short Egyptian line:');
+    out.writeln('"تمام يا مصطفى، هصحيك ٩:٣٠ قبل الدرس." Never mention the');
+    out.writeln('tool, the fields or the time zone. If he gave no time at');
+    out.writeln('all, ask one short question instead of guessing.');
+    out.writeln('Never guess the time zone: everything is $zoneName.');
     return out.toString().trim();
   }
 

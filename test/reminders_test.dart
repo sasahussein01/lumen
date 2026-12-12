@@ -40,6 +40,26 @@ void main() {
     );
   });
 
+  test('a reminder chases him on its own, twice, then checks in', () {
+    expect(ReminderService.followUpMinutes, <int>[12, 30, 60]);
+    expect(
+      ReminderService.followUpBodies.length,
+      ReminderService.followUpMinutes.length,
+    );
+    // Follow-up ids never collide with a reminder id or with each other.
+    expect(ReminderService.followUpId(1, 0), 11);
+    expect(ReminderService.followUpId(1, 2), 13);
+    expect(ReminderService.followUpId(2, 0), 21);
+    final Set<int> ids = <int>{
+      for (int r = 1; r <= 5; r++) ...<int>[
+        r,
+        for (int i = 0; i < ReminderService.followUpMinutes.length; i++)
+          ReminderService.followUpId(r, i),
+      ],
+    };
+    expect(ids.length, 5 * (1 + ReminderService.followUpMinutes.length));
+  });
+
   test('a reminder without a usable time fails loudly', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final AppState state = AppState(Repository());

@@ -71,6 +71,9 @@ class AppState extends ChangeNotifier {
     onboarded = (await repo.prefs).getBool('onboarded') ?? false;
     authDone = (await repo.prefs).getBool('lumen.auth.done') ?? false;
     providers = await repo.loadProviders();
+    try {
+      await ReminderService.instance.silencePassed();
+    } catch (_) {}
     reminders
       ..clear()
       ..addAll(await ReminderService.instance.pending());
@@ -348,6 +351,7 @@ class AppState extends ChangeNotifier {
       zoneName: ReminderService.zoneName,
     );
     final String extras = <String>[
+      if (settings.language == 'ar') _personaAr,
       if (protocol.isNotEmpty) protocol,
       ...searchContext,
       if (think)
@@ -672,6 +676,13 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// How he wants to be spoken to: Egyptian, casual, short, like a person
+  /// rather than an assistant reading a form.
+  static const String _personaAr =
+      'اتكلم معايا بالمصري العامي على طول، بأسلوب قريب من صاحبك: جمل قصيرة، '
+      'ودود، من غير فصحى و من غير كلام رسمي. متكتبش قوائم و لا شرح طويل '
+      'إلا لو طلبت منك. ولو في تذكير، قوله كإنك صاحبه اللي هيفكرك.';
+
   static String _toolTarget(ToolCall call) {
     final Map<String, dynamic> a = call.args;
     final Object? path = a['path'] ?? a['repo'] ?? a['query'] ?? a['id'];
@@ -720,15 +731,36 @@ class AppState extends ChangeNotifier {
           if (message.isEmpty) {
             return 'فشل: محتاج نص التذكير.';
           }
+          // The model may give the event time and let the app work back, or
+          // give the wake time directly. Either way the alarm is the wake time.
+          DateTime? eventAt;
+          final Object? rawEvent = args['event_time'] ?? args['event'];
+          if (rawEvent is String) eventAt = DateTime.tryParse(rawEvent);
+          final Object? rawLead = args['lead_minutes'];
+          final int? lead = rawLead is int
+              ? rawLead
+              : int.tryParse(rawLead?.toString() ?? '');
+          DateTime fireAt = when;
+          if (lead != null && lead > 0 && eventAt != null) {
+            fireAt = eventAt.subtract(Duration(minutes: lead));
+          }
+          if (!fireAt.isAfter(service.now())) {
+            return 'فشل: الوقت اللي طلبته عدّى بالفعل.';
+          }
           final Reminder reminder = await service.schedule(
             title: 'Lumen',
             body: message,
-            when: when,
+            when: fireAt,
+            eventAt: eventAt,
+            followUps: settings.reminderFollowUps,
           );
           await refreshReminders();
+          final String followUp = settings.reminderFollowUps
+              ? 'ولو مردتش عليّا هبعتلك تاني لوحدي.'
+              : '';
           return 'تم: هفكّرك "${reminder.body}" '
               '${ReminderService.describe(reminder.when)} '
-              '(رقم التذكير ${reminder.id}).';
+              '(رقم التذكير ${reminder.id}). $followUp';
         case 'reminder_list':
           final List<Reminder> all = await service.pending();
           if (all.isEmpty) return 'مفيش تذكيرات متبقية.';

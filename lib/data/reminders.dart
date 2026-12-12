@@ -14,20 +14,26 @@ class Reminder {
     required this.title,
     required this.body,
     required this.when,
+    this.eventAt,
   });
 
   final int id;
   final String title;
   final String body;
 
-  /// Wall-clock time in [ReminderService.zoneName].
+  /// Wall-clock time in [ReminderService.zoneName] when the notification fires.
   final DateTime when;
+
+  /// What he has to be ready for, when the reminder was set with a lead time
+  /// ("صحيني قبل الدرس"), so the card can say what it is waking him for.
+  final DateTime? eventAt;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'id': id,
     'title': title,
     'body': body,
     'when': when.toIso8601String(),
+    if (eventAt != null) 'eventAt': eventAt!.toIso8601String(),
   };
 
   static Reminder? fromJson(Map<String, dynamic> json) {
@@ -36,11 +42,13 @@ class Reminder {
     if (id is! int || when is! String) return null;
     final DateTime? parsed = DateTime.tryParse(when);
     if (parsed == null) return null;
+    final Object? event = json['eventAt'];
     return Reminder(
       id: id,
       title: (json['title'] as String?) ?? '',
       body: (json['body'] as String?) ?? '',
       when: parsed,
+      eventAt: event is String ? DateTime.tryParse(event) : null,
     );
   }
 }
@@ -49,6 +57,11 @@ class Reminder {
 /// account, no key. The zone is pinned to Cairo because that is where he lives,
 /// so "بكرة الصبح ٩" always means nine in the morning in Cairo whatever the
 /// phone's own clock setting says.
+///
+/// A reminder is not one notification. It fires when he asked, and if he does
+/// not come back to the app it follows up twice more on its own: those are
+/// scheduled up front, so they still arrive with the app closed, killed or
+/// never opened. Opening the app after the reminder stops the rest.
 class ReminderService {
   ReminderService._();
 
@@ -60,6 +73,18 @@ class ReminderService {
   static const String soundResource = 'lumen_chime';
   static const String _storeKey = 'lumen.reminders';
 
+  /// How long after the reminder the follow-ups land. Chosen so the first one
+  /// arrives while he is still meant to be awake, and the last one is a
+  /// check-in rather than a nag.
+  static const List<int> followUpMinutes = <int>[12, 30, 60];
+
+  /// The words of the follow-ups, one per entry in [followUpMinutes].
+  static const List<String> followUpBodies = <String>[
+    'صحيت؟ أنا مستني أطمن عليك 🙏',
+    'لسه في الوقت، بس قوم بقى عشان متتأخرش.',
+    'أنا هنا لو محتاج حاجة، قولي وأنا أظبطلك.',
+  ];
+
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
 
@@ -69,6 +94,10 @@ class ReminderService {
   /// Null when the service is usable; otherwise why it is not.
   String? get error => _error;
   bool get ready => _ready;
+
+  /// A follow-up id is derived from its reminder so cancelling one cancels the
+  /// whole chain without a second store.
+  static int followUpId(int reminderId, int index) => reminderId * 10 + index + 1;
 
   Future<void> init() async {
     if (_ready) return;
@@ -93,7 +122,7 @@ class ReminderService {
           description: 'التذكيرات اللي بتطلبها من Lumen',
           importance: Importance.max,
           playSound: true,
-          sound: RawResourceAndroidNotificationSound(soundResource),
+          sound: const RawResourceAndroidNotificationSound(soundResource),
           enableVibration: true,
           vibrationPattern: Int64List.fromList(<int>[0, 220, 120, 260]),
         ),
@@ -113,6 +142,8 @@ class ReminderService {
     required String title,
     required String body,
     required DateTime when,
+    DateTime? eventAt,
+    bool followUps = true,
   }) async {
     await init();
     if (!_ready) {
@@ -135,6 +166,45 @@ class ReminderService {
         ? 1
         : all.map((Reminder r) => r.id).reduce((int a, int b) => a > b ? a : b) +
               1;
+
+    await _scheduleOne(
+      id: id,
+      title: title.isEmpty ? 'تذكير من Lumen' : title,
+      body: body,
+      when: when,
+    );
+
+    if (followUps) {
+      for (int i = 0; i < followUpMinutes.length; i++) {
+        final DateTime follow = when.add(Duration(minutes: followUpMinutes[i]));
+        if (!follow.isAfter(nowLocal)) continue;
+        await _scheduleOne(
+          id: followUpId(id, i),
+          title: title.isEmpty ? 'Lumen' : title,
+          body: followUpBodies[i],
+          when: follow,
+        );
+      }
+    }
+
+    final Reminder reminder = Reminder(
+      id: id,
+      title: title,
+      body: body,
+      when: when,
+      eventAt: eventAt,
+    );
+    all.add(reminder);
+    await _save(all);
+    return reminder;
+  }
+
+  Future<void> _scheduleOne({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime when,
+  }) async {
     final tz.TZDateTime fire = tz.TZDateTime(
       tz.getLocation(zoneName),
       when.year,
@@ -143,10 +213,9 @@ class ReminderService {
       when.hour,
       when.minute,
     );
-
     await _plugin.zonedSchedule(
       id: id,
-      title: title.isEmpty ? 'تذكير من Lumen' : title,
+      title: title,
       body: body,
       scheduledDate: fire,
       notificationDetails: NotificationDetails(
@@ -166,16 +235,6 @@ class ReminderService {
       ),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
     );
-
-    final Reminder reminder = Reminder(
-      id: id,
-      title: title,
-      body: body,
-      when: when,
-    );
-    all.add(reminder);
-    await _save(all);
-    return reminder;
   }
 
   Future<List<Reminder>> pending() async {
@@ -202,6 +261,9 @@ class ReminderService {
   Future<void> cancel(int id) async {
     await init();
     await _plugin.cancel(id: id);
+    for (int i = 0; i < followUpMinutes.length; i++) {
+      await _plugin.cancel(id: followUpId(id, i));
+    }
     final List<Reminder> all = await pending();
     all.removeWhere((Reminder r) => r.id == id);
     await _save(all);
@@ -211,6 +273,24 @@ class ReminderService {
     await init();
     await _plugin.cancelAll();
     await _save(<Reminder>[]);
+  }
+
+  /// Called when the app opens: a reminder whose time has passed does not need
+  /// to chase him any more, because he is here.
+  Future<int> silencePassed() async {
+    await init();
+    if (!_ready) return 0;
+    final List<Reminder> all = await pending();
+    final DateTime nowLocal = now();
+    int silenced = 0;
+    for (final Reminder r in all) {
+      if (r.when.isAfter(nowLocal)) continue;
+      for (int i = 0; i < followUpMinutes.length; i++) {
+        await _plugin.cancel(id: followUpId(r.id, i));
+      }
+      silenced++;
+    }
+    return silenced;
   }
 
   Future<void> _save(List<Reminder> all) async {
@@ -250,7 +330,9 @@ class ReminderService {
     final String weekday = weekdaysAr[when.weekday - 1];
     final String month = monthsAr[when.month - 1];
     final int hour12 = when.hour % 12 == 0 ? 12 : when.hour % 12;
-    final String period = when.hour < 12 ? 'الصبح' : (when.hour < 18 ? 'بعد الضهر' : 'بالليل');
+    final String period = when.hour < 12
+        ? 'الصبح'
+        : (when.hour < 18 ? 'بعد الضهر' : 'بالليل');
     final String minute = when.minute.toString().padLeft(2, '0');
     if (!arabic) {
       return '${when.year}-${when.month.toString().padLeft(2, '0')}-'

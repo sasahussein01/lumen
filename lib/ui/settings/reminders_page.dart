@@ -96,11 +96,65 @@ class _RemindersPageState extends State<RemindersPage> {
               }
               return ListView.separated(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
-                itemCount: items.length + 1,
+                itemCount: items.length + 2,
                 separatorBuilder: (BuildContext context, int i) =>
                     const SizedBox(height: 10),
                 itemBuilder: (BuildContext context, int index) {
                   if (index == items.length) {
+                    // The follow-up switch sits under the list, so the fact
+                    // that a reminder chases him is something he can see and
+                    // turn off rather than a hidden behaviour.
+                    return Container(
+                      margin: const EdgeInsets.only(top: 2),
+                      padding: const EdgeInsets.fromLTRB(16, 6, 10, 6),
+                      decoration: BoxDecoration(
+                        color: c.surface1,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: c.border),
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  l.reminderFollowUps,
+                                  style: appText(
+                                    size: 14.5,
+                                    weight: FontWeight.w600,
+                                    color: c.text,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  l.reminderFollowUpsNote,
+                                  style: appText(
+                                    size: 12,
+                                    color: c.textDim,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch(
+                            value: widget.state.settings.reminderFollowUps,
+                            activeThumbColor: c.accent,
+                            onChanged: (bool v) async {
+                              await widget.state.updateSettings(
+                                widget.state.settings.copyWith(
+                                  reminderFollowUps: v,
+                                ),
+                              );
+                              setState(() {});
+                            },
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                  if (index == items.length + 1) {
                     return Padding(
                       padding: const EdgeInsets.only(top: 6, left: 4, right: 4),
                       child: Text(

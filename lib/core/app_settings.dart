@@ -25,6 +25,7 @@ class AppSettings {
     this.imageQuality = 85,
     this.providerId = 'free-ai',
     this.model = 'qwen7b',
+    this.reminderFollowUps = true,
   });
 
   final String userName;
@@ -46,6 +47,9 @@ class AppSettings {
   final String providerId;
   final String model;
 
+  /// A reminder that he does not answer follows up twice more on its own.
+  final bool reminderFollowUps;
+
   AppSettings copyWith({
     String? userName,
     String? userBio,
@@ -66,6 +70,7 @@ class AppSettings {
     int? imageQuality,
     String? providerId,
     String? model,
+    bool? reminderFollowUps,
   }) {
     return AppSettings(
       userName: userName ?? this.userName,
@@ -86,6 +91,7 @@ class AppSettings {
       imageQuality: imageQuality ?? this.imageQuality,
       providerId: providerId ?? this.providerId,
       model: model ?? this.model,
+      reminderFollowUps: reminderFollowUps ?? this.reminderFollowUps,
     );
   }
 
@@ -108,6 +114,7 @@ class AppSettings {
     'imageQuality': imageQuality,
     'providerId': providerId,
     'model': model,
+    'reminderFollowUps': reminderFollowUps,
   };
 
   static AppSettings fromJson(Map<String, dynamic>? json) {
@@ -142,6 +149,8 @@ class AppSettings {
       imageQuality: (json['imageQuality'] as num?)?.toInt() ?? d.imageQuality,
       providerId: json['providerId'] as String? ?? d.providerId,
       model: json['model'] as String? ?? d.model,
+      reminderFollowUps:
+          json['reminderFollowUps'] as bool? ?? d.reminderFollowUps,
     );
   }
 }
