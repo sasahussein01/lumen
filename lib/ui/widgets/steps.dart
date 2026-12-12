@@ -30,6 +30,7 @@ String stepLabel(String action) {
   if (known != null) return known;
   if (action.startsWith('web_')) {
     const Map<String, String> web = <String, String>{
+      'web_find': 'دوّر على النت',
       'web_open': 'فتح الموقع',
       'web_map': 'قرأ الصفحة',
       'web_click': 'ضغط',

@@ -102,6 +102,7 @@ class ToolProtocol {
     }
     out.writeln();
     out.writeln('المتصفح (تقدر تنفذ مهمة على أي موقع خطوة بخطوة):');
+    out.writeln('- web_find: دوّر على النت و رجّع نتايج بلينكات. args: query.');
     out.writeln('- web_open: افتح لينك أو ابحث. args: url (required).');
     out.writeln('- web_map: اقرا الصفحة اللي مفتوحة و شوف العناصر المرقّمة.');
     out.writeln('- web_click: اضغط عنصر بالرقم. args: index (required).');

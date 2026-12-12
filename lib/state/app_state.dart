@@ -14,13 +14,13 @@ import '../data/memory_store.dart';
 import '../data/api_keys.dart';
 import '../data/web_agent.dart';
 import '../data/web_reader.dart';
+import '../data/web_search.dart';
 import '../data/prayer_times.dart';
 import '../data/terminal_bridge.dart';
 import '../data/tool_protocol.dart';
 import '../data/models.dart';
 import '../data/reminders.dart';
 import '../data/voice.dart';
-import '../data/web_search.dart';
 import '../data/repository.dart';
 
 class AppState extends ChangeNotifier {
@@ -1007,6 +1007,28 @@ class AppState extends ChangeNotifier {
         case 'web_scroll':
           await agent.scroll((args['direction'] ?? 'down').toString());
           return await _webResult(agent, await agent.settle(waitMs: 300));
+        case 'web_find':
+          final String q = (args['query'] ?? '').toString().trim();
+          if (q.isEmpty) return 'فشل: محتاج كلمة بحث.';
+          _agentNote('بيدور على: $q');
+          final SearchOutcome found = await searchWeb(q);
+          if (!found.ok) {
+            return 'فشل: مفيش نتايج بحث عن «$q» دلوقتي. جرّب صياغة تانية أو '
+                'افتح لينك تعرفه بـ web_open.';
+          }
+          final StringBuffer out = StringBuffer('نتايج البحث عن «$q»:');
+          for (int i = 0; i < found.hits.length && i < 6; i++) {
+            final SearchHit hit = found.hits[i];
+            out.writeln('${i + 1}. ${hit.title} — ${hit.url}');
+            if (hit.snippet.isNotEmpty) {
+              final String snip = hit.snippet.length > 160
+                  ? '${hit.snippet.substring(0, 160)}…'
+                  : hit.snippet;
+              out.writeln('   $snip');
+            }
+          }
+          out.writeln('افتح اللي يناسبك بـ web_open، و متخمنش لينك من عندك.');
+          return out.toString();
         case 'web_capture_key':
           final String found = await agent.findKey();
           final String host = WebAgent.instance.host;
