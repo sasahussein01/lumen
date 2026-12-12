@@ -41,10 +41,13 @@ class AddToChatSheet extends StatefulWidget {
     required VoidCallback onConnectors,
     String projectName = '',
   }) {
+    // Reduce Motion: open with no slide when the platform asks for less motion.
+    final bool reduce = MediaQuery.disableAnimationsOf(context);
     return showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
+      sheetAnimationStyle: reduce ? AnimationStyle.noAnimation : null,
       builder: (BuildContext context) => AddToChatSheet(
         webSearch: webSearch,
         onWebSearch: onWebSearch,
