@@ -15,6 +15,8 @@ import 'package:lumen/data/repository.dart';
 import 'package:lumen/state/app_state.dart';
 import 'package:lumen/ui/chat_page.dart';
 import 'package:lumen/ui/onboarding.dart';
+import 'package:lumen/ui/widgets/app_shell.dart';
+import 'package:lumen/ui/widgets/composer.dart';
 import 'package:lumen/ui/widgets/file_icons.dart';
 import 'package:lumen/ui/widgets/steps.dart';
 import 'package:lumen/ui/home_page.dart';
@@ -612,6 +614,93 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/42_chat_code.png'),
+    );
+  });
+
+  testWidgets('tour composer rich', (WidgetTester tester) async {
+    LinkPreview.fetchEnabled = false;
+    final AppState state = await _state(tester);
+    File('assets/brand/app-icon-square.png').copySync('/tmp/demo-thumb.png');
+    File('test/goldens/01_home.png').copySync('/tmp/demo-photo.png');
+    File('assets/brand/app-mark.png').copySync('/tmp/demo-photo2.png');
+    final Uint8List thumbBytes = File('/tmp/demo-thumb.png').readAsBytesSync();
+    const String url = 'https://github.com/sasahussein01/lumen';
+    LinkPreview.seed(
+      url,
+      LinkMeta(
+        url: url,
+        title: 'sasahussein01/lumen',
+        host: 'GitHub',
+        image: '/tmp/demo-thumb.png',
+        github: true,
+        imageBytes: thumbBytes,
+      ),
+    );
+    final TextEditingController controller = TextEditingController(
+      text: 'بص الريبو ده و قولي رأيك $url',
+    );
+    addTearDown(controller.dispose);
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(
+        state,
+        AppScaffold(
+          title: const Text('محادثة جديدة'),
+          body: Column(
+            children: <Widget>[
+              const Spacer(),
+              Composer(
+                controller: controller,
+                accent: accentColorOf(state.settings.accent),
+                modelName: 'qwen7b',
+                onSend: () {},
+                onStop: () {},
+                onAttach: () {},
+                onPickModel: () {},
+                attachments: <Attachment>[
+                  Attachment(
+                    path: '/tmp/demo-thumb.png',
+                    name: 'app-mark.png',
+                    isImage: true,
+                  ),
+                ],
+                onRemoveAttachment: (Attachment a) {},
+                previews: <String, Uint8List>{'/tmp/demo-thumb.png': thumbBytes},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final BuildContext ctx = tester.element(find.byType(MaterialApp));
+    await tester.runAsync(() async {
+      for (final String path in <String>[
+        '/tmp/demo-photo2.png',
+        '/tmp/demo-thumb.png',
+      ]) {
+        try {
+          await precacheImage(
+            FileImage(File(path)),
+            ctx,
+          ).timeout(const Duration(milliseconds: 1500));
+        } catch (_) {
+          // A decode that does not land in time leaves the tile as it is.
+        }
+      }
+    });
+    await tester.pump(const Duration(milliseconds: 900));
+    for (int i = 0; i < 3; i++) {
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      });
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await tester.pump(const Duration(milliseconds: 600));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/41_composer_rich.png'),
     );
   });
 }

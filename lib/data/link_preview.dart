@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 /// What the composer shows while the user types a link: a title, the site it
 /// comes from, and a picture when the page offers one.
@@ -12,6 +13,7 @@ class LinkMeta {
     this.image,
     this.description = '',
     this.github = false,
+    this.imageBytes,
   });
 
   final String url;
@@ -21,6 +23,9 @@ class LinkMeta {
   final String description;
   final bool github;
 
+  /// Decoded picture bytes when the caller already has them.
+  final Uint8List? imageBytes;
+
   LinkMeta copyWith({String? title, String? image, String? description}) {
     return LinkMeta(
       url: url,
@@ -29,6 +34,7 @@ class LinkMeta {
       image: image ?? this.image,
       description: description ?? this.description,
       github: github,
+      imageBytes: imageBytes,
     );
   }
 }

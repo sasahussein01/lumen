@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -29,6 +30,7 @@ class Composer extends StatelessWidget {
     this.streaming = false,
     this.hintText,
     this.autofocus = false,
+    this.previews = const <String, Uint8List>{},
   });
 
   final TextEditingController controller;
@@ -47,6 +49,10 @@ class Composer extends StatelessWidget {
   final String? hintText;
   final bool autofocus;
 
+  /// Ready decoded bytes per attachment path, for callers that already hold
+  /// them (the screenshot harness).
+  final Map<String, Uint8List> previews;
+
   @override
   Widget build(BuildContext context) {
     return KitComposer(
@@ -64,6 +70,7 @@ class Composer extends StatelessWidget {
         for (final Attachment a in attachments)
           AttachmentTile(
             attachment: a,
+            preview: previews[a.path],
             onRemove: () => onRemoveAttachment(a),
           ),
       ],
@@ -78,10 +85,15 @@ class AttachmentTile extends StatelessWidget {
     super.key,
     required this.attachment,
     required this.onRemove,
+    this.preview,
   });
 
   final Attachment attachment;
   final VoidCallback onRemove;
+
+  /// Decoded bytes for a preview the caller already holds (used by the
+  /// screenshot harness, where file IO cannot complete mid-frame).
+  final Uint8List? preview;
 
   @override
   Widget build(BuildContext context) {
@@ -107,12 +119,29 @@ class AttachmentTile extends StatelessWidget {
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: hasImage
-                    ? Image.file(
-                        File(attachment.path),
-                        fit: BoxFit.cover,
-                        width: 78,
-                        height: 78,
-                      )
+                    ? (preview != null
+                          ? Image.memory(
+                              preview!,
+                              fit: BoxFit.cover,
+                              width: 78,
+                              height: 78,
+                            )
+                          : Image.file(
+                              File(attachment.path),
+                              fit: BoxFit.cover,
+                              width: 78,
+                              height: 78,
+                              errorBuilder:
+                                  (
+                                    BuildContext context,
+                                    Object error,
+                                    StackTrace? stack,
+                                  ) => Icon(
+                                    Icons.image_outlined,
+                                    color: c.textDim,
+                                    size: 24,
+                                  ),
+                            ))
                     : Icon(
                         Icons.insert_drive_file_outlined,
                         color: c.textDim,
@@ -313,8 +342,23 @@ class _PreviewArt extends StatelessWidget {
         color: c.textDim,
       ),
     );
+    final Uint8List? bytes = meta.imageBytes;
+    if (bytes != null) {
+      return Image.memory(bytes, fit: BoxFit.cover);
+    }
     final String? image = meta.image;
     if (image == null || image.isEmpty) return placeholder;
+    if (image.startsWith('/')) {
+      final File file = File(image);
+      if (!file.existsSync()) return placeholder;
+      return Image.file(
+        file,
+        fit: BoxFit.cover,
+        errorBuilder:
+            (BuildContext context, Object error, StackTrace? stack) =>
+                placeholder,
+      );
+    }
     return Image.network(
       image,
       fit: BoxFit.cover,
