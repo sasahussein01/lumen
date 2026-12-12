@@ -1,3 +1,4 @@
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -13,6 +14,8 @@ import '../starred_page.dart';
 import '../profile_page.dart';
 import '../settings/models_page.dart';
 import '../settings/settings_page.dart';
+import '../chat_page.dart';
+import '../settings/capabilities_page.dart';
 import '../workspace_page.dart';
 import 'common.dart';
 
@@ -199,6 +202,40 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                               label: l.recentChats,
                               accent: widget.accent,
                               onTap: widget.onClose,
+                            ),
+                            _DrawerRow(
+                              icon: Icons.bolt_rounded,
+                              label: l.capTitle,
+                              accent: widget.accent,
+                              onTap: () {
+                                widget.onClose();
+                                Navigator.of(context).push<void>(
+                                  GlassPageRoute(
+                                    builder: (BuildContext context) =>
+                                        CapabilitiesPage(
+                                      onPick: (String text) {
+                                        final Conversation conv = widget
+                                            .state
+                                            .createConversation();
+                                        conv.draft = text;
+                                        unawaited(
+                                          widget.state
+                                              .saveConversation(conv),
+                                        );
+                                        Navigator.of(context).push<void>(
+                                          GlassPageRoute(
+                                            builder: (BuildContext context) =>
+                                                ChatPage(
+                                              state: widget.state,
+                                              conversationId: conv.id,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
                             _DrawerRow(
                               icon: Icons.folder_open_rounded,

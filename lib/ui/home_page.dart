@@ -101,6 +101,7 @@ class HomePageState extends State<HomePage> with SingleTickerProviderStateMixin 
   }
 
   Future<void> _startChat() async {
+    HapticFeedback.selectionClick();
     final String message = _controller.text;
     if (message.trim().isEmpty && _attachments.isEmpty) return;
     final Conversation conv = widget.state.createConversation();

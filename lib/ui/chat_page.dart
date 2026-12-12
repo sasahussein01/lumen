@@ -314,6 +314,7 @@ class _ChatPageState extends State<ChatPage> {
 
   /// The plus opens a sheet, not the gallery: photo, video, or any file.
   void _send() {
+    HapticFeedback.selectionClick();
     final String text = _controller.text;
     final List<Attachment> attachments = List<Attachment>.of(_attachments);
     final String? editing = _editingId;
