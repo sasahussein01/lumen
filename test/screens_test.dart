@@ -57,6 +57,11 @@ Future<void> _loadFonts() async {
   final FontLoader rubik = FontLoader('Rubik')
     ..addFont(rootBundle.load('assets/fonts/Rubik.ttf'));
   await rubik.load();
+  for (final String name in <String>['Regular', 'Medium', 'Semibold']) {
+    final FontLoader sf = FontLoader('SFPro')
+      ..addFont(rootBundle.load('assets/fonts/SF-Pro-Display-$name.otf'));
+    await sf.load();
+  }
   final FontLoader mono = FontLoader('JetBrainsMono')
     ..addFont(rootBundle.load('assets/fonts/JetBrainsMono.ttf'));
   await mono.load();

@@ -27,7 +27,11 @@ class AppMark extends StatelessWidget {
         ),
       ),
       child: Center(
-        child: Icon(Icons.auto_awesome_rounded, size: size * 0.44, color: accent),
+        child: Icon(
+          Icons.image_outlined,
+          size: size * 0.40,
+          color: (dark ? Palette.textFaint : Palette.textDimLight),
+        ),
       ),
     );
   }

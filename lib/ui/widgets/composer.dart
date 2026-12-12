@@ -76,10 +76,10 @@ class _ComposerState extends State<Composer> {
       child: Container(
         decoration: BoxDecoration(
           color: dark ? Palette.surface : Palette.surfaceLight,
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(30),
           border: Border.all(color: dark ? Palette.stroke : const Color(0x11000000)),
         ),
-        padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
+        padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
@@ -128,19 +128,19 @@ class _ComposerState extends State<Composer> {
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+              padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
               child: TextField(
                 controller: widget.controller,
                 autofocus: widget.autofocus,
                 minLines: 1,
-                maxLines: 6,
+                maxLines: 8,
                 cursorColor: widget.accent,
-                style: appText(size: 15.5, color: fg, height: 1.4),
+                style: appText(size: 16.5, color: fg, height: 1.45),
                 decoration: InputDecoration(
                   isDense: true,
                   border: InputBorder.none,
                   hintText: widget.hintText ?? l.typeMessage,
-                  hintStyle: appText(size: 15.5, color: dim.withValues(alpha: 0.8)),
+                  hintStyle: appText(size: 16.5, color: dim.withValues(alpha: 0.85)),
                   contentPadding: EdgeInsets.zero,
                 ),
               ),
@@ -231,8 +231,8 @@ class _RoundIcon extends StatelessWidget {
         onTap: onTap,
         radius: 22,
         child: Container(
-          width: 38,
-          height: 38,
+          width: 42,
+          height: 42,
           decoration: BoxDecoration(
             color: dark ? Palette.surfaceAlt : const Color(0xFFEFEAE3),
             shape: BoxShape.circle,

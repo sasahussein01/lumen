@@ -6,7 +6,8 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import 'app_settings.dart';
 
-const String kFontFamily = 'Rubik';
+const String kFontFamily = 'SFPro';
+const List<String> kFontFallback = <String>['Rubik'];
 
 /// Warm, neutral, near-black. No blue anywhere.
 class Palette {
@@ -55,6 +56,7 @@ TextStyle appText({
 }) {
   return TextStyle(
     fontFamily: kFontFamily,
+    fontFamilyFallback: kFontFallback,
     fontSize: size,
     fontWeight: weight,
     color: color,
@@ -97,7 +99,7 @@ ThemeData buildAppTheme(AppSettings settings, Brightness brightness) {
     scaffoldBackgroundColor: bg,
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
-    textTheme: base.apply(fontFamily: kFontFamily, bodyColor: text, displayColor: text),
+    textTheme: base.apply(fontFamily: kFontFamily, fontFamilyFallback: kFontFallback, bodyColor: text, displayColor: text),
     cupertinoOverrideTheme: CupertinoThemeData(
       brightness: brightness,
       primaryColor: accent,

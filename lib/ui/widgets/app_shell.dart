@@ -274,9 +274,9 @@ class AppNavBar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
         child: Container(
-          height: 70,
+          height: 76,
           decoration: BoxDecoration(
             color: dark ? Palette.surface : Palette.surfaceLight,
             borderRadius: BorderRadius.circular(32),
@@ -296,7 +296,7 @@ class AppNavBar extends StatelessWidget {
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 220),
                         curve: Curves.easeOutCubic,
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                         decoration: BoxDecoration(
                           color: active
                               ? (dark ? Palette.surfaceAlt : const Color(0xFFE9E4DC))
@@ -308,7 +308,7 @@ class AppNavBar extends StatelessWidget {
                           children: <Widget>[
                             Icon(
                               active ? item.activeIcon ?? item.icon : item.icon,
-                              size: 20,
+                              size: 19,
                               color: active
                                   ? (dark ? Palette.text : Palette.textLight)
                                   : (dark ? Palette.textFaint : Palette.textDimLight),
@@ -320,7 +320,8 @@ class AppNavBar extends StatelessWidget {
                               overflow: TextOverflow.clip,
                               softWrap: false,
                               style: appText(
-                                size: 10.5,
+                                size: 10,
+                                height: 1.0,
                                 weight: active ? FontWeight.w600 : FontWeight.w400,
                                 color: active
                                     ? (dark ? Palette.text : Palette.textLight)
