@@ -167,6 +167,12 @@ class L10n {
   String get imageQuality => _s('جودة الصور المرفقة', 'Attached image quality');
   String get data => _s('البيانات', 'Data');
   String get exportChats => _s('تصدير المحادثات', 'Export chats');
+  String get selectMessages => _s('تحديد رسائل', 'Select messages');
+  String selectedCount(int n) => _s('$n رسائل محددة', '$n selected');
+  String get copySelected => _s('انسخ المحدد', 'Copy selected');
+  String get forwardSelected => _s('حوّل المحدد', 'Forward selected');
+  String get deleteSelected => _s('امسح المحدد', 'Delete selected');
+  String get closeSelection => _s('اقفل التحديد', 'Close selection');
   String get editResend => _s('عدّل و أعد الإرسال', 'Edit and resend');
   String get editingMessage => _s('بتعدّل رسالة', 'Editing a message');
   String get cancelEdit => _s('إلغاء التعديل', 'Cancel edit');

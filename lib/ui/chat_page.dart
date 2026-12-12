@@ -68,6 +68,11 @@ class _ChatPageState extends State<ChatPage> {
   /// The message being rewritten, when the composer is in edit mode.
   String? _editingId;
 
+  /// Messages picked for a bulk copy, forward or delete.
+  final Set<String> _selected = <String>{};
+
+  bool get _selecting => _selected.isNotEmpty;
+
   Color get _accent => accentColorOf(
     widget.state.settings.accent,
     dark: Theme.of(context).brightness == Brightness.dark,
@@ -653,7 +658,25 @@ class _ChatPageState extends State<ChatPage> {
                       ),
                       onTap: () {
                         Navigator.of(sheetContext).pop();
-                        _forwardSheet(message);
+                        _forwardSheet(<ChatMessage>[message]);
+                      },
+                    ),
+                    ListTile(
+                      leading: Icon(
+                        Icons.checklist_rounded,
+                        color: scheme.onSurface,
+                      ),
+                      title: Text(
+                        l.selectMessages,
+                        style: appText(color: scheme.onSurface),
+                      ),
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        setState(() {
+                          _selected
+                            ..clear()
+                            ..add(message.id);
+                        });
                       },
                     ),
                     ListTile(
@@ -742,7 +765,7 @@ class _ChatPageState extends State<ChatPage> {
 
   /// Picks where a forwarded message should land. Chats already here come
   /// first, and a fresh one is always one tap away.
-  Future<void> _forwardSheet(ChatMessage message) async {
+  Future<void> _forwardSheet(List<ChatMessage> messages) async {
     final L10n l = L10nScope.of(context);
     final List<Conversation> others = widget.state.conversations
         .where(
@@ -797,7 +820,9 @@ class _ChatPageState extends State<ChatPage> {
                           Navigator.of(sheetContext).pop();
                           final Conversation fresh = widget.state
                               .createConversation(open: false);
-                          widget.state.forwardMessage(fresh, message);
+                          for (final ChatMessage m in messages) {
+                            widget.state.forwardMessage(fresh, m);
+                          }
                           _forwarded(l, fresh);
                         },
                       ),
@@ -815,7 +840,9 @@ class _ChatPageState extends State<ChatPage> {
                           ),
                           onTap: () {
                             Navigator.of(sheetContext).pop();
-                            widget.state.forwardMessage(c, message);
+                            for (final ChatMessage m in messages) {
+                              widget.state.forwardMessage(c, m);
+                            }
                             _forwarded(l, c);
                           },
                         ),
@@ -828,6 +855,41 @@ class _ChatPageState extends State<ChatPage> {
         );
       },
     );
+  }
+
+  List<ChatMessage> get _selectedMessages {
+    final Conversation? conv = _conv;
+    if (conv == null) return <ChatMessage>[];
+    return conv.messages
+        .where((ChatMessage m) => _selected.contains(m.id))
+        .toList();
+  }
+
+  void _copySelected() {
+    final List<ChatMessage> picked = _selectedMessages;
+    if (picked.isEmpty) return;
+    final String text = picked
+        .map((ChatMessage m) => m.text.trim())
+        .where((String t) => t.isNotEmpty)
+        .join('\n\n');
+    Clipboard.setData(ClipboardData(text: text));
+    HapticFeedback.selectionClick();
+    setState(_selected.clear);
+  }
+
+  Future<void> _forwardSelected() async {
+    final List<ChatMessage> picked = _selectedMessages;
+    if (picked.isEmpty) return;
+    setState(_selected.clear);
+    await _forwardSheet(picked);
+  }
+
+  Future<void> _deleteSelected() async {
+    final Conversation? conv = _conv;
+    if (conv == null) return;
+    final Set<String> ids = Set<String>.of(_selected);
+    setState(_selected.clear);
+    await widget.state.deleteMessages(conv, ids);
   }
 
   void _forwarded(L10n l, Conversation target) {
@@ -980,7 +1042,30 @@ class _ChatPageState extends State<ChatPage> {
                                         HapticFeedback.mediumImpact();
                                         _messageSheet(conv, message);
                                       },
-                                      child: MessageTile(
+                                      onTap: !_selecting
+                                          ? null
+                                          : () {
+                                              HapticFeedback.selectionClick();
+                                              setState(() {
+                                                if (!_selected.add(message.id)) {
+                                                  _selected.remove(message.id);
+                                                }
+                                              });
+                                            },
+                                      child: Container(
+                                        foregroundDecoration: _selected.contains(
+                                          message.id,
+                                        )
+                                            ? BoxDecoration(
+                                                borderRadius:
+                                                    BorderRadius.circular(22),
+                                                border: Border.all(
+                                                  color: _accent,
+                                                  width: 1.4,
+                                                ),
+                                              )
+                                            : null,
+                                        child: MessageTile(
                                         message: message,
                                         accent: _accent,
                                         showAuthor: firstOfReply,
@@ -1003,6 +1088,7 @@ class _ChatPageState extends State<ChatPage> {
                                           // the next time the app opens.
                                           widget.state.saveConversation(conv);
                                         },
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -1015,6 +1101,21 @@ class _ChatPageState extends State<ChatPage> {
                   // card, the pale row, the input line, then plus, the model
                   // pill, the mic and the voice circle. Two different fields in
                   // one app was the mistake; there is one.
+                  if (_selecting)
+                    _SelectionBar(
+                      count: L10nScope.of(context).selectedCount(
+                        _selected.length,
+                      ),
+                      accent: _accent,
+                      copyLabel: L10nScope.of(context).copySelected,
+                      forwardLabel: L10nScope.of(context).forwardSelected,
+                      deleteLabel: L10nScope.of(context).deleteSelected,
+                      closeLabel: L10nScope.of(context).closeSelection,
+                      onCopy: _copySelected,
+                      onForward: _forwardSelected,
+                      onDelete: _deleteSelected,
+                      onClose: () => setState(_selected.clear),
+                    ),
                   if (_editingId != null)
                     _EditBanner(
                       label: L10nScope.of(context).editingMessage,
@@ -2010,6 +2111,93 @@ class _ImageViewer extends StatelessWidget {
                 ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The strip that takes over above the composer once messages are picked:
+/// how many, then copy, forward, delete and a way out.
+class _SelectionBar extends StatelessWidget {
+  const _SelectionBar({
+    required this.count,
+    required this.accent,
+    required this.copyLabel,
+    required this.forwardLabel,
+    required this.deleteLabel,
+    required this.closeLabel,
+    required this.onCopy,
+    required this.onForward,
+    required this.onDelete,
+    required this.onClose,
+  });
+
+  final String count;
+  final Color accent;
+  final String copyLabel;
+  final String forwardLabel;
+  final String deleteLabel;
+  final String closeLabel;
+  final VoidCallback onCopy;
+  final VoidCallback onForward;
+  final VoidCallback onDelete;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    Widget action(IconData icon, String label, VoidCallback tap, {Color? tint}) {
+      return IconButton(
+        onPressed: tap,
+        tooltip: label,
+        iconSize: 20,
+        visualDensity: VisualDensity.compact,
+        color: tint ?? scheme.onSurface,
+        icon: Icon(icon),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 0),
+      child: Container(
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 4, 4, 4),
+        decoration: BoxDecoration(
+          color: dark ? Palette.surfaceAlt : Palette.surfaceLight,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: accent.withValues(alpha: 0.45)),
+        ),
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                count,
+                style: appText(
+                  size: 13,
+                  weight: FontWeight.w600,
+                  color: scheme.onSurface,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            action(Icons.content_copy_rounded, copyLabel, onCopy),
+            action(Icons.forward_rounded, forwardLabel, onForward),
+            action(
+              Icons.delete_outline_rounded,
+              deleteLabel,
+              onDelete,
+              tint: scheme.error,
+            ),
+            action(Icons.close_rounded, closeLabel, onClose),
           ],
         ),
       ),

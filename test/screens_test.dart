@@ -2132,6 +2132,66 @@ void _motionTests() {
     );
   });
 
+  testWidgets('selecting messages for a bulk action', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    // A short chat, so both bubbles are on screen to be picked.
+    final Conversation conv = state.conversations.firstWhere(
+      (Conversation c) =>
+          c.messages.length == 2 && c.messages.last.text.length < 60,
+    );
+    await _pumpChatLight(tester, state, conv);
+    final Iterable<GestureDetector> presses = tester
+        .widgetList<GestureDetector>(find.byType(GestureDetector))
+        .where((GestureDetector g) => g.onLongPress != null);
+    expect(presses, isNotEmpty);
+    presses.first.onLongPress!.call();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    final ListTile select = tester.widget<ListTile>(
+      find
+          .ancestor(
+            of: find.text(const L10n(true).selectMessages),
+            matching: find.byType(ListTile),
+          )
+          .first,
+    );
+    select.onTap!.call();
+    await tester.pump(const Duration(milliseconds: 400));
+    // The second bubble joins the selection with a plain tap.
+    final Element other = tester.element(find.byType(MessageTile).at(1));
+    GestureDetector? tapDetector;
+    other.visitAncestorElements((Element e) {
+      final Widget w = e.widget;
+      if (w is GestureDetector && w.onTap != null) {
+        tapDetector = w;
+        return false;
+      }
+      return true;
+    });
+    tapDetector!.onTap!.call();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text(const L10n(true).selectedCount(2)), findsOneWidget);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/116_selection_light.png'),
+    );
+  });
+
+  testWidgets('deleting the selected messages', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    final int before = conv.messages.length;
+    final String doomed = conv.messages.first.id;
+    await tester.runAsync(() async {
+      await state.deleteMessages(conv, <String>{doomed});
+    });
+    expect(conv.messages.length, before - 1);
+    expect(
+      conv.messages.any((ChatMessage m) => m.id == doomed),
+      isFalse,
+    );
+  });
+
   testWidgets('edit banner over the composer', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     // A chat that holds one message from him, so the only long press on

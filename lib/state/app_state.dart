@@ -216,6 +216,12 @@ class AppState extends ChangeNotifier {
     await saveConversation(conv);
   }
 
+  /// Removes several messages at once, the way a selection asks for.
+  Future<void> deleteMessages(Conversation conv, Set<String> ids) async {
+    conv.messages.removeWhere((ChatMessage m) => ids.contains(m.id));
+    await saveConversation(conv);
+  }
+
   /// Everything still in the list: archived chats are shown on their own page.
   List<Conversation> get visibleConversations =>
       conversations.where((Conversation c) => !c.archived).toList();
