@@ -235,6 +235,18 @@ class L10n {
     n == 1 ? 'عندك تذكير النهاردة' : 'عندك $n تذكيرات النهاردة',
     n == 1 ? 'one reminder today' : '$n reminders today',
   );
+  String get apiKeysTitle => _s('مفاتيح API', 'API keys');
+  String get apiKeysBody => _s(
+    'المفاتيح اللي Lumen جابها من المواقع و هو شغال. متخزنة مشفرة على الموبايل، مش بتظهر كاملة و لا بتتبعت لحاجة.',
+    'Keys Lumen picked up from sites while working. They sit encrypted on the phone, never shown in full and never sent anywhere.',
+  );
+  String get apiKeysEmpty => _s(
+    'لسه مفيش مفاتيح. قوله «جيب لي مفتاح API من الموقع ده» و هو هيجبه.',
+    'No keys yet. Tell it "get me an API key from this site" and it will.',
+  );
+  String get apiKeysDelete => _s('امسح', 'Delete');
+  String get apiKeysUse => _s('استخدمه في Lumen', 'Use it in Lumen');
+  String get apiKeysInUse => _s('شغال في Lumen', 'In use');
   String get capTitle => _s('قدرات Lumen', 'What Lumen can do');
   String get capBody => _s(
     'مش شات بس. دوس على أي واحدة و هو يمشيها لوحده على الموقع و يرجعلك بالنتيجة.',

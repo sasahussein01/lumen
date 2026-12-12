@@ -111,6 +111,8 @@ class ToolProtocol {
     out.writeln('- web_signup: جّهز حساب جديد على الموقع اللي مفتوح (إيميله');
     out.writeln('  المربوط و باسورد متولد و متخزن). args: name (اختياري).');
     out.writeln('- web_fill_password: اكتب الباسورد المحفوظ في خانة. args: index.');
+    out.writeln('- web_capture_key: خد مفتاح API من الصفحة و خزنه مشفر (متطلبوش');
+    out.writeln('  مني و متكتبوش في الشات). args: label (اختياري).');
     out.writeln('- web_back: ارجع صفحة ورا.');
     out.writeln('طريقة الشغل: web_open مرة، بعدها web_map و شوف الأرقام، و بعدها');
     out.writeln('خطوة واحدة في كل رد (اضغط أو اكتب أو ابعت). متخمنش رقم عنصر');

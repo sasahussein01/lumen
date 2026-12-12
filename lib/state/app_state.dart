@@ -11,6 +11,7 @@ import '../data/github_tools.dart';
 import '../data/gmail_tools.dart';
 import '../data/links.dart';
 import '../data/memory_store.dart';
+import '../data/api_keys.dart';
 import '../data/web_agent.dart';
 import '../data/web_reader.dart';
 import '../data/prayer_times.dart';
@@ -893,6 +894,23 @@ class AppState extends ChangeNotifier {
   /// captcha or type a code, and completes when he is done.
   Future<void> Function(String site, String reason)? askHumanPage;
 
+  /// Points the Gemini provider at a key he saved from a site. The key stays on
+  /// the phone; only the provider config holds it.
+  Future<void> useApiKeyForGemini(String key) async {
+    if (key.trim().isEmpty) return;
+    final List<ProviderConfig> next = <ProviderConfig>[];
+    for (final ProviderConfig p in providers) {
+      next.add(
+        p.id == 'gemini' ? p.copyWith(apiKey: key.trim()) : p,
+      );
+    }
+    providers
+      ..clear()
+      ..addAll(next);
+    await repo.saveProviders(providers);
+    notifyListeners();
+  }
+
   void stopAgent() {
     WebAgent.instance.cancelled = true;
     agentStep = '';
@@ -983,6 +1001,22 @@ class AppState extends ChangeNotifier {
         case 'web_scroll':
           await agent.scroll((args['direction'] ?? 'down').toString());
           return await _webResult(agent, await agent.settle(waitMs: 300));
+        case 'web_capture_key':
+          final String found = await agent.findKey();
+          final String host = WebAgent.instance.host;
+          if (found.isEmpty || host.isEmpty) {
+            return 'فشل: مفيش مفتاح واضح في الصفحة دي. لو المفتاح مخفي ورا زرار '
+                '«أنشئ مفتاح»، اضغطه الأول و بعدين جرّب تاني.';
+          }
+          final ApiKeyEntry entry = await ApiKeys.instance.save(
+            host: host,
+            key: found,
+            label: (args['label'] ?? '').toString(),
+          );
+          notifyListeners();
+          return 'المفتاح اتخزن مشفر على الموبايل باسم الموقع $host '
+              '(${entry.masked}). متكتبهوش في الشات و متقولوش كامل. '
+              'قوله إنه محفوظ و إنه يقدر يشوفه أو يستخدمه من صفحة مفاتيح API.';
         case 'web_signup':
           return await _signupProfile(args);
         case 'web_fill_password':

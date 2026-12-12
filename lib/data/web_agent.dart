@@ -389,6 +389,26 @@ function(i){
   return 'pressed-enter';
 }''';
 
+  /// Looks for something that reads like an API key in the page text or in an
+  /// input, and hands it back to the app, not to the model.
+  Future<String> findKey() async {
+    return _eval(_keyScript);
+  }
+
+  static const String _keyScript = r'''
+(function(){
+  var pat = /(AIza[0-9A-Za-z_\-]{35}|sk-[A-Za-z0-9_\-]{20,}|[A-Za-z0-9_\-]{32,})/;
+  var inputs = document.querySelectorAll('input,textarea,code,pre');
+  for (var i=0;i<inputs.length;i++){
+    var v = inputs[i].value || inputs[i].textContent || '';
+    var m = String(v).match(pat);
+    if (m) return m[0];
+  }
+  var body = document.body ? (document.body.innerText || document.body.textContent || '') : '';
+  var m2 = body.match(pat);
+  return m2 ? m2[0] : '';
+})();''';
+
   static const String _mapScript = r'''
 (function(){
   function txt(el){

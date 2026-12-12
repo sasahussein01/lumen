@@ -24,6 +24,7 @@ import 'reminders_page.dart';
 import 'voice_model_sheet.dart';
 import 'voice_picker_sheet.dart';
 import 'terminal_sheet.dart';
+import 'api_keys_page.dart';
 import 'capabilities_page.dart';
 import 'memory_page.dart';
 import '../quran_page.dart';
@@ -328,6 +329,12 @@ class SettingsPage extends StatelessWidget {
                   value: '${MemoryStore.instance.notes.length}',
                   showChevron: true,
                   onTap: () => push(const MemoryPage()),
+                ),
+                AppRow(
+                  icon: Icons.vpn_key_outlined,
+                  label: l.apiKeysTitle,
+                  showChevron: true,
+                  onTap: () => push(ApiKeysPage(state: state)),
                 ),
                 AppRow(
                   icon: Icons.bolt_rounded,

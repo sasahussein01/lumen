@@ -44,6 +44,8 @@ import 'package:lumen/ui/settings/linked_accounts.dart';
 import 'package:lumen/ui/settings/settings_page.dart';
 import 'package:lumen/ui/settings/voice_picker_sheet.dart';
 import 'package:lumen/ui/settings/terminal_sheet.dart';
+import 'package:lumen/data/api_keys.dart';
+import 'package:lumen/ui/settings/api_keys_page.dart';
 import 'package:lumen/ui/settings/capabilities_page.dart';
 import 'package:lumen/ui/settings/logins_page.dart';
 import 'package:lumen/ui/widgets/agent_card.dart';
@@ -868,6 +870,30 @@ void main() {
       'look_capabilities',
       pushed: true,
     );
+  });
+
+  testWidgets('the keys it picked up', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    ApiKeys.instance.debugSet(<ApiKeyEntry>[
+      const ApiKeyEntry(
+        host: 'aistudio.google.com',
+        label: 'Gemini',
+        key: 'AIzaSyB1234567890abcdefghijklmnopqrstu',
+      ),
+      const ApiKeyEntry(
+        host: 'api.quran.com',
+        label: 'Quran',
+        key: 'qrn_1234567890abcdef1234567890abcdef',
+      ),
+    ]);
+    await _shootLight(
+      tester,
+      state,
+      ApiKeysPage(state: state),
+      'look_apikeys',
+      pushed: true,
+    );
+    ApiKeys.instance.debugSet(<ApiKeyEntry>[]);
   });
 
   testWidgets('the logins it holds', (WidgetTester tester) async {
