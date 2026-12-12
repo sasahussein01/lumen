@@ -34,6 +34,13 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // --target-platform only filters Flutter's own engine libraries. The
+        // speech engine ships its native libraries through a plugin, and those
+        // are packaged for every ABI unless they are named here. The emulator's
+        // x86_64 was 57 MB of the download for a phone that will never use it.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     signingConfigs {
