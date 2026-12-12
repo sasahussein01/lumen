@@ -20,6 +20,7 @@ dependencies:
   webview_flutter: ^4.14.1
   flutter_tts: ^4.2.5
   speech_to_text: ^7.5.0
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

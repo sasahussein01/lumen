@@ -1,16 +1,21 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
+import 'dart:ui' show PathMetric, Tangent;
 
 import 'package:flutter/material.dart';
 
-/// The assistant's avatar, and the one piece of the app that is allowed to move
-/// on its own.
+/// The assistant's avatar, and the one piece of the app allowed to move on its
+/// own.
 ///
-/// At rest it is the Lumen mark: a soft ring with a tilted stroke through it.
-/// While a reply is being written it morphs into a pencil, and the pencil draws
-/// a stroke that is then erased, over and over, at a slow even tempo so it reads
-/// as writing rather than strobing. When the answer lands it morphs back to the
-/// mark and stops.
+/// At rest it is the Lumen mark: an open ring with a four-point spark inside.
+/// While a reply is being written it morphs into a pencil that writes a
+/// calligraphic stroke and then erases it, over and over at an even tempo, so
+/// it reads as writing rather than strobing. When the answer lands the pencil
+/// morphs back to the mark and the motion stops.
+///
+/// Every shape is built from real geometry: the stroke is a variable-width
+/// polygon swept along a cubic, the pencil has a graphite point, a sharpened
+/// cone, a body, a ferrule and an eraser, and the pencil tip follows the edge
+/// of the stroke as it draws.
 class LumenAvatar extends StatefulWidget {
   const LumenAvatar({
     super.key,
@@ -32,13 +37,13 @@ class _LumenAvatarState extends State<LumenAvatar>
   /// Morph between the mark (0) and the pencil (1).
   late final AnimationController _morph = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 420),
+    duration: const Duration(milliseconds: 460),
   );
 
-  /// The draw and erase cycle, one full stroke every 2.6 seconds.
+  /// One draw-and-erase cycle, 2.8 seconds.
   late final AnimationController _loop = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 2600),
+    duration: const Duration(milliseconds: 2800),
   );
 
   @override
@@ -62,7 +67,7 @@ class _LumenAvatarState extends State<LumenAvatar>
     } else {
       _morph.reverse();
       // Let the stroke finish erasing, then stop.
-      _loop.animateTo(1, duration: const Duration(milliseconds: 520)).then((_) {
+      _loop.animateTo(1, duration: const Duration(milliseconds: 620)).then((_) {
         if (mounted && !widget.working) _loop.reset();
       });
     }
@@ -98,6 +103,92 @@ class _LumenAvatarState extends State<LumenAvatar>
   }
 }
 
+/// The mark on its own, at any size, with no animation. Used where the brand
+/// should simply be present.
+class LumenMark extends StatelessWidget {
+  const LumenMark({super.key, required this.color, this.size = 24});
+
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: CustomPaint(
+          painter: _AvatarPainter(morph: 0, cycle: 0, color: color),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Geometry
+// ---------------------------------------------------------------------------
+
+/// The stroke the pencil writes, in unit space.
+final Path _strokePath = Path()
+  ..moveTo(0.075, 0.735)
+  ..cubicTo(0.155, 0.505, 0.245, 0.815, 0.345, 0.700)
+  ..cubicTo(0.395, 0.645, 0.425, 0.615, 0.475, 0.590);
+
+/// Width along the stroke, in unit space: thin at both ends, full in the
+/// middle, the way a real pen behaves.
+double _strokeWidth(double t) {
+  final double bell = math.pow(math.sin(math.pi * t.clamp(0.0, 1.0)), 0.55).toDouble();
+  return 0.090 * (0.42 + 0.58 * bell);
+}
+
+/// A filled polygon that follows [source] with a varying thickness. Flutter
+/// only strokes with one width, so a calligraphic line has to be built as an
+/// outline: sample the curve, step to either side along the normal, and close
+/// the two sides together.
+Path _variableStroke(
+  Path source,
+  double Function(double t) width, {
+  double from = 0,
+  double to = 1,
+  int steps = 56,
+}) {
+  final List<PathMetric> metrics = source.computeMetrics().toList();
+  if (metrics.isEmpty) return Path();
+  final PathMetric metric = metrics.first;
+  final double a = from.clamp(0.0, 1.0);
+  final double b = to.clamp(0.0, 1.0);
+  if (b - a <= 0.001) return Path();
+  final List<Offset> left = <Offset>[];
+  final List<Offset> right = <Offset>[];
+  for (int i = 0; i <= steps; i++) {
+    final double t = a + (b - a) * (i / steps);
+    final Tangent? tan = metric.getTangentForOffset(metric.length * t);
+    if (tan == null) continue;
+    final Offset normal = Offset(-tan.vector.dy, tan.vector.dx);
+    final double half = width(t) / 2;
+    left.add(tan.position + normal * half);
+    right.add(tan.position - normal * half);
+  }
+  if (left.length < 2) return Path();
+  final Path out = Path()..moveTo(left.first.dx, left.first.dy);
+  for (final Offset p in left.skip(1)) {
+    out.lineTo(p.dx, p.dy);
+  }
+  for (final Offset p in right.reversed) {
+    out.lineTo(p.dx, p.dy);
+  }
+  out.close();
+  return out;
+}
+
+/// Where the drawing edge sits on the stroke for a given cycle position.
+double _strokeProgress(double cycle) {
+  if (cycle <= 0.42) return cycle / 0.42; // drawing
+  if (cycle <= 0.52) return 1; // holding the finished line
+  return (1 - (cycle - 0.52) / 0.48).clamp(0.0, 1.0); // erasing
+}
+
 class _AvatarPainter extends CustomPainter {
   _AvatarPainter({
     required this.morph,
@@ -111,123 +202,210 @@ class _AvatarPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final double s = size.width;
-    final Offset centre = Offset(s / 2, s / 2);
-    final double markOpacity = (1 - morph).clamp(0.0, 1.0);
-    final double pencilOpacity = morph.clamp(0.0, 1.0);
+    final double s = size.shortestSide;
+    // The mark clears out faster than the pencil arrives, so the two glyphs
+    // are never both at full strength on top of each other.
+    final double markOpacity =
+        math.pow(1 - morph, 1.7).clamp(0.0, 1.0).toDouble();
+    final double pencilOpacity =
+        math.pow(morph, 0.75).clamp(0.0, 1.0).toDouble();
 
     if (markOpacity > 0.01) {
       canvas.save();
-      canvas.translate(centre.dx, centre.dy);
-      canvas.scale(0.75 + 0.25 * markOpacity);
-      canvas.translate(-centre.dx, -centre.dy);
-      _paintMark(canvas, size, color.withValues(alpha: markOpacity));
+      canvas.translate(s / 2, s / 2);
+      canvas.scale(0.86 + 0.14 * markOpacity);
+      canvas.translate(-s / 2, -s / 2);
+      _paintMark(canvas, s, color.withValues(alpha: markOpacity));
       canvas.restore();
     }
 
     if (pencilOpacity > 0.01) {
       canvas.save();
-      canvas.translate(centre.dx, centre.dy);
-      // The pencil settles in from a slight tilt, so the change reads as a
-      // transform rather than a swap.
-      canvas.rotate(-0.5 * (1 - pencilOpacity));
-      canvas.scale(0.85 + 0.15 * pencilOpacity);
-      canvas.translate(-centre.dx, -centre.dy);
-      _paintPencil(canvas, size, color.withValues(alpha: pencilOpacity));
-      _paintStroke(canvas, size, color.withValues(alpha: pencilOpacity));
+      canvas.translate(s / 2, s / 2);
+      canvas.scale(0.9 + 0.1 * pencilOpacity);
+      canvas.translate(-s / 2, -s / 2);
+      _paintWriting(canvas, s, color.withValues(alpha: pencilOpacity));
       canvas.restore();
     }
   }
 
-  /// The mark: a ring with a gap, and a stroke leaning through it.
-  void _paintMark(Canvas canvas, Size size, Color tint) {
-    final double s = size.width;
+  /// The mark: an open ring with a spark inside. The ring has a deliberate gap
+  /// at the top right so the shape reads as a mark rather than a circle, and
+  /// the spark is drawn with concave sides.
+  void _paintMark(Canvas canvas, double s, Color ink) {
+    final Offset c = Offset(s / 2, s / 2);
+    final double r = s * 0.315;
     final Paint ring = Paint()
+      ..color = ink
       ..style = PaintingStyle.stroke
-      ..strokeWidth = s * 0.085
-      ..strokeCap = StrokeCap.round
-      ..color = tint;
-    final Rect rect = Rect.fromCircle(
-      center: Offset(s / 2, s / 2),
-      radius: s * 0.29,
+      ..strokeWidth = s * 0.064
+      ..strokeCap = StrokeCap.round;
+    const double start = -math.pi * 0.12;
+    const double sweep = math.pi * 1.70;
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r),
+      start,
+      sweep,
+      false,
+      ring,
     );
-    canvas.drawArc(rect, math.pi * 0.32, math.pi * 1.36, false, ring);
 
-    final Paint slash = Paint()
+    // A second, shorter arc just inside the opening end, thinner, so the tail
+    // tapers instead of stopping dead.
+    final Paint tail = Paint()
+      ..color = ink.withValues(alpha: 0.55)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = s * 0.085
-      ..strokeCap = StrokeCap.round
-      ..color = tint;
-    canvas.drawLine(
-      Offset(s * 0.58, s * 0.32),
-      Offset(s * 0.42, s * 0.68),
-      slash,
+      ..strokeWidth = s * 0.036
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r),
+      start + sweep - 0.18,
+      0.20,
+      false,
+      tail,
     );
-  }
 
-  /// The pencil: a tapered body with a tip and a ferrule line, tilted the same
-  /// way as the mark's stroke so the morph reads as the stroke growing a body.
-  void _paintPencil(Canvas canvas, Size size, Color tint) {
-    final double s = size.width;
-    final Offset tail = Offset(s * 0.63, s * 0.30);
-    final Offset neck = Offset(s * 0.40, s * 0.55);
-    final Offset tip = Offset(s * 0.30, s * 0.68);
-
-    final Paint body = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = s * 0.13
-      ..strokeCap = StrokeCap.round
-      ..color = tint;
-    canvas.drawLine(tail, neck, body);
-
-    final Path wedge = Path()
-      ..moveTo(neck.dx + s * 0.06, neck.dy - s * 0.06)
-      ..lineTo(neck.dx - s * 0.06, neck.dy + s * 0.06)
-      ..lineTo(tip.dx, tip.dy)
+    final double spark = s * 0.170;
+    final Path star = Path()
+      ..moveTo(c.dx, c.dy - spark)
+      ..quadraticBezierTo(c.dx + spark * 0.16, c.dy - spark * 0.16,
+          c.dx + spark, c.dy)
+      ..quadraticBezierTo(c.dx + spark * 0.16, c.dy + spark * 0.16,
+          c.dx, c.dy + spark)
+      ..quadraticBezierTo(c.dx - spark * 0.16, c.dy + spark * 0.16,
+          c.dx - spark, c.dy)
+      ..quadraticBezierTo(c.dx - spark * 0.16, c.dy - spark * 0.16,
+          c.dx, c.dy - spark)
       ..close();
-    canvas.drawPath(wedge, Paint()..color = tint);
-
-    final Paint ferrule = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = s * 0.05
-      ..strokeCap = StrokeCap.round
-      ..color = tint.withValues(alpha: 0.55);
-    canvas.drawLine(
-      Offset(s * 0.585, s * 0.345),
-      Offset(s * 0.655, s * 0.415),
-      ferrule,
-    );
+    canvas.drawPath(star, Paint()..color = ink);
   }
 
-  /// The stroke the pencil draws and then erases: a shallow arc that grows from
-  /// nothing to full and back, once per cycle.
-  void _paintStroke(Canvas canvas, Size size, Color tint) {
-    final double s = size.width;
-    // Draw over the first 60% of the cycle, erase over the last 40%.
-    final double progress = cycle < 0.6
-        ? Curves.easeInOut.transform(cycle / 0.6)
-        : 1 - Curves.easeInOut.transform((cycle - 0.6) / 0.4);
-    if (progress <= 0.01) return;
+  /// The pencil and the stroke it is writing.
+  void _paintWriting(Canvas canvas, double s, Color ink) {
+    // Erasing keeps the start of the line and eats it from the far end.
+    final double to = _strokeProgress(cycle);
 
-    final Path path = Path()
-      ..moveTo(s * 0.30, s * 0.62)
-      ..quadraticBezierTo(s * 0.48, s * 0.44, s * 0.72, s * 0.52);
-    final Paint pen = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = s * 0.07
-      ..strokeCap = StrokeCap.round
-      ..color = tint.withValues(alpha: 0.85);
-
-    for (final ui.PathMetric metric in path.computeMetrics()) {
-      canvas.drawPath(
-        metric.extractPath(0, metric.length * progress),
-        pen,
+    final Path scaled = _transformPath(_strokePath, s);
+    if (to > 0.005) {
+      final Path outline = _variableStroke(
+        scaled,
+        (double t) => _strokeWidth(t) * s,
+        to: to,
       );
+      canvas.drawPath(outline, Paint()..color = ink.withValues(alpha: 0.92));
     }
+
+    // The pencil rides the drawing edge.
+    // PathMetrics is a lazy one-shot iterable: materialise it before testing
+    // it, or the later read finds nothing left.
+    final List<PathMetric> metrics = scaled.computeMetrics().toList();
+    final PathMetric? metric = metrics.isEmpty ? null : metrics.first;
+    final Tangent? edge =
+        metric?.getTangentForOffset((metric.length * to).clamp(0.0, metric.length));
+    final Offset tip = edge?.position ?? Offset(s * 0.86, s * 0.38);
+    // The pencil's own axis runs along the stroke, so the body trails out of
+    // the line the way a real pencil does instead of cutting across it.
+    final double angle = edge == null
+        ? -math.pi * 0.22
+        : math.atan2(edge.vector.dy, edge.vector.dx);
+    _paintPencil(canvas, s, ink, tip, angle);
+  }
+
+  Path _transformPath(Path source, double s) {
+    final Path target = Path();
+    final PathMetric metric = source.computeMetrics().first;
+    final double len = metric.length;
+    for (double d = 0; d <= len; d += len / 90) {
+      final Tangent? tan = metric.getTangentForOffset(d);
+      if (tan == null) continue;
+      final Offset p = tan.position * s;
+      if (d == 0) {
+        target.moveTo(p.dx, p.dy);
+      } else {
+        target.lineTo(p.dx, p.dy);
+      }
+    }
+    return target;
+  }
+
+  /// A pencil in its own frame: graphite point at the origin, sharpened cone,
+  /// body, ferrule, eraser, with the point at [tip] and the body trailing at
+  /// [angle].
+  void _paintPencil(
+    Canvas canvas,
+    double s,
+    Color ink,
+    Offset tip,
+    double angle,
+  ) {
+    final double h = s * 0.048; // half thickness
+    final double cone = s * 0.128; // graphite point to the end of the cone
+    final double body = s * 0.200; // painted body
+    final double ferrule = s * 0.041;
+    final double eraser = s * 0.053;
+
+    canvas.save();
+    canvas.translate(tip.dx, tip.dy);
+    canvas.rotate(angle);
+
+    // Graphite point.
+    final Path point = Path()
+      ..moveTo(0, 0)
+      ..lineTo(s * 0.052, -h * 0.30)
+      ..lineTo(s * 0.052, h * 0.30)
+      ..close();
+    canvas.drawPath(point, Paint()..color = ink);
+
+    // Sharpened cone: the wood between the point and the body.
+    final Path conePath = Path()
+      ..moveTo(s * 0.052, -h * 0.30)
+      ..lineTo(cone, -h)
+      ..lineTo(cone, h)
+      ..lineTo(s * 0.052, h * 0.30)
+      ..close();
+    canvas.drawPath(conePath, Paint()..color = ink.withValues(alpha: 0.42));
+
+    // Body.
+    final RRect bodyRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(cone, -h, body, h * 2),
+      Radius.circular(s * 0.012),
+    );
+    canvas.drawRRect(bodyRect, Paint()..color = ink);
+
+    // A lighter channel down the middle of the body, so the barrel reads as
+    // round rather than flat.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(cone + s * 0.03, -h * 0.34, body - s * 0.06, h * 0.42),
+        Radius.circular(h * 0.2),
+      ),
+      Paint()..color = ink.withValues(alpha: 0.30),
+    );
+
+    // Ferrule: two thin bands with a gap.
+    final double fx = cone + body;
+    canvas.drawRect(
+      Rect.fromLTWH(fx, -h, ferrule * 0.34, h * 2),
+      Paint()..color = ink.withValues(alpha: 0.55),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(fx + ferrule * 0.62, -h, ferrule * 0.34, h * 2),
+      Paint()..color = ink.withValues(alpha: 0.55),
+    );
+
+    // Eraser.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(fx + ferrule, -h * 0.92, eraser, h * 1.84),
+        Radius.circular(h * 0.55),
+      ),
+      Paint()..color = ink.withValues(alpha: 0.34),
+    );
+
+    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_AvatarPainter old) {
-    return old.morph != morph || old.cycle != cycle || old.color != color;
-  }
+  bool shouldRepaint(_AvatarPainter old) =>
+      old.morph != morph || old.cycle != cycle || old.color != color;
 }

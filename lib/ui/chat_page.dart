@@ -21,16 +21,23 @@ import 'widgets/steps.dart';
 import 'widgets/lumen_avatar.dart';
 import 'widgets/motion.dart';
 import 'widgets/pickers.dart';
+import 'search_page.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ChatPage extends StatefulWidget {
   const ChatPage({
     super.key,
     required this.state,
     required this.conversationId,
+    this.highlight,
   });
 
   final AppState state;
   final String conversationId;
+
+  /// Text to mark inside the conversation, set when the chat was opened from
+  /// the search page so the match is visible without hunting for it.
+  final String? highlight;
 
   @override
   State<ChatPage> createState() => _ChatPageState();
@@ -432,55 +439,23 @@ class _ChatPageState extends State<ChatPage> {
           );
         }
         final List<ChatMessage> messages = conv.messages;
+        final bool writing =
+            messages.any((ChatMessage m) => m.streaming);
         return AppScaffold(
-          title: Text(
-            conv.title.isEmpty ? l.newChat : conv.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          leading: AppIconButton(
-            icon: Icons.add_comment_outlined,
-            onPressed: () {
-              HapticFeedback.selectionClick();
-              final Conversation fresh = widget.state.createConversation();
-              Navigator.of(context).pushReplacement(
-                GlassPageRoute(
-                  builder: (BuildContext context) =>
-                      ChatPage(state: widget.state, conversationId: fresh.id),
-                ),
-              );
-            },
-            semanticLabel: l.newChat,
-          ),
-          actions: <Widget>[
-            AppIconButton(
-              icon: widget.state.settings.haptics
-                  ? Icons.volume_up_outlined
-                  : Icons.volume_off_outlined,
-              onPressed: () {
-                HapticFeedback.selectionClick();
-                widget.state.updateSettings(
-                  widget.state.settings.copyWith(
-                    haptics: !widget.state.settings.haptics,
-                  ),
-                );
-              },
-              semanticLabel: l.muteLabel,
-            ),
-            AppIconButton(
-              icon: Icons.more_horiz_rounded,
-              onPressed: () => _showMenu(conv),
-              semanticLabel: l.chatDetails,
-            ),
-          ],
-          body: Column(
+          // The bar floats over the conversation instead of pushing it down:
+          // it carries the mark itself as a round button in the middle, with
+          // round buttons either side, and nothing behind it but the chat.
+          showTopBar: false,
+          body: Stack(
             children: <Widget>[
+              Column(
+                children: <Widget>[
               Expanded(
                 child: messages.isEmpty
                     ? _EmptyChat(accent: _accent, text: l.newChatHint)
                     : ListView.builder(
                         controller: _scroll,
-                        padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
+                        padding: const EdgeInsets.fromLTRB(20, 56, 20, 18),
                         itemCount: messages.length,
                         itemBuilder: (BuildContext context, int index) {
                           final ChatMessage message = messages[index];
@@ -494,6 +469,7 @@ class _ChatPageState extends State<ChatPage> {
                               message: message,
                               accent: _accent,
                               showAuthor: firstOfReply,
+                              highlight: widget.highlight,
                               onRetry: () => widget.state.retryLast(conv),
                               onSaveCode: _saveCode,
                               onOpenStep: _openStep,
@@ -502,6 +478,9 @@ class _ChatPageState extends State<ChatPage> {
                                 message.feedback = value;
                                 HapticFeedback.selectionClick();
                                 widget.state.bumpWorkspace();
+                                // Written to disk so the rating is still there
+                                // the next time the app opens.
+                                widget.state.saveConversation(conv);
                               },
                             ),
                           );
@@ -529,10 +508,155 @@ class _ChatPageState extends State<ChatPage> {
                 onSearch: () => setState(() => _search = !_search),
                 onThink: () => setState(() => _think = !_think),
               ),
+                ],
+              ),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: _ChatTopBar(
+                  writing: writing,
+                  accent: _accent,
+                  onNewChat: () {
+                    HapticFeedback.selectionClick();
+                    final Conversation fresh =
+                        widget.state.createConversation();
+                    Navigator.of(context).pushReplacement(
+                      GlassPageRoute(
+                        builder: (BuildContext context) => ChatPage(
+                          state: widget.state,
+                          conversationId: fresh.id,
+                        ),
+                      ),
+                    );
+                  },
+                  onSearch: () {
+                    HapticFeedback.selectionClick();
+                    Navigator.of(context).push(
+                      GlassPageRoute(
+                        builder: (BuildContext context) =>
+                            ChatSearchPage(state: widget.state),
+                      ),
+                    );
+                  },
+                  onAvatar: () {
+                    HapticFeedback.selectionClick();
+                    openModelPicker(context, widget.state, conversation: conv);
+                  },
+                  onMore: () => _showMenu(conv),
+                ),
+              ),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+/// The floating top bar: transparent, sitting over the conversation, with the
+/// Lumen mark itself as a round button in the middle and round buttons either
+/// side. The mark animates here whenever a reply is being written, so the app's
+/// one motion is visible from the top of the screen as well as beside the reply.
+class _ChatTopBar extends StatelessWidget {
+  const _ChatTopBar({
+    required this.writing,
+    required this.accent,
+    required this.onNewChat,
+    required this.onSearch,
+    required this.onAvatar,
+    required this.onMore,
+  });
+
+  final bool writing;
+  final Color accent;
+  final VoidCallback onNewChat;
+  final VoidCallback onSearch;
+  final VoidCallback onAvatar;
+  final VoidCallback onMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final L10n l = L10nScope.of(context);
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final Color fg = dark ? Palette.text : Palette.textLight;
+    final Color bg = dark ? Palette.bg : Palette.bgLight;
+    return SizedBox(
+      height: 92,
+      child: Stack(
+        alignment: Alignment.topCenter,
+        children: <Widget>[
+          // A faint veil, not a fill: the chat stays visible under the bar but
+          // the buttons keep their edges when text scrolls behind them.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: <Color>[
+                      bg,
+                      bg.withValues(alpha: 0.92),
+                      bg.withValues(alpha: 0.0),
+                    ],
+                    stops: const <double>[0.0, 0.58, 1.0],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            child: Row(
+              children: <Widget>[
+                AppIconButton(
+                  icon: Icons.add_comment_outlined,
+                  onPressed: onNewChat,
+                  semanticLabel: l.newChat,
+                ),
+                const Spacer(),
+                AppIconButton(
+                  icon: Icons.search_rounded,
+                  onPressed: onSearch,
+                  semanticLabel: l.searchChats,
+                ),
+                AppIconButton(
+                  icon: Icons.more_horiz_rounded,
+                  onPressed: onMore,
+                  semanticLabel: l.chatDetails,
+                ),
+              ],
+            ),
+          ),
+          Semantics(
+            button: true,
+            label: 'Lumen',
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: InkResponse(
+              onTap: onAvatar,
+              radius: 30,
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: fg.withValues(alpha: 0.06),
+                  border: Border.all(color: fg.withValues(alpha: 0.07)),
+                ),
+                alignment: Alignment.center,
+                child: LumenAvatar(
+                  color: fg,
+                  size: 26,
+                  working: writing,
+                ),
+              ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -579,6 +703,7 @@ class MessageTile extends StatelessWidget {
     required this.onSpeak,
     this.onOpenStep,
     this.showAuthor = false,
+    this.highlight,
   });
 
   final ChatMessage message;
@@ -590,12 +715,19 @@ class MessageTile extends StatelessWidget {
   final void Function(ToolStep step)? onOpenStep;
   final bool showAuthor;
 
+  /// When set and found in the text, the message carries a small accent bar so
+  /// a search hit is obvious in the conversation it was opened into.
+  final String? highlight;
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final L10n l = L10nScope.of(context);
     final bool dark = Theme.of(context).brightness == Brightness.dark;
     final bool isUser = message.role == Role.user;
+    final bool marked = highlight != null &&
+        highlight!.trim().isNotEmpty &&
+        message.text.toLowerCase().contains(highlight!.trim().toLowerCase());
 
     if (isUser) {
       return Padding(
@@ -629,6 +761,11 @@ class MessageTile extends StatelessWidget {
                     );
                   }).toList(),
                 ),
+              ),
+            if (marked)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: _MatchMark(accent: accent),
               ),
             if (message.text.trim().isNotEmpty)
               Container(
@@ -669,6 +806,7 @@ class MessageTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          if (marked) _MatchMark(accent: accent),
           if (showAuthor)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -727,6 +865,8 @@ class MessageTile extends StatelessWidget {
               onSaveCode: onSaveCode,
             ),
           ],
+          if (message.sources.isNotEmpty && !message.streaming)
+            _SourcesRow(sources: message.sources, accent: accent),
           if (message.streaming && message.text.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -848,6 +988,119 @@ class _MiniIcon extends StatelessWidget {
             color: active ? Theme.of(context).colorScheme.primary : color,
           ),
         ),
+      ),
+    );
+  }
+}
+
+
+/// A short accent bar above a message that matched the in-app search.
+class _MatchMark extends StatelessWidget {
+  const _MatchMark({required this.accent});
+
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Container(
+        width: 26,
+        height: 2.5,
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(2),
+        ),
+      ),
+    );
+  }
+}
+
+/// The pages a searched answer was built from: quiet domain rows under the
+/// reply, each one opening in the browser.
+class _SourcesRow extends StatelessWidget {
+  const _SourcesRow({required this.sources, required this.accent});
+
+  final List<SourceRef> sources;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final L10n l = L10nScope.of(context);
+    final List<SourceRef> shown = sources.take(4).toList();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            l.sourcesLabel,
+            style: appText(
+              size: 10.5,
+              color: scheme.onSurface.withValues(alpha: 0.35),
+              weight: FontWeight.w600,
+              letterSpacing: 1,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: shown.map((SourceRef s) {
+              final String label = s.domain.isEmpty ? s.title : s.domain;
+              return InkWell(
+                onTap: () async {
+                  final Uri? uri = Uri.tryParse(s.url);
+                  if (uri == null) return;
+                  HapticFeedback.selectionClick();
+                  try {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  } catch (_) {
+                    // A phone with no browser is not a crash.
+                  }
+                },
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: scheme.onSurface.withValues(alpha: 0.1),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
+                        Icons.link_rounded,
+                        size: 12,
+                        color: accent.withValues(alpha: 0.8),
+                      ),
+                      const SizedBox(width: 6),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 150),
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textDirection: TextDirection.ltr,
+                          style: appText(
+                            size: 11.5,
+                            color: scheme.onSurface.withValues(alpha: 0.62),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
       ),
     );
   }

@@ -26,6 +26,7 @@ import 'package:lumen/ui/settings/models_page.dart';
 import 'package:lumen/ui/settings/settings_page.dart';
 import 'package:lumen/ui/settings/settings_subpages.dart';
 import 'package:lumen/ui/workspace_page.dart';
+import 'package:lumen/ui/search_page.dart';
 
 const String kSampleReply = '''
 ## خطة سريعة
@@ -809,7 +810,7 @@ void main() {
   // produces, not hand-set states.
   testWidgets('tour avatar filmstrip', (WidgetTester tester) async {
     final AppState state = await _state(tester);
-    tester.view.physicalSize = const Size(720, 200);
+    tester.view.physicalSize = const Size(760, 340);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
     final ChatMessage streaming = ChatMessage(
@@ -828,7 +829,7 @@ void main() {
               children: <Widget>[
                 LumenAvatar(
                   color: const Color(0xFFF4F0E8),
-                  size: 64,
+                  size: 120,
                   working: streaming.streaming,
                 ),
                 const SizedBox(width: 14),
@@ -874,7 +875,7 @@ void main() {
               children: <Widget>[
                 LumenAvatar(
                   color: const Color(0xFFF4F0E8),
-                  size: 64,
+                  size: 120,
                   working: false,
                 ),
                 const SizedBox(width: 14),
@@ -894,5 +895,128 @@ void main() {
     );
     elapsed = 0;
     await grab(430, 'done430');
+  });
+
+  testWidgets('tour search page', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_host(state, ChatSearchPage(state: state)));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.enterText(find.byType(TextField), 'خطة');
+    await tester.pump(const Duration(milliseconds: 500));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/49_search.png'),
+    );
+  });
+
+  testWidgets('tour search marked', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(
+        state,
+        ChatPage(
+          state: state,
+          conversationId: state.conversations.first.id,
+          highlight: 'خطة',
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 900));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/50_search_marked.png'),
+    );
+  });
+
+  testWidgets('tour reply sources', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    conv.messages
+      ..clear()
+      ..add(
+        ChatMessage(role: Role.user, text: 'سعر الذهب النهاردة في مصر كام؟'),
+      )
+      ..add(
+        (ChatMessage(
+          role: Role.assistant,
+          text: 'جرام عيار 21 النهاردة حوالي **3,250 جنيه**، وعيار 24 حوالي '
+              '**3,714 جنيه**. الأسعار بتتغير على مدار اليوم، فالأرقام دي من '
+              'آخر تحديث للمواقع اللي تحت.',
+          sources: <SourceRef>[
+            const SourceRef(
+              title: 'سعر الذهب اليوم في مصر',
+              url: 'https://market.isagha.com/prices',
+            ),
+            const SourceRef(
+              title: 'Gold price today in Egypt',
+              url: 'https://www.gold-price-today.com/egypt/',
+            ),
+            const SourceRef(
+              title: 'أسعار الذهب اليوم في مصر',
+              url: 'https://www.masrawy.com/Gold',
+            ),
+          ],
+        ))
+          ..doneAt = DateTime.now(),
+      );
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(state, ChatPage(state: state, conversationId: conv.id)),
+    );
+    await tester.pump(const Duration(milliseconds: 900));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/51_sources.png'),
+    );
+  });
+
+  testWidgets('tour chat bar empty', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation fresh = state.createConversation();
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(state, ChatPage(state: state, conversationId: fresh.id)),
+    );
+    await tester.pump(const Duration(milliseconds: 900));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/52_chat_bar_empty.png'),
+    );
+  });
+
+  testWidgets('tour chat bar streaming', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    conv.messages
+      ..clear()
+      ..add(ChatMessage(role: Role.user, text: 'اعملي لعبة عربية بسيطة'));
+    final ChatMessage streaming = ChatMessage(
+      role: Role.assistant,
+      text: 'تمام، هعمل لك لعبة بسيطة بالعربية: عربية بتمشي على طريق و '
+          'بتجمع نقاط، و التحكم بالسحب على الشاشة. هبدأ بالشاشة الأولى',
+      streaming: true,
+    );
+    conv.messages.add(streaming);
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(state, ChatPage(state: state, conversationId: conv.id)),
+    );
+    await tester.pump(const Duration(milliseconds: 900));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/53_chat_bar_streaming.png'),
+    );
   });
 }

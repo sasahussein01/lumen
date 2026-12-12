@@ -36,6 +36,17 @@ class L10n {
   String get previewTab => _s('معاينة', 'Preview');
   String get speakLabel => _s('نطق', 'Speak');
   String get muteLabel => _s('كتم', 'Mute');
+  String get searchHint =>
+      _s('دوّر على رسالة أو محادثة', 'Search messages and chats');
+  String get searchNothing =>
+      _s('مفيش نتايج للكلمة دي', 'No matches for that word');
+  String get searchInChats => _s('المحادثات', 'CHATS');
+  String get searchInMessages => _s('الرسائل', 'MESSAGES');
+  String get searchJump => _s('افتح المحادثة', 'Open chat');
+  String get sourcesLabel => _s('المصادر', 'Sources');
+  String thinkingFor(int s) => _s('بيفكر · ${_n(s)} ث', 'Thinking · ${s}s');
+  String thoughtFor(int s) => _s('فكر ${_n(s)} ث', 'Thought for ${s}s');
+  String _n(int v) => v.toString();
   String get retryLabel => _s('إعادة', 'Retry');
   String get shareLabel => _s('مشاركة', 'Share');
   String get searchLabel => _s('بحث', 'Search');

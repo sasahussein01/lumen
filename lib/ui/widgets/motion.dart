@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/l10n.dart';
 import '../../core/theme.dart';
 
 class StreamingDots extends StatefulWidget {
@@ -266,8 +267,9 @@ class _ThinkingLineState extends State<ThinkingLine> {
             ),
           ),
         Text(
-          running ? 'Think \u00b7 ${seconds}s' : 'Thought for ${seconds}s',
-          textDirection: TextDirection.ltr,
+          running
+              ? L10nScope.of(context).thinkingFor(seconds)
+              : L10nScope.of(context).thoughtFor(seconds),
           style: appText(
             size: 11.5,
             weight: FontWeight.w500,

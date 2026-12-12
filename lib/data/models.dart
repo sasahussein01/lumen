@@ -60,6 +60,29 @@ class ToolStep {
   );
 }
 
+/// A page the answer was built from, shown under a reply that used search.
+class SourceRef {
+  const SourceRef({required this.title, required this.url});
+
+  final String title;
+  final String url;
+
+  String get domain {
+    try {
+      return Uri.parse(url).host.replaceFirst('www.', '');
+    } catch (_) {
+      return '';
+    }
+  }
+
+  Map<String, dynamic> toJson() => <String, dynamic>{'title': title, 'url': url};
+
+  static SourceRef fromJson(Map<String, dynamic> json) => SourceRef(
+    title: json['title'] as String? ?? '',
+    url: json['url'] as String? ?? '',
+  );
+}
+
 class ChatMessage {
   ChatMessage({
     String? id,
@@ -70,10 +93,13 @@ class ChatMessage {
     List<ToolStep>? steps,
     this.streaming = false,
     this.error,
+    List<SourceRef>? sources,
+    this.feedback,
   }) : id = id ?? newId(),
        createdAt = createdAt ?? DateTime.now(),
        attachments = attachments ?? <Attachment>[],
-       steps = steps ?? <ToolStep>[];
+       steps = steps ?? <ToolStep>[],
+       sources = sources ?? <SourceRef>[];
 
   final String id;
   final Role role;
@@ -87,8 +113,12 @@ class ChatMessage {
   /// When the reply stopped streaming, so the UI can say how long it thought.
   DateTime? doneAt;
 
-  /// 1 for a thumbs up, -1 for a thumbs down, null when not rated.
+  /// 1 for a thumbs up, -1 for a thumbs down, null when not rated. Saved with
+  /// the message, so the rating survives a restart.
   int? feedback;
+
+  /// Pages the reply was built from when live search ran for this message.
+  final List<SourceRef> sources;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'id': id,
@@ -97,6 +127,9 @@ class ChatMessage {
     'createdAt': createdAt.toIso8601String(),
     'attachments': attachments.map((Attachment a) => a.toJson()).toList(),
     'steps': steps.map((ToolStep s) => s.toJson()).toList(),
+    if (feedback != null) 'feedback': feedback,
+    if (sources.isNotEmpty)
+      'sources': sources.map((SourceRef s) => s.toJson()).toList(),
   };
 
   static ChatMessage fromJson(Map<String, dynamic> json) => ChatMessage(
@@ -110,6 +143,10 @@ class ChatMessage {
         .toList(),
     steps: (json['steps'] as List<dynamic>? ?? <dynamic>[])
         .map((dynamic e) => ToolStep.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    feedback: (json['feedback'] as num?)?.toInt(),
+    sources: (json['sources'] as List<dynamic>? ?? <dynamic>[])
+        .map((dynamic e) => SourceRef.fromJson(e as Map<String, dynamic>))
         .toList(),
   );
 }

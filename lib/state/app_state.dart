@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../ai/ai_client.dart';
 import '../core/app_settings.dart';
 import '../data/models.dart';
+import '../data/web_search.dart';
 import '../data/repository.dart';
 
 class AppState extends ChangeNotifier {
@@ -197,6 +198,7 @@ class AppState extends ChangeNotifier {
     conv.updatedAt = DateTime.now();
     _sortConversations();
 
+    final List<String> searchContext = <String>[];
     final ChatMessage reply = ChatMessage(
       role: Role.assistant,
       text: '',
@@ -206,14 +208,30 @@ class AppState extends ChangeNotifier {
     streaming = true;
     notifyListeners();
 
+    // Live search runs before the prompt is built, so the model answers from
+    // real pages instead of guessing. When it fails, the block says so and the
+    // reply has to admit it rather than pretend it searched.
+    if (webSearch && trimmed.isNotEmpty) {
+      final SearchOutcome outcome = await searchWeb(trimmed);
+      searchContext.add(searchContextBlock(outcome, trimmed));
+      if (outcome.ok) {
+        reply.sources
+          ..clear()
+          ..addAll(
+            outcome.hits.map(
+              (SearchHit h) => SourceRef(title: h.title, url: h.url),
+            ),
+          );
+        notifyListeners();
+      }
+    }
+
     final List<AiMessage> wire = <AiMessage>[];
     final String systemPrompt = conv.systemPrompt.trim().isEmpty
         ? settings.defaultSystemPrompt.trim()
         : conv.systemPrompt.trim();
     final String extras = <String>[
-      if (webSearch)
-        'The user turned on web search. Answer from what you know and say '
-            'plainly when a fact may be out of date or needs a live source.',
+      ...searchContext,
       if (think)
         'Think the problem through step by step before you answer, and keep '
             'the final answer short.',
