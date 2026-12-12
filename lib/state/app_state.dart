@@ -823,7 +823,7 @@ class AppState extends ChangeNotifier {
       }
       final PrayerTime? next = PrayerTimes.instance.next;
       if (next != null) {
-        out.writeln('اللي جاي: ${next.label} ${PrayerTimes.untilText(next.at)}');
+        out.writeln('اللي جاي: ${next.label} ${PrayerTimes.instance.untilText(next.at)}');
       }
       return out.toString().trim();
     }

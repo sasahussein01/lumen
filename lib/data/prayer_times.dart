@@ -32,19 +32,32 @@ class PrayerTimes {
   String? get error => _error;
   bool get loading => _loading;
 
+  /// The clock the app reads. Fixed only by the screenshot test.
+  DateTime? _debugNow;
+
+  DateTime get now => _debugNow ?? DateTime.now();
+
   /// The next prayer from now, or tomorrow's fajr when the day is done.
   PrayerTime? get next {
-    final DateTime now = DateTime.now();
+    final DateTime now = this.now;
     for (final PrayerTime p in _today) {
       if (p.at.isAfter(now)) return p;
     }
     return null;
   }
 
-  /// For the screenshot test: today's times without a network call.
-  void debugSet(List<PrayerTime> times) {
+  /// For the screenshot test: today's times without a network call, on a clock
+  /// that does not move, so the frame is the same on every run.
+  void debugSet(List<PrayerTime> times, {DateTime? clock}) {
     _today = times;
-    _forDay = DateTime.now();
+    _debugNow = clock;
+    _forDay = DateTime(now.year, now.month, now.day);
+  }
+
+  void debugClear() {
+    _today = <PrayerTime>[];
+    _forDay = null;
+    _debugNow = null;
   }
 
   static DateTime? _parse(String raw, DateTime day) {
@@ -60,7 +73,7 @@ class PrayerTimes {
   /// network otherwise. A failure keeps yesterday's cache and reports it rather
   /// than emptying the screen.
   Future<void> load() async {
-    final DateTime now = DateTime.now();
+    final DateTime now = this.now;
     final DateTime day = DateTime(now.year, now.month, now.day);
     if (_forDay == day && _today.isNotEmpty) return;
     final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -145,8 +158,8 @@ class PrayerTimes {
   }
 
   /// "٣ ساعات و ١٢ دقيقة" style gap, or the minutes when it is close.
-  static String untilText(DateTime at) {
-    final Duration d = at.difference(DateTime.now());
+  String untilText(DateTime at) {
+    final Duration d = at.difference(now);
     if (d.isNegative) return 'دلوقتي';
     if (d.inMinutes < 60) return 'فاضل ${d.inMinutes} دقيقة';
     final int h = d.inHours;

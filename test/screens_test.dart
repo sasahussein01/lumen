@@ -761,16 +761,18 @@ void main() {
 
   testWidgets('the home card with the next prayer', (WidgetTester tester) async {
     final AppState state = await _state(tester);
-    final DateTime now = DateTime.now();
-    // Relative to now, so the card always has a prayer that is still coming.
+    // A fixed clock, so the frame is the same on every run.
+    final DateTime clock = DateTime(2026, 12, 12, 14, 2);
     PrayerTimes.instance.debugSet(<PrayerTime>[
-      PrayerTime('fajr', 'الفجر', now.subtract(const Duration(hours: 9))),
-      PrayerTime('dhuhr', 'الظهر', now.subtract(const Duration(hours: 4))),
-      PrayerTime('asr', 'العصر', now.add(const Duration(minutes: 96))),
-      PrayerTime('maghrib', 'المغرب', now.add(const Duration(hours: 3))),
-      PrayerTime('isha', 'العشاء', now.add(const Duration(hours: 4))),
-    ]);
+      PrayerTime('fajr', 'الفجر', DateTime(2026, 12, 12, 5, 12)),
+      PrayerTime('dhuhr', 'الظهر', DateTime(2026, 12, 12, 11, 48)),
+      PrayerTime('asr', 'العصر', DateTime(2026, 12, 12, 15, 6)),
+      PrayerTime('maghrib', 'المغرب', DateTime(2026, 12, 12, 17, 52)),
+      PrayerTime('isha', 'العشاء', DateTime(2026, 12, 12, 19, 20)),
+    ], clock: clock);
+
     await _shoot(tester, state, HomePage(state: state), 'look_home_prayer', light: true);
+    PrayerTimes.instance.debugClear();
   });
 
   testWidgets('the quran list', (WidgetTester tester) async {

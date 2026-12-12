@@ -29,7 +29,7 @@ class _PrayerCardState extends State<PrayerCard> {
       if (mounted) setState(() {});
     });
     ReminderService.instance.pending().then((List<Reminder> list) {
-      final DateTime now = DateTime.now();
+      final DateTime now = PrayerTimes.instance.now;
       if (!mounted) return;
       setState(() {
         _today = list
@@ -107,7 +107,7 @@ class _PrayerCardState extends State<PrayerCard> {
                     <String>[
                       if (next != null)
                         '${PrayerTimes.clock(next.at)} · '
-                            '${PrayerTimes.untilText(next.at)}',
+                            '${PrayerTimes.instance.untilText(next.at)}',
                       if (_today.isNotEmpty)
                         l.prayerRemindersToday(_today.length),
                     ].join(' · '),
