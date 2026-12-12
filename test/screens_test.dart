@@ -35,6 +35,7 @@ import 'package:lumen/ui/home_page.dart';
 import 'package:lumen/ui/settings/reminders_page.dart';
 import 'package:lumen/data/reminders.dart';
 import 'package:lumen/ui/widgets/home_composer.dart';
+import 'package:lumen/ui/widgets/app_drawer.dart';
 import 'package:lumen/ui/profile_page.dart';
 import 'package:lumen/ui/settings/models_page.dart';
 import 'package:lumen/ui/settings/device_sheet.dart';
@@ -150,6 +151,11 @@ Future<AppState> _state(WidgetTester tester) async {
       ChatMessage(role: Role.user, text: 'اشرحلي الـ streaming'),
     ],
   );
+  // Fixed timestamps: the drawer prints a time or a date per row, and a golden
+  // that changes with the clock is not a golden.
+  chat.updatedAt = DateTime(2026, 12, 12, 21, 40);
+  chat2.updatedAt = DateTime(2026, 12, 11, 18, 5);
+  chat3.updatedAt = DateTime(2026, 12, 9, 9, 15);
   state.conversations.addAll(<Conversation>[chat, chat2, chat3]);
   state.activeId = chat.id;
 
@@ -593,6 +599,118 @@ void main() {
       const Scaffold(body: SizedBox.expand(child: VoicePickerSheet())),
       'look_voice_picker',
       light: true,
+    );
+  });
+
+  testWidgets('the drawer moves one way, at a steady speed', (
+    WidgetTester tester,
+  ) async {
+    final AppState state = await _state(tester);
+    final ValueNotifier<bool> open = ValueNotifier<bool>(false);
+    addTearDown(open.dispose);
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(
+        state,
+        ValueListenableBuilder<bool>(
+          valueListenable: open,
+          builder: (BuildContext context, bool v, Widget? _) => Stack(
+            children: <Widget>[
+              const ColoredBox(
+                color: Color(0xFFF4F3EE),
+                child: SizedBox.expand(),
+              ),
+              AppDrawerOverlay(
+                open: v,
+                accent: const Color(0xFFC15F3C),
+                state: state,
+                onClose: () {},
+                onNewChat: () {},
+                onOpenChat: (Conversation c) {},
+              ),
+            ],
+          ),
+        ),
+        light: true,
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 40));
+    final Finder panel = find.byKey(const ValueKey<String>('drawer-panel'));
+    final double screen = tester.view.physicalSize.width /
+        tester.view.devicePixelRatio;
+
+    Future<List<double>> trace(bool to) async {
+      open.value = to;
+      await tester.pump();
+      final List<double> xs = <double>[];
+      xs.add(tester.getTopLeft(panel).dx);
+      for (int i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 45));
+        xs.add(tester.getTopLeft(panel).dx);
+      }
+      return xs;
+    }
+
+    final List<double> opening = await trace(true);
+    // Off screen at the first frame, then straight in from the right edge.
+    expect(opening.first, greaterThanOrEqualTo(screen - 1));
+    for (int i = 1; i < opening.length; i++) {
+      expect(
+        opening[i],
+        lessThanOrEqualTo(opening[i - 1] + 0.01),
+        reason: 'opening must never move back out: $opening',
+      );
+    }
+    expect(opening.last, lessThan(screen));
+
+    final List<double> closing = await trace(false);
+    for (int i = 1; i < closing.length; i++) {
+      expect(
+        closing[i],
+        greaterThanOrEqualTo(closing[i - 1] - 0.01),
+        reason: 'closing must never come back in: $closing',
+      );
+    }
+    expect(closing.last, greaterThanOrEqualTo(screen - 1));
+  });
+
+  testWidgets('the voice picker lists the four Egyptian voices', (
+    WidgetTester tester,
+  ) async {
+    final AppState state = await _state(tester);
+    await _shoot(
+      tester,
+      state,
+      const Scaffold(body: SizedBox.expand(child: VoicePickerSheet())),
+      'look_voice_picker',
+      light: true,
+    );
+  });
+
+  testWidgets('the drawer in the dark', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shoot(
+      tester,
+      state,
+      Stack(
+        children: <Widget>[
+          const ColoredBox(
+            color: Color(0xFF141311),
+            child: SizedBox.expand(),
+          ),
+          AppDrawerOverlay(
+            open: true,
+            accent: const Color(0xFFC15F3C),
+            state: state,
+            onClose: () {},
+            onNewChat: () {},
+            onOpenChat: (Conversation c) {},
+          ),
+        ],
+      ),
+      'look_drawer_dark',
     );
   });
 

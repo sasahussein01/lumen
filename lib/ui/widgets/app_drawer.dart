@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
+import '../../core/app_settings.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
@@ -104,8 +105,12 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: SlideTransition(
+            // SlideTransition moves in physical pixels, not in the reading
+            // direction. In Arabic the panel rests on the right edge, so it has
+            // to start one width to the right; the old fixed -1 started it on
+            // the left, which made it travel across the screen before landing.
             position: Tween<Offset>(
-              begin: const Offset(-1, 0),
+              begin: Offset(away, 0),
               end: Offset.zero,
             ).animate(_curve),
             child: GestureDetector(
@@ -123,6 +128,7 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
               child: Transform.translate(
                 offset: Offset(_drag * away, 0),
                 child: SizedBox(
+              key: const ValueKey<String>('drawer-panel'),
               width: width > 380 ? 380 : width,
               child: ClipRRect(
                 borderRadius: const BorderRadiusDirectional.only(
@@ -149,15 +155,36 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
                             Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
                                 Expanded(
-                                  child: Text(
-                                    'Lumen',
-                                    style: appSerif(
-                                      size: 34,
-                                      color: scheme.onSurface,
-                                      height: 1.1,
-                                    ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: <Widget>[
+                                      Text(
+                                        'Lumen',
+                                        style: appSerif(
+                                          size: 32,
+                                          color: scheme.onSurface,
+                                          height: 1.05,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        l.drawerSubtitle(
+                                          widget.state.visibleConversations
+                                              .length,
+                                        ),
+                                        style: appText(
+                                          size: 12.5,
+                                          color: scheme.onSurface.withValues(
+                                            alpha: 0.42,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                                 GlassCloseButton(
@@ -166,7 +193,7 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 26),
+                            const SizedBox(height: 20),
                             _DrawerRow(
                               icon: Icons.forum_outlined,
                               label: l.recentChats,
@@ -342,12 +369,25 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                                     ),
                                   ),
                                 ),
-                                Text(
-                                  '${_query.isEmpty ? widget.state.visibleConversations.length : widget.state.visibleConversations.where((Conversation c) => _matches(c, _query)).length}',
-                                  style: appText(
-                                    size: 12.5,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
                                     color: scheme.onSurface.withValues(
-                                      alpha: 0.35,
+                                      alpha: 0.06,
+                                    ),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    '${_query.isEmpty ? widget.state.visibleConversations.length : widget.state.visibleConversations.where((Conversation c) => _matches(c, _query)).length}',
+                                    style: appText(
+                                      size: 11.5,
+                                      weight: FontWeight.w600,
+                                      color: scheme.onSurface.withValues(
+                                        alpha: 0.45,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -368,10 +408,10 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                                   child: GestureDetector(
                                     onTap: widget.onNewChat,
                                     child: Container(
-                                      height: 50,
+                                      height: 52,
                                       decoration: BoxDecoration(
-                                        color: scheme.onSurface,
-                                        borderRadius: BorderRadius.circular(25),
+                                        color: widget.accent,
+                                        borderRadius: BorderRadius.circular(26),
                                       ),
                                       child: Row(
                                         mainAxisAlignment:
@@ -381,15 +421,15 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                                             l.newChat,
                                             style: appText(
                                               size: 15,
-                                              weight: FontWeight.w600,
-                                              color: scheme.surface,
+                                              weight: FontWeight.w700,
+                                              color: Colors.white,
                                             ),
                                           ),
                                           const SizedBox(width: 8),
-                                          Icon(
+                                          const Icon(
                                             Icons.add_rounded,
                                             size: 18,
-                                            color: scheme.surface,
+                                            color: Colors.white,
                                           ),
                                         ],
                                       ),
@@ -472,28 +512,44 @@ class _DrawerRow extends StatelessWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(14),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 4),
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                label,
-                style: appText(
-                  size: 21,
-                  weight: FontWeight.w500,
-                  color: scheme.onSurface,
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.11),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 17, color: accent),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: appText(
+                    size: 16.5,
+                    weight: FontWeight.w500,
+                    color: scheme.onSurface,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 14),
-            Icon(
-              icon,
-              size: 23,
-              color: scheme.onSurface.withValues(alpha: 0.75),
-            ),
-          ],
+              Icon(
+                Icons.chevron_left_rounded,
+                size: 18,
+                color: scheme.onSurface.withValues(alpha: 0.25),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -594,6 +650,24 @@ class _Header extends StatelessWidget {
   }
 }
 
+/// A short, quiet time: the hour for today, "امبارح" for yesterday, and the
+/// date after that. Long relative strings make a list noisy.
+String _whenLabel(L10n l, DateTime at) {
+  final DateTime now = DateTime.now();
+  final DateTime day = DateTime(at.year, at.month, at.day);
+  final DateTime today = DateTime(now.year, now.month, now.day);
+  final int diff = today.difference(day).inDays;
+  if (diff <= 0) {
+    final int h = at.hour % 12 == 0 ? 12 : at.hour % 12;
+    final String m = at.minute.toString().padLeft(2, '0');
+    final String suffix = at.hour < 12 ? 'ص' : 'م';
+    // Isolated so the clock keeps its own order inside Arabic text.
+    return '\u2066$h:$m\u2069 $suffix';
+  }
+  if (diff == 1) return l.yesterday;
+  return '${at.day}/${at.month}';
+}
+
 class _RecentRow extends StatelessWidget {
   const _RecentRow({
     required this.state,
@@ -614,55 +688,76 @@ class _RecentRow extends StatelessWidget {
         ? '${l.draftPrefix}${conv.draft.trim()}'
         : null;
 
-    return InkWell(
-      onTap: () => onOpen(conv),
-      onLongPress: () => _chatSheet(context, state, conv),
-      borderRadius: BorderRadius.circular(14),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: appText(
-                      size: 14,
-                      color: scheme.onSurface.withValues(alpha: 0.8),
-                    ),
-                  ),
-                  if (sub != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        sub,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: appText(
-                          size: 11.5,
-                          color: scheme.onSurface.withValues(alpha: 0.4),
-                        ),
+    final bool active = state.active?.id == conv.id;
+    final Color accent = state.settings.accent == AccentChoice.sand
+        ? const Color(0xFFC15F3C)
+        : scheme.primary;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: InkWell(
+        onTap: () => onOpen(conv),
+        onLongPress: () => _chatSheet(context, state, conv),
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
+          decoration: BoxDecoration(
+            color: active ? accent.withValues(alpha: 0.09) : null,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: appText(
+                        size: 14.5,
+                        weight: active ? FontWeight.w600 : FontWeight.w500,
+                        color: active
+                            ? accent
+                            : scheme.onSurface.withValues(alpha: 0.82),
                       ),
                     ),
-                ],
+                    if (sub != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          sub,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: appText(
+                            size: 11.5,
+                            color: scheme.onSurface.withValues(alpha: 0.4),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Icon(
-              conv.pinned
-                  ? Icons.push_pin_rounded
-                  : Icons.chat_bubble_outline_rounded,
-              size: 16,
-              color: scheme.onSurface.withValues(
-                alpha: conv.pinned ? 0.7 : 0.35,
+              const SizedBox(width: 10),
+              if (conv.pinned)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Icon(
+                    Icons.push_pin_rounded,
+                    size: 14,
+                    color: scheme.onSurface.withValues(alpha: 0.55),
+                  ),
+                ),
+              Text(
+                _whenLabel(l, conv.updatedAt),
+                style: appText(
+                  size: 11,
+                  color: scheme.onSurface.withValues(alpha: 0.34),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -1560,8 +1560,8 @@ class MessageTile extends StatelessWidget {
               decorate(
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
+                    horizontal: 17,
+                    vertical: 13,
                   ),
                   decoration: BoxDecoration(
                     color: dark ? Palette.surfaceAlt : Palette.surfaceAltLight,
@@ -1580,10 +1580,10 @@ class MessageTile extends StatelessWidget {
                   child: Text(
                     message.text,
                     style: appText(
-                      size: 15,
+                      size: 15.2,
                       color: scheme.onSurface,
-                      height: 1.6,
-                    ),
+                      height: 1.68,
+                    ).copyWith(letterSpacing: 0.1),
                   ),
                 ),
               )
@@ -1595,7 +1595,9 @@ class MessageTile extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 26),
+      // A little more air between turns: the reply reads as its own thought
+      // instead of running into the one above it.
+      padding: const EdgeInsets.only(bottom: 30),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -1607,17 +1609,17 @@ class MessageTile extends StatelessWidget {
                 children: <Widget>[
                   LumenAvatar(
                     color: scheme.onSurface,
-                    size: 20,
+                    size: 22,
                     working: message.streaming,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 9),
                   Text(
                     'Lumen',
                     style: appText(
-                      size: 11,
+                      size: 11.5,
                       weight: FontWeight.w600,
-                      color: scheme.onSurface.withValues(alpha: 0.42),
-                      letterSpacing: 0.8,
+                      color: scheme.onSurface.withValues(alpha: 0.5),
+                      letterSpacing: 1.0,
                     ),
                   ),
                 ],

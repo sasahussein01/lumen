@@ -17,6 +17,13 @@ class L10n {
   String get profile => _s('الملف الشخصي', 'Profile');
   String get editProfile => _s('تعديل الملف', 'Edit profile');
   String get recentChats => _s('المحادثات', 'Chats');
+  String get yesterday => _s('امبارح', 'Yesterday');
+
+  /// No number in here: a count that starts a sentence in Arabic jumps to the
+  /// wrong end of the line. The section header carries the number instead.
+  String drawerSubtitle(int count) =>
+      _s('مساعدك الشخصي على جهازك', 'Your assistant on this device');
+
   String get noChatsTitle => _s('مفيش محادثات لسه', 'No chats yet');
   String get noChatsBody => _s(
     'ابدأ محادثة جديدة و اسأل أي حاجة',
@@ -385,7 +392,6 @@ class L10n {
   String get searchChats => _s('ابحث في المحادثات', 'Search chats');
   String get findInChat => _s('ابحث في المحادثة', 'Find in chat');
   String get today => _s('النهاردة', 'Today');
-  String get yesterday => _s('امبارح', 'Yesterday');
   String get findNoMatches => _s('مفيش نتايج', 'No matches');
   String get matchOf => _s('من', 'of');
   String get deleteMessage => _s('امسح الرسالة', 'Delete message');
