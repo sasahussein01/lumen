@@ -741,7 +741,8 @@ void main() {
     );
     thinking.streaming = false;
     thinking.doneAt = thinking.createdAt.add(const Duration(seconds: 12));
-    thinking.text = 'تمام، بدأت فيها.';
+    thinking.text = 'تمام، بدأت فيها و خلصت اللعبة.';
+    state.bumpWorkspace();
     await tester.pump(const Duration(milliseconds: 900));
     await tester.pump(const Duration(milliseconds: 600));
     await expectLater(

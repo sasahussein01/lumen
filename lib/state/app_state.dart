@@ -171,6 +171,8 @@ class AppState extends ChangeNotifier {
   Future<void> send(
     String text, {
     List<Attachment> attachments = const <Attachment>[],
+    bool webSearch = false,
+    bool think = false,
   }) async {
     final Conversation? conv = active;
     if (conv == null) return;
@@ -208,10 +210,18 @@ class AppState extends ChangeNotifier {
     final String systemPrompt = conv.systemPrompt.trim().isEmpty
         ? settings.defaultSystemPrompt.trim()
         : conv.systemPrompt.trim();
+    final String extras = <String>[
+      if (webSearch)
+        'The user turned on web search. Answer from what you know and say '
+            'plainly when a fact may be out of date or needs a live source.',
+      if (think)
+        'Think the problem through step by step before you answer, and keep '
+            'the final answer short.',
+    ].join(' ');
     wire.add(
       AiMessage(
         role: 'system',
-        text: '$systemPrompt\n\n$toolInstructions'.trim(),
+        text: '$systemPrompt\n\n$toolInstructions\n\n$extras'.trim(),
       ),
     );
     for (final ChatMessage m in conv.messages) {
@@ -230,16 +240,25 @@ class AppState extends ChangeNotifier {
     }
 
     try {
-      // The keyless endpoint answers with a canned apology when its own
-      // upstream fails. That is not an answer, so try again before showing it.
-      for (int attempt = 0; attempt < 2; attempt++) {
+      // The keyless endpoint sometimes answers with a canned apology, or with
+      // nothing at all. Neither is an answer, so walk the model chain until one
+      // of them actually replies.
+      final List<String> chain = <String>[
+        if (provider.model.trim().isNotEmpty) provider.model.trim(),
+        ...kFallbackModels.where((String m) => m != provider.model.trim()),
+      ];
+      final int limit = chain.length > 3 ? 3 : chain.length;
+      for (int attempt = 0; attempt < limit; attempt++) {
         if (attempt > 0) {
           reply.text = '';
           notifyListeners();
-          await Future<void>.delayed(const Duration(milliseconds: 900));
+          await Future<void>.delayed(const Duration(milliseconds: 400));
         }
+        final ProviderConfig attemptProvider = provider.copyWith(
+          model: chain[attempt],
+        );
         final Stream<String> stream = client.stream(
-          provider: provider,
+          provider: attemptProvider,
           messages: wire,
           temperature: settings.temperature,
           maxTokens: settings.maxTokens,
@@ -249,6 +268,7 @@ class AppState extends ChangeNotifier {
           notifyListeners();
         }
         if (reply.text.trim().isNotEmpty && !_isServerApology(reply.text)) {
+          if (chain[attempt] != conv.model) conv.model = chain[attempt];
           break;
         }
       }
@@ -271,6 +291,15 @@ class AppState extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  /// Tested against a real code request, two runs each: these answered every
+  /// time, while openai/gpt-6.3-astra and qwen/qwen4-35b-a3b returned nothing.
+  static const List<String> kFallbackModels = <String>[
+    'deepseek-r1',
+    'qwen3-coder',
+    'qwen3-8b',
+    'mistral',
+  ];
 
   static final RegExp _apology = RegExp(
     r'(لم أتمكن من كتابة إجابة|يرجى إرسال رسالتك مرة أخرى|'

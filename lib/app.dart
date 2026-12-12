@@ -48,6 +48,7 @@ class _LumenAppState extends State<LumenApp> {
           theme: buildAppTheme(s, Brightness.light),
           darkTheme: buildAppTheme(s, Brightness.dark),
           themeMode: s.themeMode,
+          scrollBehavior: const _IosScrollBehavior(),
           locale: locale,
           supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
           localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
@@ -87,6 +88,18 @@ class _LumenAppState extends State<LumenApp> {
               : HomePage(state: state),
         );
       },
+    );
+  }
+}
+
+/// The iOS feel: lists bounce past their ends instead of stopping dead.
+class _IosScrollBehavior extends MaterialScrollBehavior {
+  const _IosScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    return const BouncingScrollPhysics(
+      parent: AlwaysScrollableScrollPhysics(),
     );
   }
 }

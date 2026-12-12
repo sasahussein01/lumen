@@ -38,6 +38,8 @@ class _ChatPageState extends State<ChatPage> {
   final List<Attachment> _attachments = <Attachment>[];
   int _lastLength = 0;
   int _lastTextLength = 0;
+  bool _search = false;
+  bool _think = false;
 
   Color get _accent => accentColorOf(
     widget.state.settings.accent,
@@ -197,7 +199,12 @@ class _ChatPageState extends State<ChatPage> {
     final List<Attachment> attachments = List<Attachment>.of(_attachments);
     _controller.clear();
     setState(_attachments.clear);
-    widget.state.send(text, attachments: attachments);
+    widget.state.send(
+      text,
+      attachments: attachments,
+      webSearch: _search,
+      think: _think,
+    );
   }
 
   void _openStep(ToolStep step) {
@@ -240,6 +247,26 @@ class _ChatPageState extends State<ChatPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
+                  ListTile(
+                    leading: Icon(
+                      Icons.memory_rounded,
+                      color: scheme.onSurface,
+                    ),
+                    title: Text(
+                      conv.model.isEmpty
+                          ? widget.state.activeProvider.model
+                          : conv.model,
+                      style: appText(color: scheme.onSurface),
+                    ),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      openModelPicker(
+                        context,
+                        widget.state,
+                        conversation: conv,
+                      );
+                    },
+                  ),
                   ListTile(
                     leading: Icon(Icons.tune_rounded, color: scheme.onSurface),
                     title: Text(
@@ -378,13 +405,34 @@ class _ChatPageState extends State<ChatPage> {
             overflow: TextOverflow.ellipsis,
           ),
           leading: AppIconButton(
-            icon: Directionality.of(context) == TextDirection.rtl
-                ? Icons.arrow_forward_rounded
-                : Icons.arrow_back_rounded,
-            onPressed: () => Navigator.of(context).maybePop(),
-            semanticLabel: l.done,
+            icon: Icons.add_comment_outlined,
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              final Conversation fresh = widget.state.createConversation();
+              Navigator.of(context).pushReplacement(
+                GlassPageRoute(
+                  builder: (BuildContext context) =>
+                      ChatPage(state: widget.state, conversationId: fresh.id),
+                ),
+              );
+            },
+            semanticLabel: l.newChat,
           ),
           actions: <Widget>[
+            AppIconButton(
+              icon: widget.state.settings.haptics
+                  ? Icons.volume_up_outlined
+                  : Icons.volume_off_outlined,
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                widget.state.updateSettings(
+                  widget.state.settings.copyWith(
+                    haptics: !widget.state.settings.haptics,
+                  ),
+                );
+              },
+              semanticLabel: l.muteLabel,
+            ),
             AppIconButton(
               icon: Icons.more_horiz_rounded,
               onPressed: () => _showMenu(conv),
@@ -435,6 +483,10 @@ class _ChatPageState extends State<ChatPage> {
                 onRemoveAttachment: (Attachment a) =>
                     setState(() => _attachments.remove(a)),
                 streaming: widget.state.streaming,
+                searchOn: _search,
+                thinkOn: _think,
+                onSearch: () => setState(() => _search = !_search),
+                onThink: () => setState(() => _think = !_think),
               ),
             ],
           ),
@@ -665,6 +717,25 @@ class MessageTile extends StatelessWidget {
                     label: l.saveToWorkspace,
                     color: scheme.onSurface.withValues(alpha: 0.38),
                     onTap: () => onSaveCode(message.text, 'md'),
+                  ),
+                  const SizedBox(width: 2),
+                  _MiniIcon(
+                    icon: Icons.refresh_rounded,
+                    label: l.retryLabel,
+                    color: scheme.onSurface.withValues(alpha: 0.38),
+                    onTap: onRetry,
+                  ),
+                  const SizedBox(width: 2),
+                  _MiniIcon(
+                    icon: Icons.ios_share_rounded,
+                    label: l.shareLabel,
+                    color: scheme.onSurface.withValues(alpha: 0.38),
+                    onTap: () {
+                      Clipboard.setData(ClipboardData(text: message.text));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(l.copied)),
+                      );
+                    },
                   ),
                 ],
               ),

@@ -93,7 +93,7 @@ class _TopBar extends StatelessWidget {
                       color: fg,
                     ),
                     child: Align(
-                      alignment: AlignmentDirectional.centerStart,
+                      alignment: AlignmentDirectional.center,
                       child: title!,
                     ),
                   ),

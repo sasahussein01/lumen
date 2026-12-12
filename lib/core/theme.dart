@@ -216,8 +216,11 @@ ThemeData buildAppTheme(AppSettings settings, Brightness brightness) {
     ),
     pageTransitionsTheme: PageTransitionsTheme(
       builders: <TargetPlatform, PageTransitionsBuilder>{
-        TargetPlatform.android: const GlassPageTransitionsBuilder(),
-        TargetPlatform.iOS: const GlassPageTransitionsBuilder(),
+        TargetPlatform.android: const CupertinoPageTransitionsBuilder(),
+        TargetPlatform.iOS: const CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: const CupertinoPageTransitionsBuilder(),
+        TargetPlatform.windows: const CupertinoPageTransitionsBuilder(),
+        TargetPlatform.linux: const CupertinoPageTransitionsBuilder(),
       },
     ),
   );

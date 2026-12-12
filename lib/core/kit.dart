@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'l10n.dart';
 
 import 'tokens.dart';
 
@@ -542,6 +545,10 @@ class KitComposer extends StatefulWidget {
     this.banner,
     this.controller,
     this.autofocus = false,
+    this.searchOn = false,
+    this.thinkOn = false,
+    this.onSearch,
+    this.onThink,
   });
 
   final ValueChanged<String> onSend;
@@ -555,6 +562,10 @@ class KitComposer extends StatefulWidget {
   final Widget? banner;
   final TextEditingController? controller;
   final bool autofocus;
+  final bool searchOn;
+  final bool thinkOn;
+  final VoidCallback? onSearch;
+  final VoidCallback? onThink;
 
   @override
   State<KitComposer> createState() => _KitComposerState();
@@ -589,6 +600,7 @@ class _KitComposerState extends State<KitComposer> {
 
   void _send() {
     if (!_can) return;
+    HapticFeedback.lightImpact();
     widget.onSend(_ctrl.text.trim());
     _ctrl.clear();
   }
@@ -656,35 +668,19 @@ class _KitComposerState extends State<KitComposer> {
                 size: 40,
               ),
               const Spacer(),
-              if (widget.modelLabel != null)
-                Tap(
-                  onTap: widget.onModelTap,
-                  child: Container(
-                    height: 38,
-                    padding: const EdgeInsets.symmetric(horizontal: 13),
-                    decoration: BoxDecoration(
-                      color: c.surface3,
-                      borderRadius: BorderRadius.circular(R.pill),
-                    ),
-                    child: Row(
-                      children: <Widget>[
-                        Text(
-                          widget.modelLabel!,
-                          style: context.t.bodyMedium?.copyWith(
-                            color: c.text,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Icon(
-                          Icons.expand_more_rounded,
-                          size: 18,
-                          color: c.textDim,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              _TogglePill(
+                icon: Icons.public_rounded,
+                label: L10nScope.of(context).searchLabel,
+                on: widget.searchOn,
+                onTap: widget.onSearch,
+              ),
+              const SizedBox(width: 6),
+              _TogglePill(
+                icon: Icons.psychology_alt_outlined,
+                label: L10nScope.of(context).thinkLabel,
+                on: widget.thinkOn,
+                onTap: widget.onThink,
+              ),
               const SizedBox(width: 8),
               Tap(
                 onTap: widget.busy ? widget.onStop : (_can ? _send : null),
@@ -1097,6 +1093,61 @@ class Greeting extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+
+/// One of the composer's two switches: quiet when off, accent when on.
+class _TogglePill extends StatelessWidget {
+  const _TogglePill({
+    required this.icon,
+    required this.label,
+    required this.on,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool on;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.c;
+    return Tap(
+      onTap: onTap == null
+          ? null
+          : () {
+              HapticFeedback.selectionClick();
+              onTap!();
+            },
+      child: AnimatedContainer(
+        duration: Dur.fast,
+        height: 34,
+        padding: const EdgeInsets.symmetric(horizontal: 11),
+        decoration: BoxDecoration(
+          color: on ? c.accent.withValues(alpha: 0.18) : Colors.transparent,
+          borderRadius: BorderRadius.circular(R.pill),
+          border: Border.all(
+            color: on ? c.accent.withValues(alpha: 0.45) : c.border,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(icon, size: 15, color: on ? c.accent : c.textDim),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: context.t.bodySmall?.copyWith(
+                fontSize: 12,
+                color: on ? c.accent : c.textDim,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

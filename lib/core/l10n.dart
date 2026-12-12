@@ -30,6 +30,11 @@ class L10n {
   String get confirm => _s('تأكيد', 'Confirm');
   String get send => _s('إرسال', 'Send');
   String get stop => _s('إيقاف', 'Stop');
+  String get muteLabel => _s('كتم', 'Mute');
+  String get retryLabel => _s('إعادة', 'Retry');
+  String get shareLabel => _s('مشاركة', 'Share');
+  String get searchLabel => _s('بحث', 'Search');
+  String get thinkLabel => _s('تفكير', 'Think');
   String get attachImage => _s('إرفاق صورة', 'Attach image');
   String get attachFile => _s('إرفاق ملف', 'Attach file');
   String get typeMessage => _s('اكتب رسالة', 'Message');

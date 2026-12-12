@@ -466,6 +466,14 @@ class _CodeBlockState extends State<CodeBlock> {
   static const double _padH = 14;
   bool _copied = false;
   bool _saved = false;
+  bool _collapsed = false;
+
+  String get _visible {
+    if (!_collapsed) return widget.code;
+    final List<String> lines = widget.code.split('\n');
+    if (lines.length <= 7) return widget.code;
+    return '${lines.take(7).join('\n')}\n…';
+  }
 
   Future<void> _copy() async {
     await Clipboard.setData(ClipboardData(text: widget.code));
@@ -502,7 +510,7 @@ class _CodeBlockState extends State<CodeBlock> {
       color: codeColor,
     );
     final List<InlineSpan> spans = highlightCode(
-      widget.code,
+      _visible,
       widget.language,
       dark ? CodePalette.dark : CodePalette.light,
       12.5,
@@ -582,6 +590,32 @@ class _CodeBlockState extends State<CodeBlock> {
                         style: mono,
                         textAlign: TextAlign.left,
                         textDirection: TextDirection.ltr,
+                      ),
+                    ),
+                  ),
+                  PositionedDirectional(
+                    end: 8,
+                    bottom: 8,
+                    child: Tap(
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() => _collapsed = !_collapsed);
+                      },
+                      child: Container(
+                        width: 26,
+                        height: 26,
+                        decoration: BoxDecoration(
+                          color: card,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: hairline),
+                        ),
+                        child: Icon(
+                          _collapsed
+                              ? Icons.keyboard_arrow_down_rounded
+                              : Icons.keyboard_arrow_up_rounded,
+                          size: 18,
+                          color: dim,
+                        ),
                       ),
                     ),
                   ),

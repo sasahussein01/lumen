@@ -30,6 +30,10 @@ class Composer extends StatelessWidget {
     this.streaming = false,
     this.hintText,
     this.autofocus = false,
+    this.searchOn = false,
+    this.thinkOn = false,
+    this.onSearch,
+    this.onThink,
     this.previews = const <String, Uint8List>{},
   });
 
@@ -48,6 +52,10 @@ class Composer extends StatelessWidget {
   final bool streaming;
   final String? hintText;
   final bool autofocus;
+  final bool searchOn;
+  final bool thinkOn;
+  final VoidCallback? onSearch;
+  final VoidCallback? onThink;
 
   /// Ready decoded bytes per attachment path, for callers that already hold
   /// them (the screenshot harness).
@@ -65,6 +73,10 @@ class Composer extends StatelessWidget {
       autofocus: autofocus,
       onSend: (String _) => onSend(),
       onStop: onStop,
+      searchOn: searchOn,
+      thinkOn: thinkOn,
+      onSearch: onSearch,
+      onThink: onThink,
       banner: LinkPreviewBar(controller: controller),
       chips: <Widget>[
         for (final Attachment a in attachments)
