@@ -68,7 +68,6 @@ class _LinkedAccountsState extends State<LinkedAccounts> {
   /// provider he chose, because that is what linking is for.
   Future<bool?> _consent(L10n l) {
     final bool dark = Theme.of(context).brightness == Brightness.dark;
-    final Color card = dark ? Palette.surface : Palette.surfaceLight;
     final Color ink = dark ? Palette.text : Palette.textLight;
     final Color dim = dark ? Palette.textDim : Palette.textDimLight;
     return showModalBottomSheet<bool>(
