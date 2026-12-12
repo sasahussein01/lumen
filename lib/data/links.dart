@@ -17,6 +17,8 @@ class LinkStore {
   static const String _kGithub = 'lumen.github.token';
   static const String _kGithubLogin = 'lumen.github.login';
   static const String _kGoogle = 'lumen.google.email';
+  static const String _kGoogleAt = 'lumen.google.linked_at';
+  static const String _kGithubAt = 'lumen.github.linked_at';
 
   /// A keystore that is missing or unhappy must never take the app down, so
   /// every read and write goes through here and a failure reads as "no link".
@@ -45,10 +47,18 @@ class LinkStore {
   Future<String?> get githubToken => _read(_kGithub);
   Future<String?> get githubLogin => _read(_kGithubLogin);
   Future<String?> get googleEmail => _read(_kGoogle);
+  Future<String?> get googleLinkedAt => _read(_kGoogleAt);
+  Future<String?> get githubLinkedAt => _read(_kGithubAt);
 
-  Future<void> saveGoogle(String email) => _write(_kGoogle, email);
+  Future<void> saveGoogle(String email) async {
+    await _write(_kGoogle, email);
+    await _write(_kGoogleAt, DateTime.now().toIso8601String());
+  }
 
-  Future<void> clearGoogle() => _delete(_kGoogle);
+  Future<void> clearGoogle() async {
+    await _delete(_kGoogle);
+    await _delete(_kGoogleAt);
+  }
 
   Future<void> saveGithub({
     required String token,
@@ -56,11 +66,13 @@ class LinkStore {
   }) async {
     await _write(_kGithub, token);
     await _write(_kGithubLogin, login);
+    await _write(_kGithubAt, DateTime.now().toIso8601String());
   }
 
   Future<void> clearGithub() async {
     await _delete(_kGithub);
     await _delete(_kGithubLogin);
+    await _delete(_kGithubAt);
   }
 
   /// Checks a token against GitHub before it is kept, so a wrong paste fails

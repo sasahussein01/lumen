@@ -75,6 +75,23 @@ class L10n {
   String get authGoogle => _s('المتابعة بجوجل', 'Continue with Google');
   String get authGateTitle => _s('أهلاً بيك في Lumen', 'Welcome to Lumen');
   String get linkedAccounts => _s('الحسابات المرتبطة', 'Linked accounts');
+  String get googleRowBody => _s(
+    'تقرا و تبعت بريدك من جوه المحادثة.',
+    'Read and send your mail from inside the chat.',
+  );
+  String get githubRowBody => _s(
+    'تشتغل على الريبوز بتاعتك و ترفع مشاريع.',
+    'Work your repos and push projects.',
+  );
+  String get googleScopeLine => _s(
+    'الصلاحية: قراءة البريد و البحث و التسميات و الأرشفة و الإرسال. مش بتقدر تغيّر كلمة السر.',
+    'Scope: read, search, label, archive and send mail. It cannot change your password.',
+  );
+  String get githubScopeLine => _s(
+    'الصلاحية: ريبوز و ملفات و كوميتات و برانشات و بول ريكوستس على حسابك.',
+    'Scope: repos, files, commits, branches and pull requests on your account.',
+  );
+  String get linkedOn => _s('متربط من', 'Linked');
   String get linkGoogle => _s('ربط حساب جوجل', 'Link a Google account');
   String get linkGithub => _s('ربط حساب جيت هاب', 'Link a GitHub account');
   String get linkAction => _s('اربط', 'Link');

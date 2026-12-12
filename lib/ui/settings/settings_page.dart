@@ -148,6 +148,26 @@ class SettingsPage extends StatelessWidget {
             AppGroup(
               header: l.linkedAccounts,
               children: <Widget>[
+                AppRow(
+                  icon: Icons.person_outline_rounded,
+                  label: l.accountTitle,
+                  value: state.settings.userName,
+                  showChevron: true,
+                  onTap: () async {
+                    final AuthService auth = await AuthService.load();
+                    if (!context.mounted) return;
+                    if (auth.signedIn) {
+                      openAccount(context, auth);
+                    } else {
+                      Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(
+                          builder: (BuildContext context) =>
+                              AuthPage(auth: auth),
+                        ),
+                      );
+                    }
+                  },
+                ),
                 LinkedAccounts(
                   store: state.links,
                   onGoogle: () async {
@@ -168,31 +188,6 @@ class SettingsPage extends StatelessWidget {
                         ),
                       ),
                     );
-                  },
-                ),
-              ],
-            ),
-            AppGroup(
-              header: l.accountTitle,
-              children: <Widget>[
-                AppRow(
-                  icon: Icons.person_outline_rounded,
-                  label: l.accountTitle,
-                  value: state.settings.userName,
-                  showChevron: true,
-                  onTap: () async {
-                    final AuthService auth = await AuthService.load();
-                    if (!context.mounted) return;
-                    if (auth.signedIn) {
-                      openAccount(context, auth);
-                    } else {
-                      Navigator.of(context).push<void>(
-                        MaterialPageRoute<void>(
-                          builder: (BuildContext context) =>
-                              AuthPage(auth: auth),
-                        ),
-                      );
-                    }
                   },
                 ),
               ],

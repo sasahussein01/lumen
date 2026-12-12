@@ -22,6 +22,8 @@ class _LinkedAccountsState extends State<LinkedAccounts> {
   final TextEditingController _token = TextEditingController();
   String? _google;
   String? _github;
+  String? _googleAt;
+  String? _githubAt;
   bool _busy = false;
   String? _error;
 
@@ -40,10 +42,14 @@ class _LinkedAccountsState extends State<LinkedAccounts> {
   Future<void> _load() async {
     final String? google = await widget.store.googleEmail;
     final String? github = await widget.store.githubLogin;
+    final String? googleAt = await widget.store.googleLinkedAt;
+    final String? githubAt = await widget.store.githubLinkedAt;
     if (!mounted) return;
     setState(() {
       _google = google;
       _github = github;
+      _googleAt = googleAt;
+      _githubAt = githubAt;
     });
   }
 
@@ -218,52 +224,112 @@ class _LinkedAccountsState extends State<LinkedAccounts> {
     final bool dark = Theme.of(context).brightness == Brightness.dark;
     final Color ink = dark ? Palette.text : Palette.textLight;
     final Color dim = dark ? Palette.textDim : Palette.textDimLight;
+    final Color accent = accentColorOf(AccentChoice.sand, dark: dark);
 
     Widget row({
       required Widget leading,
       required String label,
+      required String body,
       required String state,
+      required String scope,
       required VoidCallback onTap,
       VoidCallback? onUnlink,
       bool linked = false,
+      String? since,
     }) {
       return InkWell(
         onTap: _busy ? null : onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              SizedBox(width: 28, child: Center(child: leading)),
+              SizedBox(
+                width: 28,
+                height: 28,
+                child: Center(child: leading),
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Text(label, style: appText(size: 15, color: ink)),
-                    const SizedBox(height: 2),
                     Text(
-                      state,
+                      label,
                       style: appText(
-                        size: 12.5,
-                        color: linked ? ink.withValues(alpha: 0.75) : dim,
+                        size: 15,
+                        weight: FontWeight.w600,
+                        color: ink,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      body,
+                      style: appText(size: 12.5, color: dim, height: 1.5),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: <Widget>[
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: linked ? accent : dim,
+                          ),
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            since == null || since.isEmpty
+                                ? state
+                                : '$state · $since',
+                            style: appText(
+                              size: 12.5,
+                              weight: linked
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                              color: linked ? ink : dim,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (linked && onUnlink != null)
+                          TextButton(
+                            onPressed: onUnlink,
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(0, 28),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                            ),
+                            child: Text(
+                              l.unlinkAction,
+                              style: appText(size: 12.5, color: dim),
+                            ),
+                          )
+                        else
+                          Icon(
+                            Icons.chevron_left_rounded,
+                            size: 20,
+                            color: dim,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      scope,
+                      style: appText(
+                        size: 11.5,
+                        color: dim.withValues(alpha: 0.9),
+                        height: 1.45,
+                      ),
                     ),
                   ],
                 ),
               ),
-              if (linked && onUnlink != null)
-                TextButton(
-                  onPressed: onUnlink,
-                  child: Text(
-                    l.unlinkAction,
-                    style: appText(size: 12.5, color: dim),
-                  ),
-                )
-              else
-                Icon(Icons.chevron_left_rounded, size: 20, color: dim),
             ],
           ),
         ),
@@ -275,12 +341,15 @@ class _LinkedAccountsState extends State<LinkedAccounts> {
         row(
           leading: Image.asset(
             'assets/brand/gmail.png',
-            height: 20,
+            height: 19,
             fit: BoxFit.contain,
           ),
           label: l.linkGoogle,
+          body: l.googleRowBody,
           state: _google ?? l.notLinked,
+          scope: l.googleScopeLine,
           linked: _google != null,
+          since: _sinceLabel(_googleAt),
           onTap: _linkGoogle,
           onUnlink: _unlinkGoogle,
         ),
@@ -298,12 +367,39 @@ class _LinkedAccountsState extends State<LinkedAccounts> {
             color: dark ? null : const Color(0xFF181717),
           ),
           label: l.linkGithub,
+          body: l.githubRowBody,
           state: _github ?? l.notLinked,
+          scope: l.githubScopeLine,
           linked: _github != null,
+          since: _sinceLabel(_githubAt),
           onTap: _linkGithub,
           onUnlink: _unlinkGithub,
         ),
       ],
     );
+  }
+}
+
+extension on _LinkedAccountsState {
+  /// "متربط من 12 ديسمبر" without pulling in a date library.
+  String? _sinceLabel(String? iso) {
+    if (iso == null || iso.isEmpty) return null;
+    final DateTime? when = DateTime.tryParse(iso);
+    if (when == null) return null;
+    const List<String> months = <String>[
+      'يناير',
+      'فبراير',
+      'مارس',
+      'أبريل',
+      'مايو',
+      'يونيو',
+      'يوليو',
+      'أغسطس',
+      'سبتمبر',
+      'أكتوبر',
+      'نوفمبر',
+      'ديسمبر',
+    ];
+    return '${months[when.month - 1]} ${when.day}';
   }
 }
