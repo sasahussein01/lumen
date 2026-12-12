@@ -44,6 +44,7 @@ import 'package:lumen/ui/settings/linked_accounts.dart';
 import 'package:lumen/ui/settings/settings_page.dart';
 import 'package:lumen/ui/settings/voice_picker_sheet.dart';
 import 'package:lumen/ui/settings/terminal_sheet.dart';
+import 'package:lumen/ui/settings/capabilities_page.dart';
 import 'package:lumen/ui/settings/logins_page.dart';
 import 'package:lumen/ui/widgets/agent_card.dart';
 import 'package:lumen/ui/settings/memory_page.dart';
@@ -840,6 +841,17 @@ void main() {
         ),
       ),
       'look_agent',
+    );
+  });
+
+  testWidgets('what it can do', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shootLight(
+      tester,
+      state,
+      CapabilitiesPage(onPick: (String _) {}),
+      'look_capabilities',
+      pushed: true,
     );
   });
 

@@ -1,14 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../core/app_settings.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
+import '../../data/models.dart';
 import '../../data/voice.dart';
 import '../../data/voice_model.dart';
 import '../../state/app_state.dart';
 import '../auth/auth_page.dart';
 import '../../data/auth.dart';
+import '../chat_page.dart';
 import '../lock_gate.dart';
 import '../profile_page.dart';
 import '../widgets/app_shell.dart';
@@ -20,6 +24,7 @@ import 'reminders_page.dart';
 import 'voice_model_sheet.dart';
 import 'voice_picker_sheet.dart';
 import 'terminal_sheet.dart';
+import 'capabilities_page.dart';
 import 'memory_page.dart';
 import '../quran_page.dart';
 import '../browser_page.dart';
@@ -323,6 +328,27 @@ class SettingsPage extends StatelessWidget {
                   value: '${MemoryStore.instance.notes.length}',
                   showChevron: true,
                   onTap: () => push(const MemoryPage()),
+                ),
+                AppRow(
+                  icon: Icons.bolt_rounded,
+                  label: l.capTitle,
+                  showChevron: true,
+                  onTap: () => push(
+                    CapabilitiesPage(
+                      onPick: (String text) {
+                        final Conversation conv =
+                            state.createConversation();
+                        conv.draft = text;
+                        unawaited(state.saveConversation(conv));
+                        push(
+                          ChatPage(
+                            state: state,
+                            conversationId: conv.id,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                 ),
                 AppRow(
                   icon: Icons.terminal_rounded,

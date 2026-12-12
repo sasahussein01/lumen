@@ -231,6 +231,23 @@ class L10n {
   String get browserUser => _s('اسم المستخدم', 'Username');
   String get browserPass => _s('الباسورد', 'Password');
   String get browserSaved => _s('اتحفظ في تخزين آمن على الموبايل', 'Saved in encrypted storage on the phone');
+  String get capTitle => _s('قدرات Lumen', 'What Lumen can do');
+  String get capBody => _s(
+    'مش شات بس. دوس على أي واحدة و هو يمشيها لوحده على الموقع و يرجعلك بالنتيجة.',
+    'Not just chat. Tap any of these and it carries the task on the site itself and comes back with the result.',
+  );
+  String get capFindApiTitle => _s('يجيب API', 'Finds an API');
+  String get capFindApi => _s('هات لي API قرآن مجاني و قولي إزاي أستعمله', 'Bring me a free Quran API and tell me how to use it');
+  String get capKeyTitle => _s('يجيب مفتاح', 'Gets a key');
+  String get capKey => _s('روح على موقع و جيب لي مفتاح API', 'Go to a site and bring me an API key');
+  String get capSignupTitle => _s('يعمل حساب', 'Creates an account');
+  String get capSignup => _s('اعمل لي حساب على الموقع ده و خلص التسجيل', 'Create an account for me on this site and finish the signup');
+  String get capSiteTitle => _s('يخلص حاجة على موقع', 'Finishes something on a site');
+  String get capSite => _s('دخل الموقع ده و هات لي سعر كذا', 'Open this site and bring me the price of this');
+  String get capCompareTitle => _s('يقارن', 'Compares');
+  String get capCompare => _s('قارن لي الأسعار من ٣ مواقع و قولي الأرخص', 'Compare the prices on three sites and tell me the cheapest');
+  String get capFillTitle => _s('يدخل بحسابك', 'Signs in for you');
+  String get capFill => _s('دخل على الموقع ده بحسابي المحفوظ و هات لي آخر حاجة فيه', 'Sign in to this site with my saved login and bring me the latest thing on it');
   String get agentWorking => _s('شغال على الموقع', 'Working on the page');
   String get agentCancel => _s('وقّف', 'Stop');
   String get agentWaitingTitle => _s('محتاجك في حاجة', 'Need you for a second');
