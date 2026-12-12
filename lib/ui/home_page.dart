@@ -241,7 +241,7 @@ class HomePageState extends State<HomePage> {
                       left: 0,
                       right: 0,
                       bottom: 0,
-                      height: 28,
+                      height: 44,
                       child: IgnorePointer(
                         child: DecoratedBox(
                           decoration: BoxDecoration(
