@@ -127,6 +127,9 @@ class _ChatPageState extends State<ChatPage> {
       );
     }
     _controller.addListener(_saveDraft);
+    // When he has the "ask before each command" switch on, the terminal tool
+    // waits here for his answer instead of running on its own.
+    widget.state.askTerminalApproval = _askTerminalApproval;
     WidgetsBinding.instance.addPostFrameCallback((_) => _jumpToBottom());
   }
 
@@ -1048,6 +1051,61 @@ class _ChatPageState extends State<ChatPage> {
         );
       },
     );
+  }
+
+  /// One command, one yes or no. The command is shown exactly as it will run,
+  /// in the same mono face the step detail uses, so nothing is hidden behind a
+  /// summary.
+  Future<bool> _askTerminalApproval(String command) async {
+    if (!mounted) return false;
+    final L10n l = L10nScope.of(context);
+    final bool? ok = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) {
+        final bool dark = Theme.of(context).brightness == Brightness.dark;
+        return AlertDialog(
+          backgroundColor: dark ? Palette.surface : Palette.surfaceLight,
+          title: Text(
+            l.terminalAskTitle,
+            style: appText(
+              size: 16,
+              weight: FontWeight.w700,
+              color: dark ? Palette.text : Palette.textLight,
+            ),
+          ),
+          content: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: dark ? Palette.surfaceAlt : const Color(0xFFF3EFE9),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: SelectableText(
+                command,
+                style: TextStyle(
+                  fontFamily: 'JetBrainsMono',
+                  fontSize: 12.5,
+                  height: 1.5,
+                  color: dark ? Palette.text : Palette.textLight,
+                ),
+              ),
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l.terminalAskRun),
+            ),
+          ],
+        );
+      },
+    );
+    return ok ?? false;
   }
 
   @override

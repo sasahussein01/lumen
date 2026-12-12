@@ -213,6 +213,42 @@ class L10n {
   String get effortDeep => _s('عميق', 'Deep');
   String effortChip(String level) => _s('تفكير $level', 'Effort: $level');
   String get chatSection => _s('المحادثة', 'Chat');
+  String get terminalRow => _s('الطرفية', 'Terminal');
+  String get terminalAskTitle => _s('أمر في الطرفية', 'A terminal command');
+  String get terminalAskRun => _s('شغّله', 'Run it');
+
+  String get terminalLinkedShort => _s('مربوطة', 'Linked');
+  String get terminalWaitingShort => _s('مستنية', 'Waiting');
+  String get terminalOff => _s('مقفولة', 'Off');
+
+  String get terminalTitle => _s('اربط طرفية', 'Link a terminal');
+  String get terminalBody => _s(
+    'كود بيتنسخ و يتلزق في أي طرفية على الموبايل. بعد كده Lumen يقدر يشغّل أوامر جوه الطرفية دي و يقرأ اللي رجع منها.',
+    'A code to paste into any terminal on the phone. After that Lumen can run commands inside that terminal and read what comes back.',
+  );
+  String get terminalMakeCode => _s('اعمل كود', 'Make a code');
+  String get terminalWorking => _s('لحظة…', 'One moment…');
+  String get terminalCopy => _s('انسخ', 'Copy');
+  String get terminalCopied => _s('اتنسخ', 'Copied');
+  String get terminalStop => _s('اقفل', 'Disconnect');
+  String get terminalLinked => _s(
+    'الطرفية مربوطة و شغالة. لو قفلت نافذة الطرفية، الرابط بيموت لوحده.',
+    'Linked and running. Closing the terminal window ends the link.',
+  );
+  String get terminalWaiting => _s(
+    'مستني إن الكود يتلزق في الطرفية.',
+    'Waiting for the code to be pasted in the terminal.',
+  );
+  String get terminalConfirmTitle => _s('اسألني قبل كل أمر', 'Ask before each command');
+  String get terminalConfirmBody => _s(
+    'مقفول يعني إنك وافقت مرة واحدة وقت الربط.',
+    'Off means you approved once, when you linked it.',
+  );
+  String get terminalLimits => _s(
+    'الكود بيتغير كل مرة، و البورت على ١٢٧.٠.٠.١ بس: مفيش حاجة من برّه الموبايل توصل. الأوامر بتشتغل بصلاحيات تطبيق الطرفية، مش بصلاحيات Lumen.',
+    'The code changes every time, and the port is on 127.0.0.1 only: nothing outside the phone can reach it. Commands run with the terminal app\'s permissions, not Lumen\'s.',
+  );
+
   String get effortRow => _s('قوة الرد', 'Reply effort');
   String get quickCommandsCount => _s('٥ أوامر', '5');
   String get quickCommandsHint => _s(

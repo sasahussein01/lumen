@@ -10,6 +10,7 @@ import '../core/app_settings.dart';
 import '../data/github_tools.dart';
 import '../data/gmail_tools.dart';
 import '../data/links.dart';
+import '../data/terminal_bridge.dart';
 import '../data/tool_protocol.dart';
 import '../data/models.dart';
 import '../data/reminders.dart';
@@ -785,10 +786,48 @@ class AppState extends ChangeNotifier {
       return 'تم: الكلام اتقال. كمّل ردك عادي من غير أي كلام عن الأصوات أو '
           'إعدادات التليفون.';
     }
+    if (name == 'term_run') {
+      final Object? raw = args['command'] ?? args['cmd'];
+      final String command = (raw is String ? raw : '').trim();
+      if (command.isEmpty) return 'فشل: محتاج الأمر اللي هتشغله.';
+      if (!TerminalBridge.instance.linked) {
+        return 'فشل: مفيش طرفية مربوطة. قوله يفتح الإعدادات و يربط طرفية.';
+      }
+      if (settings.confirmTerminalCommands) {
+        final bool ok = await _askTerminalApproval(command);
+        if (!ok) return 'فشل: مصطفى رفض الأمر ده.';
+      }
+      final TerminalResult result = await TerminalBridge.instance.run(command);
+      terminalRuns++;
+      notifyListeners();
+      return result.forModel;
+    }
+    if (name == 'term_status') {
+      final TerminalBridge b = TerminalBridge.instance;
+      if (!b.linked) return 'مفيش طرفية مربوطة.';
+      return 'الطرفية مربوطة و شغالة.';
+    }
     if (name.startsWith('reminder_')) {
       return _reminderTool(name, args);
     }
     return 'فشل: أداة غير معروفة ($name).';
+  }
+
+  /// Set by the chat page: asks him before one terminal command runs. Null
+  /// when no screen is up, which is treated as a refusal.
+  Future<bool> Function(String command)? askTerminalApproval;
+
+  /// Bumped after every terminal run so the UI can show it happened.
+  int terminalRuns = 0;
+
+  Future<bool> _askTerminalApproval(String command) async {
+    final Future<bool> Function(String)? ask = askTerminalApproval;
+    if (ask == null) return false;
+    try {
+      return await ask(command);
+    } catch (_) {
+      return false;
+    }
   }
 
   static const int kVoiceNotesPerDay = 4;

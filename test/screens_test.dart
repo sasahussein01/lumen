@@ -42,6 +42,8 @@ import 'package:lumen/ui/settings/device_sheet.dart';
 import 'package:lumen/ui/settings/linked_accounts.dart';
 import 'package:lumen/ui/settings/settings_page.dart';
 import 'package:lumen/ui/settings/voice_picker_sheet.dart';
+import 'package:lumen/ui/settings/terminal_sheet.dart';
+import 'package:lumen/data/terminal_bridge.dart';
 import 'package:lumen/ui/settings/settings_subpages.dart';
 import 'package:lumen/ui/workspace_page.dart';
 import 'package:lumen/ui/search_page.dart';
@@ -711,6 +713,31 @@ void main() {
         ],
       ),
       'look_drawer_light',
+      light: true,
+    );
+  });
+
+  testWidgets('the terminal row shows the line to paste', (
+    WidgetTester tester,
+  ) async {
+    final AppState state = await _state(tester);
+    await tester.runAsync(() async {
+      await TerminalBridge.instance.start();
+      TerminalBridge.instance.debugUseToken('0f1e2d3c4b5a69788796a5b4c3d2e1f0');
+    });
+    addTearDown(() => TerminalBridge.instance.stop());
+    await _shoot(
+      tester,
+      state,
+      Scaffold(
+        body: SizedBox.expand(
+          child: TerminalSheet(
+            settings: state.settings,
+            onSettings: (AppSettings next) {},
+          ),
+        ),
+      ),
+      'look_terminal',
       light: true,
     );
   });

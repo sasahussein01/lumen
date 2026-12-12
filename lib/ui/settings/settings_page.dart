@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
+import '../../core/app_settings.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/voice.dart';
@@ -18,6 +19,8 @@ import 'stats_page.dart';
 import 'reminders_page.dart';
 import 'voice_model_sheet.dart';
 import 'voice_picker_sheet.dart';
+import 'terminal_sheet.dart';
+import '../../data/terminal_bridge.dart';
 import 'voice_test_sheet.dart';
 import 'settings_subpages.dart';
 
@@ -300,6 +303,22 @@ class SettingsPage extends StatelessWidget {
                 ),
                 AppRow(
                   icon: Icons.terminal_rounded,
+                  label: l.terminalRow,
+                  value: TerminalBridge.instance.running
+                      ? (TerminalBridge.instance.linked
+                            ? l.terminalLinkedShort
+                            : l.terminalWaitingShort)
+                      : l.terminalOff,
+                  showChevron: true,
+                  onTap: () => TerminalSheet.show(
+                    context,
+                    settings: state.settings,
+                    onSettings: (AppSettings next) =>
+                        state.updateSettings(next),
+                  ),
+                ),
+                AppRow(
+                  icon: Icons.bolt_rounded,
                   label: l.quickCommands,
                   value: l.quickCommandsCount,
                   showChevron: true,

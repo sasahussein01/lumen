@@ -139,6 +139,18 @@ class ToolProtocol {
     out.writeln('tool, the fields or the time zone. If he gave no time at');
     out.writeln('all, ask one short question instead of guessing.');
     out.writeln('Never guess the time zone: everything is $zoneName.');
+    out.writeln();
+    out.writeln('Terminal:');
+    out.writeln('- term_run: run one shell command in the terminal he linked,');
+    out.writeln('  and get its output and exit code back. args: command');
+    out.writeln('  (required, a single shell command line, no markdown fence).');
+    out.writeln('  Use it when the work needs a real environment: files, git,');
+    out.writeln('  a script, a build, a download. Read the output before you');
+    out.writeln('  answer; if it failed, say what the machine said.');
+    out.writeln('- term_status: check whether a terminal is linked at all.');
+    out.writeln('If term_run says nothing is linked, tell him in one short');
+    out.writeln('line to link a terminal from settings, and answer the rest');
+    out.writeln('of his question without it.');
     return out.toString().trim();
   }
 

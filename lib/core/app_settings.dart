@@ -20,6 +20,7 @@ class AppSettings {
     this.streaming = true,
     this.temperature = 0.7,
     this.maxTokens = 2048,
+    this.confirmTerminalCommands = false,
     this.autoTitle = true,
     this.haptics = true,
     this.imageQuality = 85,
@@ -42,6 +43,10 @@ class AppSettings {
   final bool streaming;
   final double temperature;
   final int maxTokens;
+
+  /// Off by default: he approves the terminal once when he links it. On, the
+  /// app asks before every single command.
+  final bool confirmTerminalCommands;
   final bool autoTitle;
   final bool haptics;
   final int imageQuality;
@@ -69,6 +74,7 @@ class AppSettings {
     bool? streaming,
     double? temperature,
     int? maxTokens,
+    bool? confirmTerminalCommands,
     bool? autoTitle,
     bool? haptics,
     int? imageQuality,
@@ -91,6 +97,8 @@ class AppSettings {
       streaming: streaming ?? this.streaming,
       temperature: temperature ?? this.temperature,
       maxTokens: maxTokens ?? this.maxTokens,
+      confirmTerminalCommands:
+          confirmTerminalCommands ?? this.confirmTerminalCommands,
       autoTitle: autoTitle ?? this.autoTitle,
       haptics: haptics ?? this.haptics,
       imageQuality: imageQuality ?? this.imageQuality,
@@ -115,6 +123,7 @@ class AppSettings {
     'streaming': streaming,
     'temperature': temperature,
     'maxTokens': maxTokens,
+    'confirmTerminalCommands': confirmTerminalCommands,
     'autoTitle': autoTitle,
     'haptics': haptics,
     'imageQuality': imageQuality,
@@ -151,6 +160,9 @@ class AppSettings {
       streaming: json['streaming'] as bool? ?? d.streaming,
       temperature: (json['temperature'] as num?)?.toDouble() ?? d.temperature,
       maxTokens: (json['maxTokens'] as num?)?.toInt() ?? d.maxTokens,
+      confirmTerminalCommands:
+          json['confirmTerminalCommands'] as bool? ??
+          d.confirmTerminalCommands,
       autoTitle: json['autoTitle'] as bool? ?? d.autoTitle,
       haptics: json['haptics'] as bool? ?? d.haptics,
       imageQuality: (json['imageQuality'] as num?)?.toInt() ?? d.imageQuality,
