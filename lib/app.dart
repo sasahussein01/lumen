@@ -8,6 +8,7 @@ import 'data/repository.dart';
 import 'state/app_state.dart';
 import 'ui/home_page.dart';
 import 'ui/lock_gate.dart';
+import 'ui/auth/auth_gate.dart';
 import 'ui/onboarding.dart';
 import 'ui/widgets/common.dart';
 
@@ -86,6 +87,8 @@ class _LumenAppState extends State<LumenApp> {
                     state.settings.copyWith(language: code),
                   ),
                 )
+              : !state.authDone
+              ? AuthGate(state: state)
               : LockGate(child: HomePage(state: state)),
         );
       },

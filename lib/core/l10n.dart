@@ -73,6 +73,18 @@ class L10n {
   String get authSignIn => _s('دخول', 'Sign in');
   String get authOr => _s('أو', 'or');
   String get authGoogle => _s('المتابعة بجوجل', 'Continue with Google');
+  String get authGateTitle => _s('أهلاً بيك في Lumen', 'Welcome to Lumen');
+  String get authGateBody => _s(
+    'سجّل دخولك تحفظ محادثاتك معاك، أو كمّل من غير حساب.',
+    'Sign in to keep your chats with you, or carry on without an account.',
+  );
+  String get authWithout => _s('متابعة بدون حساب', 'Continue without an account');
+  String get authWithoutNote => _s(
+    'محادثاتك بتفضل على الجهاز في الحالتين.',
+    'Either way, your chats stay on this device.',
+  );
+  String get authEmailRoute => _s('الدخول بحساب تاني', 'Use another account');
+  String get authFailed => _s('مقدرتش أدخل، جرب تاني.', 'Could not sign in. Try again.');
   String get authApple => _s('المتابعة بآبل', 'Continue with Apple');
   String get authAppleLater => _s('آبل متاحة على آيفون بس.', 'Apple sign-in is iOS only.');
   String get authHaveAccount => _s('عندك حساب؟ ادخل', 'Already have an account? Sign in');

@@ -27,6 +27,11 @@ class AppState extends ChangeNotifier {
   int workspaceVersion = 0;
   bool onboarded = false;
 
+  /// He has been through the welcome pages and the sign-in screen. Set by
+  /// signing in with Google or by choosing to carry on without an account,
+  /// so nobody is ever locked out of their own chats.
+  bool authDone = false;
+
   /// Never holds the splash on a slow or absent network: the local load is
   /// given a short budget, and if it overruns the app opens anyway with
   /// whatever has loaded. The connection itself is reported where it matters,
@@ -44,6 +49,7 @@ class AppState extends ChangeNotifier {
     await repo.init(rootOverride: rootOverride);
     settings = await repo.loadSettings();
     onboarded = (await repo.prefs).getBool('onboarded') ?? false;
+    authDone = (await repo.prefs).getBool('lumen.auth.done') ?? false;
     providers = await repo.loadProviders();
     // One-time move to the ChatBox endpoint he asked to be the working one.
     // The other providers stay in the list, so this is a default, not a lock.
@@ -99,6 +105,12 @@ class AppState extends ChangeNotifier {
     onboarded = true;
     notifyListeners();
     await (await repo.prefs).setBool('onboarded', true);
+  }
+
+  Future<void> completeAuth() async {
+    authDone = true;
+    notifyListeners();
+    await (await repo.prefs).setBool('lumen.auth.done', true);
   }
 
   Future<void> updateSettings(AppSettings next) async {

@@ -16,6 +16,7 @@ import 'package:lumen/data/link_preview.dart';
 import 'package:lumen/data/models.dart';
 import 'package:lumen/data/web_image.dart';
 import 'package:lumen/data/auth.dart';
+import 'package:lumen/ui/auth/auth_gate.dart';
 import 'package:lumen/ui/auth/auth_page.dart';
 import 'package:lumen/ui/auth/account_page.dart';
 import 'package:lumen/data/repository.dart';
@@ -2224,6 +2225,41 @@ void _motionTests() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/113_edit_banner_light.png'),
+    );
+  });
+
+  testWidgets('the sign-in screen on first run', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    state.authDone = false;
+    await _shoot(
+      tester,
+      state,
+      AuthGate(state: state),
+      '121_auth_gate_light',
+      light: true,
+    );
+  });
+
+  testWidgets('the sign-in screen in the dark', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    state.authDone = false;
+    await _shoot(tester, state, AuthGate(state: state), '122_auth_gate_dark');
+  });
+
+  testWidgets('the welcome pages still lead into sign-in', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    state.onboarded = false;
+    state.authDone = false;
+    await _shoot(
+      tester,
+      state,
+      OnboardingPage(
+        accent: accentColorOf(AccentChoice.sand, dark: false),
+        onDone: () {},
+        onLanguage: (String code) {},
+      ),
+      '123_welcome_first',
+      light: true,
     );
   });
 

@@ -286,13 +286,16 @@ ThemeData buildAppTheme(AppSettings settings, Brightness brightness) {
       barBackgroundColor: Colors.transparent,
       textTheme: CupertinoTextThemeData(textStyle: appText(color: c.text)),
     ),
-    pageTransitionsTheme: PageTransitionsTheme(
+    // A short fade-through instead of the long platform slide: pages arrive
+    // without the whole screen sliding, which is what makes moving around the
+    // app feel quick rather than heavy.
+    pageTransitionsTheme: const PageTransitionsTheme(
       builders: <TargetPlatform, PageTransitionsBuilder>{
-        TargetPlatform.android: const CupertinoPageTransitionsBuilder(),
-        TargetPlatform.iOS: const CupertinoPageTransitionsBuilder(),
-        TargetPlatform.macOS: const CupertinoPageTransitionsBuilder(),
-        TargetPlatform.windows: const CupertinoPageTransitionsBuilder(),
-        TargetPlatform.linux: const CupertinoPageTransitionsBuilder(),
+        TargetPlatform.android: LumenPageTransition(),
+        TargetPlatform.iOS: LumenPageTransition(),
+        TargetPlatform.macOS: LumenPageTransition(),
+        TargetPlatform.windows: LumenPageTransition(),
+        TargetPlatform.linux: LumenPageTransition(),
       },
     ),
   );
@@ -344,4 +347,36 @@ class AppBackground extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Fade through with a hair of scale: 220ms, no full-screen slide, and nothing
+/// at all when the platform asks for less motion.
+class LumenPageTransition extends PageTransitionsBuilder {
+  const LumenPageTransition();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
+    final CurvedAnimation eased = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return FadeTransition(
+      opacity: eased,
+      child: ScaleTransition(
+        scale: Tween<double>(begin: 0.985, end: 1).animate(eased),
+        child: child,
+      ),
+    );
+  }
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 220);
 }
