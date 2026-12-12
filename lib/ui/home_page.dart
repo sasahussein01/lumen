@@ -41,6 +41,14 @@ class HomePageState extends State<HomePage> {
 
   Color get _accent => accentColorOf(widget.state.settings.accent);
 
+  /// Chat list previews should read as text, not as raw markdown.
+  String _plainPreview(String text) {
+    String out = text.replaceAll(RegExp(r'```[\s\S]*?```'), ' ');
+    out = out.replaceAll(RegExp(r'[#*_>`]'), '');
+    out = out.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return out.length <= 90 ? out : '${out.substring(0, 90)}...';
+  }
+
   Future<void> _pickImage() async {
     final ImagePicker picker = ImagePicker();
     final XFile? file = await picker.pickImage(
@@ -135,11 +143,10 @@ class HomePageState extends State<HomePage> {
                 ),
               ),
               Expanded(
-                child: Column(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
                   children: <Widget>[
-                    const Spacer(flex: 5),
-                    AppMark(size: 64, accent: _accent),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 34),
                     RotatingGreeting(
                       accent: _accent,
                       color: fg,
@@ -150,7 +157,56 @@ class HomePageState extends State<HomePage> {
                         l.greetingAsk,
                       ],
                     ),
-                    const Spacer(flex: 4),
+                    const SizedBox(height: 26),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.center,
+                      children: <Widget>[
+                        _Suggestion(
+                          label: l.suggestionExplain,
+                          icon: Icons.lightbulb_outline_rounded,
+                          onTap: () => _startChat(text: l.suggestionExplain),
+                          accent: _accent,
+                        ),
+                        _Suggestion(
+                          label: l.suggestionBuild,
+                          icon: Icons.terminal_rounded,
+                          onTap: () => _startChat(text: l.suggestionBuild),
+                          accent: _accent,
+                        ),
+                        _Suggestion(
+                          label: l.suggestionWrite,
+                          icon: Icons.edit_note_rounded,
+                          onTap: () => _startChat(text: l.suggestionWrite),
+                          accent: _accent,
+                        ),
+                      ],
+                    ),
+                    if (widget.state.conversations.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 34),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Text(
+                          l.recentChats,
+                          style: appText(
+                            size: 12,
+                            weight: FontWeight.w600,
+                            color: dark ? Palette.textFaint : Palette.textDimLight,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      ...widget.state.conversations.take(4).map((Conversation conv) {
+                        return _RecentRow(
+                          title: conv.title.isEmpty ? l.newChat : conv.title,
+                          subtitle: _plainPreview(conv.lastMessage?.text ?? ''),
+                          accent: _accent,
+                          onTap: () => _openChat(conv),
+                        );
+                      }),
+                    ],
                   ],
                 ),
               ),
@@ -195,6 +251,127 @@ class HomePageState extends State<HomePage> {
           },
         ),
       ],
+    );
+  }
+}
+
+
+class _Suggestion extends StatelessWidget {
+  const _Suggestion({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    required this.accent,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: dark ? Palette.surface : Palette.surfaceLight,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: dark ? Palette.stroke : const Color(0x11000000)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(icon, size: 15, color: accent),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: appText(
+                size: 13,
+                color: dark ? Palette.textDim : Palette.textDimLight,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RecentRow extends StatelessWidget {
+  const _RecentRow({
+    required this.title,
+    required this.subtitle,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: dark ? Palette.surface : Palette.surfaceLight,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: dark ? Palette.stroke : const Color(0x11000000)),
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(Icons.chat_bubble_outline_rounded, size: 16, color: accent),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: appText(
+                        size: 14.5,
+                        weight: FontWeight.w500,
+                        color: dark ? Palette.text : Palette.textLight,
+                      ),
+                    ),
+                    if (subtitle.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: appText(
+                          size: 12.5,
+                          color: dark ? Palette.textFaint : Palette.textDimLight,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Icon(
+                Directionality.of(context) == TextDirection.rtl
+                    ? Icons.chevron_left_rounded
+                    : Icons.chevron_right_rounded,
+                size: 18,
+                color: dark ? Palette.textFaint : Palette.textDimLight,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

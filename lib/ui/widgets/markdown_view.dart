@@ -339,8 +339,8 @@ class MarkdownView extends StatelessWidget {
           break;
         case BlockKind.quote:
           children.add(Container(
-            margin: const EdgeInsets.symmetric(vertical: 12),
-            padding: const EdgeInsetsDirectional.only(start: 14, end: 8, top: 8, bottom: 8),
+            margin: const EdgeInsets.symmetric(vertical: 14),
+            padding: const EdgeInsetsDirectional.only(start: 18, end: 12, top: 10, bottom: 10),
             decoration: BoxDecoration(
               border: BorderDirectional(
                 start: BorderSide(color: accent.withValues(alpha: 0.55), width: 3),
@@ -471,38 +471,38 @@ class _CodeBlockState extends State<CodeBlock> {
           ),
           Divider(height: 1, thickness: 1, color: hairline),
           Padding(
-            padding: const EdgeInsets.fromLTRB(0, 12, 0, 14),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
             child: Directionality(
               textDirection: TextDirection.ltr,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsetsDirectional.only(start: 0, end: 16),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(14, 0, 12, 0),
-                      decoration: BoxDecoration(
-                        border: Border(right: BorderSide(color: hairline)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: List<Widget>.generate(lines.length, (int i) {
-                          return Text(
-                            '${i + 1}',
-                            textAlign: TextAlign.right,
-                            style: TextStyle(
-                              fontFamily: 'JetBrainsMono',
-                              fontSize: 12,
-                              height: 1.65,
-                              color: dim.withValues(alpha: 0.55),
-                            ),
-                          );
-                        }),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(start: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  // The gutter stays put; only the code scrolls, and the code
+                  // viewport is inset so nothing ever touches the card border.
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: List<Widget>.generate(lines.length, (int i) {
+                      return Text(
+                        '${i + 1}',
+                        textAlign: TextAlign.right,
+                        style: TextStyle(
+                          fontFamily: 'JetBrainsMono',
+                          fontSize: 12,
+                          height: 1.65,
+                          color: dim.withValues(alpha: 0.55),
+                        ),
+                      );
+                    }),
+                  ),
+                  Container(
+                    width: 1,
+                    margin: const EdgeInsetsDirectional.only(start: 10, end: 12),
+                    color: hairline,
+                  ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsetsDirectional.only(end: 12),
                       child: SelectableText.rich(
                         TextSpan(
                           children: highlightCode(
@@ -522,8 +522,8 @@ class _CodeBlockState extends State<CodeBlock> {
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
