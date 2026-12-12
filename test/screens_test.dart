@@ -246,6 +246,38 @@ void main() {
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/10_settings_light.png'));
   });
 
+  testWidgets('chat light', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    state.settings = state.settings.copyWith(themeMode: ThemeMode.light);
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    final AppSettings s = state.settings;
+    await tester.pumpWidget(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildAppTheme(s, Brightness.light),
+      locale: const Locale('ar'),
+      supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      builder: (BuildContext context, Widget? child) =>
+          L10nScope(l10n: const L10n(true), child: child ?? const SizedBox.shrink()),
+      home: ChatPage(state: state, conversationId: state.conversations.first.id),
+    ));
+    await tester.runAsync(() async {
+      for (final String path in kFileIconAssets.values) {
+        final ByteData data = await rootBundle.load(path);
+        await precacheImage(MemoryImage(data.buffer.asUint8List()), tester.element(find.byType(MaterialApp)));
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    });
+    await tester.pump(const Duration(milliseconds: 700));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/11_chat_light.png'));
+  });
+
   testWidgets('behavior', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     await _shoot(tester, state, BehaviorPage(state: state), '08_behavior');

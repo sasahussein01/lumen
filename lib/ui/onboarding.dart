@@ -186,7 +186,7 @@ class _WelcomePage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Spacer(flex: 2),
+          const SizedBox(height: 56),
           AppMark(size: 96, accent: accent),
           const SizedBox(height: 34),
           Text(
@@ -197,6 +197,27 @@ class _WelcomePage extends StatelessWidget {
           Text(
             l.onboardingWelcome,
             style: appText(size: 16, color: dim, height: 1.65),
+          ),
+          const SizedBox(height: 40),
+          Container(height: 1, color: fg.withValues(alpha: 0.08)),
+          const SizedBox(height: 26),
+          _PreviewRow(
+            icon: Icons.chat_bubble_outline_rounded,
+            text: l.onboardingFeatureChat,
+            accent: accent,
+            dim: dim,
+          ),
+          _PreviewRow(
+            icon: Icons.folder_outlined,
+            text: l.onboardingFeatureWorkspace,
+            accent: accent,
+            dim: dim,
+          ),
+          _PreviewRow(
+            icon: Icons.memory_outlined,
+            text: l.onboardingFeatureModels,
+            accent: accent,
+            dim: dim,
           ),
           const Spacer(flex: 3),
         ],
@@ -348,6 +369,41 @@ class _ReadyPage extends StatelessWidget {
               ),
             );
           }),
+        ],
+      ),
+    );
+  }
+}
+
+
+class _PreviewRow extends StatelessWidget {
+  const _PreviewRow({
+    required this.icon,
+    required this.text,
+    required this.accent,
+    required this.dim,
+  });
+
+  final IconData icon;
+  final String text;
+  final Color accent;
+  final Color dim;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(icon, size: 19, color: accent),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(text, style: appText(size: 14.5, color: dim, height: 1.5)),
+          ),
         ],
       ),
     );
