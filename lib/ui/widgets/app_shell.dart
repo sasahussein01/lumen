@@ -33,7 +33,7 @@ class AppScaffold extends StatelessWidget {
       backgroundColor: bg,
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
       body: SafeArea(
-        bottom: false,
+        bottom: true,
         child: Center(
           // Tablets and desktop windows get the same column, centred at a
           // readable measure instead of stretched edge to edge. On a phone the

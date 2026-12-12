@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -73,15 +75,17 @@ class HomePageState extends State<HomePage> {
     _controller.clear();
     setState(_attachments.clear);
     if (!mounted) return;
+    // The message goes into the conversation before the page opens, so the chat
+    // page is never a blank new chat and typing itself never navigates.
+    if (message.trim().isNotEmpty || attachments.isNotEmpty) {
+      unawaited(widget.state.send(message, attachments: attachments));
+    }
     await Navigator.of(context).push<void>(
       GlassPageRoute(
         builder: (BuildContext context) =>
             ChatPage(state: widget.state, conversationId: conv.id),
       ),
     );
-    if (message.trim().isNotEmpty || attachments.isNotEmpty) {
-      widget.state.send(message, attachments: attachments);
-    }
   }
 
   Future<void> _openChat(Conversation conv) async {

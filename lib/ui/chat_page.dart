@@ -480,7 +480,7 @@ class _ChatPageState extends State<ChatPage> {
                     ? _EmptyChat(accent: _accent, text: l.newChatHint)
                     : ListView.builder(
                         controller: _scroll,
-                        padding: const EdgeInsets.fromLTRB(20, 92, 20, 20),
+                        padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
                         itemCount: messages.length,
                         itemBuilder: (BuildContext context, int index) {
                           final ChatMessage message = messages[index];
