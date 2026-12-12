@@ -144,6 +144,21 @@ class Repository {
     return files;
   }
 
+  /// Renames a workspace file in place, keeping it in the workspace folder and
+  /// its position in the list. Returns the new path.
+  Future<String> renameWorkspaceFile(String path, String newName) async {
+    final File source = File(path);
+    final String clean = newName
+        .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')
+        .trim();
+    if (clean.isEmpty) return path;
+    final String dir = source.parent.path;
+    final File target = File('$dir/$clean');
+    if (target.path == source.path) return path;
+    final File moved = await source.rename(target.path);
+    return moved.path;
+  }
+
   Future<void> deleteWorkspaceFile(String path) async {
     final File f = File(path);
     if (f.existsSync()) await f.delete();

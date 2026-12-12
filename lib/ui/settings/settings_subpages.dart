@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
@@ -9,6 +10,7 @@ import '../../state/app_state.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/common.dart';
 import 'settings_page.dart';
+import 'licenses_page.dart';
 
 class _SliderRow extends StatelessWidget {
   const _SliderRow({
@@ -678,17 +680,17 @@ class AboutPage extends StatelessWidget {
         ),
         AppGroup(
           header: l.about,
-          footer: 'Rubik · JetBrains Mono · liquid_glass_widgets',
+          footer: 'Rubik · JetBrains Mono · Amiri · Newsreader',
           children: <Widget>[
             AppRow(
               icon: Icons.description_outlined,
               label: l.licenses,
               value: 'OFL / MIT',
               showChevron: true,
-              onTap: () => showLicensePage(
-                context: context,
-                applicationName: 'Lumen',
-                applicationVersion: '0.1.0',
+              onTap: () => Navigator.of(context).push(
+                GlassPageRoute(
+                  builder: (BuildContext context) => const LicensesPage(),
+                ),
               ),
             ),
           ],

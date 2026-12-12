@@ -27,6 +27,7 @@ import 'package:lumen/ui/settings/settings_page.dart';
 import 'package:lumen/ui/settings/settings_subpages.dart';
 import 'package:lumen/ui/workspace_page.dart';
 import 'package:lumen/ui/search_page.dart';
+import 'package:lumen/ui/settings/licenses_page.dart';
 
 const String kSampleReply = '''
 ## خطة سريعة
@@ -1018,5 +1019,49 @@ void main() {
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/53_chat_bar_streaming.png'),
     );
+  });
+
+  testWidgets('tour licenses', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shoot(tester, state, const LicensesPage(), '54_licenses');
+  });
+
+  testWidgets('tour error panel', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    conv.messages
+      ..clear()
+      ..add(ChatMessage(role: Role.user, text: 'كمّل الخطة من غير ما تقف'));
+    final ChatMessage failed = ChatMessage(
+      role: Role.assistant,
+      text: '',
+      error: 'SocketException: Connection reset by peer (OS Error: '
+          'Connection reset by peer, errno = 104), address = api.free.ai, '
+          'port = 443',
+    );
+    failed.doneAt = DateTime.now();
+    conv.messages.add(failed);
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(state, ChatPage(state: state, conversationId: conv.id)),
+    );
+    await tester.pump(const Duration(milliseconds: 900));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/55_error.png'),
+    );
+  });
+
+  testWidgets('tour workspace files', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await tester.runAsync(() async {
+      await state.repo.writeWorkspaceFile('عقد-الشقة.pdf', 'pdf bytes');
+      await state.repo.writeWorkspaceFile('plan.dart', 'void main() {}');
+      await state.repo.writeWorkspaceFile('notes.md', '# notes');
+    });
+    state.bumpWorkspace();
+    await _shoot(tester, state, WorkspacePage(state: state), '56_workspace_files');
   });
 }

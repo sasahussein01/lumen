@@ -98,46 +98,167 @@ class _BlinkingCursorState extends State<BlinkingCursor>
   }
 }
 
-class ErrorNote extends StatelessWidget {
+class ErrorNote extends StatefulWidget {
   const ErrorNote({super.key, required this.message, this.onRetry});
 
+  /// The raw failure, shown only when he opens the details: a socket error on
+  /// screen tells him nothing, but he should still be able to get to it.
   final String message;
   final VoidCallback? onRetry;
 
   @override
+  State<ErrorNote> createState() => _ErrorNoteState();
+}
+
+class _ErrorNoteState extends State<ErrorNote> {
+  bool _detail = false;
+
+  @override
   Widget build(BuildContext context) {
+    final L10n l = L10nScope.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final Color line = scheme.onSurface.withValues(alpha: 0.1);
     return Container(
-      margin: const EdgeInsets.only(top: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
       decoration: BoxDecoration(
-        color: scheme.errorContainer.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.error.withValues(alpha: 0.35)),
+        color: dark ? Palette.surfaceAlt : Palette.surfaceAltLight,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: line),
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(Icons.error_outline_rounded, size: 18, color: scheme.error),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: appText(
-                size: 13,
-                color: scheme.onErrorContainer,
-                height: 1.4,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: scheme.onSurface.withValues(alpha: 0.06),
+                ),
+                child: Icon(
+                  Icons.bolt_outlined,
+                  size: 15,
+                  color: scheme.onSurface.withValues(alpha: 0.6),
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      l.errorTitle,
+                      style: appText(
+                        size: 14,
+                        weight: FontWeight.w600,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      l.errorBody,
+                      style: appText(
+                        size: 12.5,
+                        color: scheme.onSurface.withValues(alpha: 0.55),
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: <Widget>[
+              if (widget.onRetry != null)
+                _QuietAction(
+                  icon: Icons.refresh_rounded,
+                  label: l.retryLabel,
+                  onTap: widget.onRetry!,
+                ),
+              const SizedBox(width: 8),
+              _QuietAction(
+                icon: _detail
+                    ? Icons.keyboard_arrow_up_rounded
+                    : Icons.keyboard_arrow_down_rounded,
+                label: l.errorDetails,
+                onTap: () => setState(() => _detail = !_detail),
+              ),
+            ],
+          ),
+          if (_detail)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  color: scheme.onSurface.withValues(alpha: 0.04),
+                ),
+                child: SelectableText(
+                  widget.message,
+                  textDirection: TextDirection.ltr,
+                  style: const TextStyle(
+                    fontFamily: 'JetBrainsMono',
+                    fontSize: 11,
+                    height: 1.5,
+                  ),
+                ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuietAction extends StatelessWidget {
+  const _QuietAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: scheme.onSurface.withValues(alpha: 0.12),
           ),
-          if (onRetry != null) ...<Widget>[
-            const SizedBox(width: 8),
-            GestureDetector(
-              onTap: onRetry,
-              child: Icon(Icons.refresh_rounded, size: 18, color: scheme.error),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(icon, size: 14, color: scheme.onSurface.withValues(alpha: 0.7)),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: appText(
+                size: 12,
+                weight: FontWeight.w600,
+                color: scheme.onSurface.withValues(alpha: 0.75),
+              ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }

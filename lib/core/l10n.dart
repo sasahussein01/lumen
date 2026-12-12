@@ -44,6 +44,34 @@ class L10n {
   String get searchInMessages => _s('الرسائل', 'MESSAGES');
   String get searchJump => _s('افتح المحادثة', 'Open chat');
   String get sourcesLabel => _s('المصادر', 'Sources');
+  String get open => _s('افتح', 'Open');
+  String get openWithPhone =>
+      _s('الملف ده بيتفتح بتطبيق الجهاز', 'This file opens in your phone app');
+  String get licensesTitle => _s('تراخيص Lumen', 'Lumen licenses');
+  String get errorTitle => _s('الرد مقطوع', 'The reply stopped');
+  String get errorBody => _s(
+    'حصلت مشكلة قبل ما الرد يكمل. جرّب تاني، أو افتح التفاصيل لو عايز تعرف '
+        'السبب.',
+    'Something broke before the reply finished. Try again, or open the '
+        'details to see why.',
+  );
+  String get errorDetails => _s('التفاصيل', 'Details');
+  String get licensesIntro => _s(
+    'دي الحاجات اللي التطبيق بيستخدمها فعلاً و الترخيص اللي بتشتغل تحته. '
+        'مفيش هنا أي حاجة مش موجودة في التطبيق.',
+    'What the app actually ships with, and the licence each piece runs under. '
+        'Nothing is listed that is not in the app.',
+  );
+  String get licensesPackages => _s('المكتبات', 'PACKAGES');
+  String get licensesFonts => _s('الخطوط', 'FONTS');
+  String get licensesSfNote => _s(
+    'خط SF Pro من آبل و مرخّص للاستخدام جوه تطبيقات آبل بس. هو مستخدم دلوقتي '
+        'في التطبيق، و لازم يتشال أو يتبدل بخط حر قبل ما التطبيق يتنشر لأي حد '
+        'غيرك.',
+    'SF Pro belongs to Apple and is licensed for use inside Apple platform '
+        'apps. It is in the app now and has to be replaced with a freely '
+        'licensed face before the app is shared with anyone else.',
+  );
   String thinkingFor(int s) => _s('بيفكر · ${_n(s)} ث', 'Thinking · ${s}s');
   String thoughtFor(int s) => _s('فكر ${_n(s)} ث', 'Thought for ${s}s');
   String _n(int v) => v.toString();

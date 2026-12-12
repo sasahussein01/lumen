@@ -420,6 +420,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> renameWorkspaceFile(String path, String newName) async {
+    await repo.renameWorkspaceFile(path, newName);
+    workspaceVersion++;
+    notifyListeners();
+  }
+
   Future<void> deleteWorkspaceFile(String path) async {
     await repo.deleteWorkspaceFile(path);
     workspaceVersion++;
