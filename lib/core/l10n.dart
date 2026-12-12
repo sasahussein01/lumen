@@ -9,7 +9,8 @@ class L10n {
   String _s(String ar, String en) => arabic ? ar : en;
 
   String get appName => 'Lumen';
-  String get tagline => _s('مساعدك الشخصي على جهازك', 'Your personal assistant on this device');
+  String get tagline =>
+      _s('مساعدك الشخصي على جهازك', 'Your personal assistant on this device');
   String get newChat => _s('محادثة جديدة', 'New chat');
   String get workspace => _s('مساحة العمل', 'Workspace');
   String get settings => _s('الإعدادات', 'Settings');
@@ -17,7 +18,10 @@ class L10n {
   String get editProfile => _s('تعديل الملف', 'Edit profile');
   String get recentChats => _s('المحادثات', 'Chats');
   String get noChatsTitle => _s('مفيش محادثات لسه', 'No chats yet');
-  String get noChatsBody => _s('ابدأ محادثة جديدة و اسأل أي حاجة', 'Start a new chat and ask anything');
+  String get noChatsBody => _s(
+    'ابدأ محادثة جديدة و اسأل أي حاجة',
+    'Start a new chat and ask anything',
+  );
   String get delete => _s('حذف', 'Delete');
   String get rename => _s('إعادة تسمية', 'Rename');
   String get cancel => _s('إلغاء', 'Cancel');
@@ -30,11 +34,15 @@ class L10n {
   String get attachFile => _s('إرفاق ملف', 'Attach file');
   String get typeMessage => _s('اكتب رسالة', 'Message');
   String get systemPrompt => _s('برومبت المحادثة', 'Chat prompt');
-  String get systemPromptHint =>
-      _s('تعليمات بتتطبق على كل رسالة في المحادثة دي', 'Instructions applied to every message in this chat');
+  String get systemPromptHint => _s(
+    'تعليمات بتتطبق على كل رسالة في المحادثة دي',
+    'Instructions applied to every message in this chat',
+  );
   String get defaultSystemPrompt => _s('البرومبت الافتراضي', 'Default prompt');
-  String get defaultSystemPromptHint =>
-      _s('بيتطبق تلقائياً على كل محادثة جديدة', 'Applied automatically to every new chat');
+  String get defaultSystemPromptHint => _s(
+    'بيتطبق تلقائياً على كل محادثة جديدة',
+    'Applied automatically to every new chat',
+  );
   String get appearance => _s('المظهر', 'Appearance');
   String get themeMode => _s('وضع العرض', 'Appearance mode');
   String get systemMode => _s('حسب النظام', 'System');
@@ -59,7 +67,8 @@ class L10n {
   String get providerName => _s('الاسم', 'Name');
   String get baseUrl => _s('رابط الـ API', 'API base URL');
   String get apiKey => _s('مفتاح الـ API', 'API key');
-  String get apiKeyHint => _s('سيبها فاضية لو مش محتاجة مفتاح', 'Leave empty if no key is needed');
+  String get apiKeyHint =>
+      _s('سيبها فاضية لو مش محتاجة مفتاح', 'Leave empty if no key is needed');
   String get model => _s('النموذج', 'Model');
   String get fetchModels => _s('تحميل قائمة النماذج', 'Load model list');
   String get testConnection => _s('اختبار الاتصال', 'Test connection');
@@ -86,39 +95,58 @@ class L10n {
   String get copy => _s('نسخ', 'Copy');
   String get copied => _s('اتنسخ', 'Copied');
   String get saveToWorkspace => _s('حفظ في مساحة العمل', 'Save to workspace');
-  String get savedToWorkspace => _s('اتحفظ في مساحة العمل', 'Saved to workspace');
+  String get savedToWorkspace =>
+      _s('اتحفظ في مساحة العمل', 'Saved to workspace');
   String get emptyWorkspace => _s('مساحة العمل فاضية', 'Workspace is empty');
-  String get emptyWorkspaceBody => _s('الملفات اللي تحفظها من الردود أو تضيفها من جهازك هتظهر هنا',
-      'Files you save from replies or add from your device appear here');
+  String get emptyWorkspaceBody => _s(
+    'الملفات اللي تحفظها من الردود أو تضيفها من جهازك هتظهر هنا',
+    'Files you save from replies or add from your device appear here',
+  );
   String get addFile => _s('إضافة ملف', 'Add file');
   String get deleteFile => _s('حذف الملف', 'Delete file');
   String get thinking => _s('بيفكر', 'Thinking');
   String get you => _s('أنت', 'You');
   String get errorOccurred => _s('حصل خطأ', 'Something went wrong');
-  String get noModelSelected => _s('اختار نموذج من الإعدادات الأول', 'Pick a model in settings first');
+  String get noModelSelected =>
+      _s('اختار نموذج من الإعدادات الأول', 'Pick a model in settings first');
   String get today => _s('النهاردة', 'Today');
   String get yesterday => _s('امبارح', 'Yesterday');
   String get clearChat => _s('مسح المحادثة', 'Clear chat');
   String get chatDetails => _s('تفاصيل المحادثة', 'Chat details');
   String get chatTitle => _s('العنوان', 'Title');
   String get deleteChat => _s('حذف المحادثة', 'Delete chat');
-  String get confirmDeleteChat => _s('هتتمسح المحادثة بكل رسائلها. متأكد؟', 'This chat and all its messages will be deleted. Sure?');
-  String get confirmClearAll => _s('هيتم مسح كل المحادثات. متأكد؟', 'All chats will be deleted. Are you sure?');
-  String get confirmClearWorkspace => _s('هيتم مسح كل ملفات مساحة العمل. متأكد؟', 'All workspace files will be deleted. Are you sure?');
+  String get confirmDeleteChat => _s(
+    'هتتمسح المحادثة بكل رسائلها. متأكد؟',
+    'This chat and all its messages will be deleted. Sure?',
+  );
+  String get confirmClearAll => _s(
+    'هيتم مسح كل المحادثات. متأكد؟',
+    'All chats will be deleted. Are you sure?',
+  );
+  String get confirmClearWorkspace => _s(
+    'هيتم مسح كل ملفات مساحة العمل. متأكد؟',
+    'All workspace files will be deleted. Are you sure?',
+  );
   String get remove => _s('إزالة', 'Remove');
   String get profileName => _s('الاسم', 'Name');
   String get profileBio => _s('الوصف', 'Subtitle');
   String get changePhoto => _s('تغيير الصورة', 'Change photo');
-  String get providersEmpty => _s('مفيش مزوّدين. ضيف واحد.', 'No providers yet. Add one.');
+  String get providersEmpty =>
+      _s('مفيش مزوّدين. ضيف واحد.', 'No providers yet. Add one.');
   String get builtinFree => _s('Free.ai (من غير مفتاح)', 'Free.ai (no key)');
   String get openAiCompatible => _s('متوافق مع OpenAI', 'OpenAI compatible');
   String get selectModel => _s('اختيار النموذج', 'Choose model');
   String get promptSaved => _s('البرومبت اتحفظ', 'Prompt saved');
   String get builtIn => _s('افتراضي', 'Default');
-  String get composerHint => _s('اكتب رسالة، أو / للسياق و @ للمصادر', 'Message, or use / for context, @ for resources');
+  String get composerHint => _s(
+    'اكتب رسالة، أو / للسياق و @ للمصادر',
+    'Message, or use / for context, @ for resources',
+  );
   String get greetingMorning => _s('صباح الخير.', 'Good morning.');
-  String get greetingToday => _s('إيه اللي في دماغك النهاردة؟', 'What is on your mind today?');
-  String get greetingBuild => _s('يلا نبني حاجة جديدة.', 'Let us build something new.');
+  String get greetingToday =>
+      _s('إيه اللي في دماغك النهاردة؟', 'What is on your mind today?');
+  String get greetingBuild =>
+      _s('يلا نبني حاجة جديدة.', 'Let us build something new.');
   String get greetingAsk => _s('اسألني أي حاجة.', 'Ask me anything.');
   String get searchChats => _s('ابحث في المحادثات', 'Search chats');
   String get suggestionExplain => _s('اشرحلي فكرة', 'Explain an idea');
@@ -127,29 +155,47 @@ class L10n {
   String get skip => _s('تخطي', 'Skip');
   String get next => _s('التالي', 'Next');
   String get enterApp => _s('ابدأ الاستخدام', 'Enter');
-  String get onboardingWelcome =>
-      _s('مساعدك للمحادثة و الكتابة و الكود.', 'Your assistant for chat, writing and code.');
-  String get onboardingLanguageTitle => _s('اختار اللغة', 'Choose your language');
-  String get onboardingLanguageBody =>
-      _s('هتتغير لغة التطبيق و اتجاه النص فوراً، و تقدر تغيرها بعدين من الإعدادات.', 'The app language and text direction change right away, and you can change it later in settings.');
+  String get onboardingWelcome => _s(
+    'مساعدك للمحادثة و الكتابة و الكود.',
+    'Your assistant for chat, writing and code.',
+  );
+  String get onboardingLanguageTitle =>
+      _s('اختار اللغة', 'Choose your language');
+  String get onboardingLanguageBody => _s(
+    'هتتغير لغة التطبيق و اتجاه النص فوراً، و تقدر تغيرها بعدين من الإعدادات.',
+    'The app language and text direction change right away, and you can change it later in settings.',
+  );
   String get onboardingReadyTitle => _s('كل حاجة جاهزة', 'Everything is ready');
-  String get onboardingFeatureChat =>
-      _s('محادثات بترد كلمة بكلمة، و كل محادثة ليها برومبتها.', 'Chats that stream word by word, each with its own prompt.');
-  String get onboardingFeatureWorkspace =>
-      _s('مساحة عمل تحفظ فيها الأكواد و الملفات من الردود.', 'A workspace that keeps code and files from replies.');
-  String get onboardingFeatureModels =>
-      _s('نماذج جاهزة من غير مفاتيح، و أي مزوّد متوافق مع OpenAI.', 'Ready models with no keys, plus any OpenAI-compatible provider.');
-  String stepsTitle(int n) => arabic ? 'نفّذ $n خطوة' : (n == 1 ? 'Ran 1 step' : 'Ran $n steps');
+  String get onboardingFeatureChat => _s(
+    'محادثات بترد كلمة بكلمة، و كل محادثة ليها برومبتها.',
+    'Chats that stream word by word, each with its own prompt.',
+  );
+  String get onboardingFeatureWorkspace => _s(
+    'مساحة عمل تحفظ فيها الأكواد و الملفات من الردود.',
+    'A workspace that keeps code and files from replies.',
+  );
+  String get onboardingFeatureModels => _s(
+    'نماذج جاهزة من غير مفاتيح، و أي مزوّد متوافق مع OpenAI.',
+    'Ready models with no keys, plus any OpenAI-compatible provider.',
+  );
+  String stepsTitle(int n) =>
+      arabic ? 'نفّذ $n خطوة' : (n == 1 ? 'Ran 1 step' : 'Ran $n steps');
   String get pinned => _s('مثبتة', 'Pinned');
-  String get exportDone => _s('التصدير اتحفظ في مساحة العمل', 'Export saved to the workspace');
-  String get noProvider => _s('ضيف مزوّد من الإعدادات', 'Add a provider in settings');
-  String get replyLanguageNote =>
-      _s('الردود بتجيلك بنفس لغة سؤالك', 'Replies follow the language you write in');
+  String get exportDone =>
+      _s('التصدير اتحفظ في مساحة العمل', 'Export saved to the workspace');
+  String get noProvider =>
+      _s('ضيف مزوّد من الإعدادات', 'Add a provider in settings');
+  String get replyLanguageNote => _s(
+    'الردود بتجيلك بنفس لغة سؤالك',
+    'Replies follow the language you write in',
+  );
   String get showMore => _s('المزيد', 'More');
   String get newChatHint => _s('اسأل أي حاجة', 'Ask anything');
 
-  String chatsCount(int n) => arabic ? '$n محادثة' : (n == 1 ? '1 chat' : '$n chats');
-  String messagesCount(int n) => arabic ? '$n رسالة' : (n == 1 ? '1 message' : '$n messages');
+  String chatsCount(int n) =>
+      arabic ? '$n محادثة' : (n == 1 ? '1 chat' : '$n chats');
+  String messagesCount(int n) =>
+      arabic ? '$n رسالة' : (n == 1 ? '1 message' : '$n messages');
   String get pinnedLabel => _s('مثبتة', 'Pinned');
 }
 
@@ -159,10 +205,12 @@ class L10nScope extends InheritedWidget {
   final L10n l10n;
 
   static L10n of(BuildContext context) {
-    final L10nScope? scope = context.dependOnInheritedWidgetOfExactType<L10nScope>();
+    final L10nScope? scope = context
+        .dependOnInheritedWidgetOfExactType<L10nScope>();
     return scope?.l10n ?? const L10n(false);
   }
 
   @override
-  bool updateShouldNotify(L10nScope oldWidget) => oldWidget.l10n.arabic != l10n.arabic;
+  bool updateShouldNotify(L10nScope oldWidget) =>
+      oldWidget.l10n.arabic != l10n.arabic;
 }

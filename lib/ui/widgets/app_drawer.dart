@@ -35,12 +35,16 @@ class AppDrawerOverlay extends StatefulWidget {
   State<AppDrawerOverlay> createState() => _AppDrawerOverlayState();
 }
 
-class _AppDrawerOverlayState extends State<AppDrawerOverlay> with SingleTickerProviderStateMixin {
+class _AppDrawerOverlayState extends State<AppDrawerOverlay>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 340),
   );
-  late final Animation<double> _curve = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
+  late final Animation<double> _curve = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOutCubic,
+  );
 
   @override
   void initState() {
@@ -81,7 +85,10 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay> with SingleTickerPr
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: SlideTransition(
-            position: Tween<Offset>(begin: const Offset(-1, 0), end: Offset.zero).animate(_curve),
+            position: Tween<Offset>(
+              begin: const Offset(-1, 0),
+              end: Offset.zero,
+            ).animate(_curve),
             child: SizedBox(
               width: width > 380 ? 380 : width,
               child: ClipRRect(
@@ -95,7 +102,9 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay> with SingleTickerPr
                     decoration: BoxDecoration(
                       color: scheme.surface.withValues(alpha: 0.72),
                       border: Border(
-                        right: BorderSide(color: scheme.onSurface.withValues(alpha: 0.06)),
+                        right: BorderSide(
+                          color: scheme.onSurface.withValues(alpha: 0.06),
+                        ),
                       ),
                     ),
                     child: SafeArea(
@@ -117,7 +126,10 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay> with SingleTickerPr
                                     ),
                                   ),
                                 ),
-                                GlassCloseButton(onPressed: widget.onClose, color: scheme.onSurface),
+                                GlassCloseButton(
+                                  onPressed: widget.onClose,
+                                  color: scheme.onSurface,
+                                ),
                               ],
                             ),
                             const SizedBox(height: 26),
@@ -133,9 +145,12 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay> with SingleTickerPr
                               accent: widget.accent,
                               onTap: () {
                                 widget.onClose();
-                                Navigator.of(context).push<void>(GlassPageRoute(
-                                  builder: (BuildContext context) => WorkspacePage(state: widget.state),
-                                ));
+                                Navigator.of(context).push<void>(
+                                  GlassPageRoute(
+                                    builder: (BuildContext context) =>
+                                        WorkspacePage(state: widget.state),
+                                  ),
+                                );
                               },
                             ),
                             _DrawerRow(
@@ -144,9 +159,12 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay> with SingleTickerPr
                               accent: widget.accent,
                               onTap: () {
                                 widget.onClose();
-                                Navigator.of(context).push<void>(GlassPageRoute(
-                                  builder: (BuildContext context) => ModelsPage(state: widget.state),
-                                ));
+                                Navigator.of(context).push<void>(
+                                  GlassPageRoute(
+                                    builder: (BuildContext context) =>
+                                        ModelsPage(state: widget.state),
+                                  ),
+                                );
                               },
                             ),
                             _DrawerRow(
@@ -155,18 +173,26 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay> with SingleTickerPr
                               accent: widget.accent,
                               onTap: () {
                                 widget.onClose();
-                                Navigator.of(context).push<void>(GlassPageRoute(
-                                  builder: (BuildContext context) => SettingsPage(state: widget.state),
-                                ));
+                                Navigator.of(context).push<void>(
+                                  GlassPageRoute(
+                                    builder: (BuildContext context) =>
+                                        SettingsPage(state: widget.state),
+                                  ),
+                                );
                               },
                             ),
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: 14),
-                              child: Divider(color: scheme.onSurface.withValues(alpha: 0.08), height: 1),
+                              child: Divider(
+                                color: scheme.onSurface.withValues(alpha: 0.08),
+                                height: 1,
+                              ),
                             ),
                             Container(
                               height: 40,
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
                               decoration: BoxDecoration(
                                 color: scheme.onSurface.withValues(alpha: 0.05),
                                 borderRadius: BorderRadius.circular(12),
@@ -177,14 +203,18 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay> with SingleTickerPr
                                   Icon(
                                     Icons.search_rounded,
                                     size: 17,
-                                    color: scheme.onSurface.withValues(alpha: 0.35),
+                                    color: scheme.onSurface.withValues(
+                                      alpha: 0.35,
+                                    ),
                                   ),
                                   const SizedBox(width: 8),
                                   Text(
                                     l.searchChats,
                                     style: appText(
                                       size: 13.5,
-                                      color: scheme.onSurface.withValues(alpha: 0.35),
+                                      color: scheme.onSurface.withValues(
+                                        alpha: 0.35,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -199,7 +229,9 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay> with SingleTickerPr
                                     style: appText(
                                       size: 13,
                                       weight: FontWeight.w600,
-                                      color: scheme.onSurface.withValues(alpha: 0.45),
+                                      color: scheme.onSurface.withValues(
+                                        alpha: 0.45,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -207,13 +239,20 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay> with SingleTickerPr
                                   '${widget.state.conversations.length}',
                                   style: appText(
                                     size: 12.5,
-                                    color: scheme.onSurface.withValues(alpha: 0.35),
+                                    color: scheme.onSurface.withValues(
+                                      alpha: 0.35,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 6),
-                            Expanded(child: _RecentsList(state: widget.state, onOpenChat: widget.onOpenChat)),
+                            Expanded(
+                              child: _RecentsList(
+                                state: widget.state,
+                                onOpenChat: widget.onOpenChat,
+                              ),
+                            ),
                             const SizedBox(height: 10),
                             Row(
                               children: <Widget>[
@@ -227,7 +266,8 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay> with SingleTickerPr
                                         borderRadius: BorderRadius.circular(25),
                                       ),
                                       child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
                                         children: <Widget>[
                                           Text(
                                             l.newChat,
@@ -238,7 +278,11 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay> with SingleTickerPr
                                             ),
                                           ),
                                           const SizedBox(width: 8),
-                                          Icon(Icons.add_rounded, size: 18, color: scheme.surface),
+                                          Icon(
+                                            Icons.add_rounded,
+                                            size: 18,
+                                            color: scheme.surface,
+                                          ),
                                         ],
                                       ),
                                     ),
@@ -248,9 +292,12 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay> with SingleTickerPr
                                 GestureDetector(
                                   onTap: () {
                                     widget.onClose();
-                                    Navigator.of(context).push<void>(GlassPageRoute(
-                                      builder: (BuildContext context) => ProfilePage(state: widget.state),
-                                    ));
+                                    Navigator.of(context).push<void>(
+                                      GlassPageRoute(
+                                        builder: (BuildContext context) =>
+                                            ProfilePage(state: widget.state),
+                                      ),
+                                    );
                                   },
                                   child: AvatarCircle(
                                     settings: widget.state.settings,
@@ -262,16 +309,21 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay> with SingleTickerPr
                                 GestureDetector(
                                   onTap: () {
                                     widget.onClose();
-                                    Navigator.of(context).push<void>(GlassPageRoute(
-                                      builder: (BuildContext context) => SettingsPage(state: widget.state),
-                                    ));
+                                    Navigator.of(context).push<void>(
+                                      GlassPageRoute(
+                                        builder: (BuildContext context) =>
+                                            SettingsPage(state: widget.state),
+                                      ),
+                                    );
                                   },
                                   child: Padding(
                                     padding: const EdgeInsets.all(8),
                                     child: Icon(
                                       Icons.settings_outlined,
                                       size: 21,
-                                      color: scheme.onSurface.withValues(alpha: 0.6),
+                                      color: scheme.onSurface.withValues(
+                                        alpha: 0.6,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -318,11 +370,19 @@ class _DrawerRow extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: appText(size: 21, weight: FontWeight.w500, color: scheme.onSurface),
+                style: appText(
+                  size: 21,
+                  weight: FontWeight.w500,
+                  color: scheme.onSurface,
+                ),
               ),
             ),
             const SizedBox(width: 14),
-            Icon(icon, size: 23, color: scheme.onSurface.withValues(alpha: 0.75)),
+            Icon(
+              icon,
+              size: 23,
+              color: scheme.onSurface.withValues(alpha: 0.75),
+            ),
           ],
         ),
       ),
@@ -345,7 +405,10 @@ class _RecentsList extends StatelessWidget {
         alignment: AlignmentDirectional.topStart,
         child: Text(
           L10nScope.of(context).noChatsTitle,
-          style: appText(size: 13, color: scheme.onSurface.withValues(alpha: 0.4)),
+          style: appText(
+            size: 13,
+            color: scheme.onSurface.withValues(alpha: 0.4),
+          ),
         ),
       );
     }
@@ -363,10 +426,15 @@ class _RecentsList extends StatelessWidget {
               children: <Widget>[
                 Expanded(
                   child: Text(
-                    conv.title.isEmpty ? L10nScope.of(context).newChat : conv.title,
+                    conv.title.isEmpty
+                        ? L10nScope.of(context).newChat
+                        : conv.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: appText(size: 14, color: scheme.onSurface.withValues(alpha: 0.8)),
+                    style: appText(
+                      size: 14,
+                      color: scheme.onSurface.withValues(alpha: 0.8),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),

@@ -58,30 +58,111 @@ class CodePalette {
 
 const Set<String> _kKeywords = <String>{
   // shared
-  'if', 'else', 'for', 'while', 'do', 'switch', 'case', 'default', 'break', 'continue',
-  'return', 'try', 'catch', 'finally', 'throw', 'new', 'delete', 'in', 'of', 'is', 'as',
-  'class', 'extends', 'implements', 'with', 'mixin', 'enum', 'interface', 'abstract',
-  'void', 'var', 'final', 'const', 'static', 'late', 'required', 'async', 'await', 'yield',
+  'if',
+  'else',
+  'for',
+  'while',
+  'do',
+  'switch',
+  'case',
+  'default',
+  'break',
+  'continue',
+  'return',
+  'try',
+  'catch',
+  'finally',
+  'throw',
+  'new',
+  'delete',
+  'in',
+  'of',
+  'is',
+  'as',
+  'class',
+  'extends',
+  'implements',
+  'with',
+  'mixin',
+  'enum',
+  'interface',
+  'abstract',
+  'void',
+  'var',
+  'final',
+  'const',
+  'static',
+  'late',
+  'required',
+  'async',
+  'await',
+  'yield',
   'import', 'from', 'library', 'part', 'show', 'hide',
   'true', 'false', 'null', 'this', 'super', 'get', 'set', 'operator',
   // python / shell / yaml
-  'def', 'elif', 'except', 'lambda', 'pass', 'raise', 'global', 'nonlocal', 'assert', 'del',
+  'def',
+  'elif',
+  'except',
+  'lambda',
+  'pass',
+  'raise',
+  'global',
+  'nonlocal',
+  'assert',
+  'del',
   'and', 'or', 'not', 'None', 'True', 'False', 'print',
-  'function', 'let', 'typeof', 'instanceof', 'public', 'private', 'protected', 'readonly',
+  'function',
+  'let',
+  'typeof',
+  'instanceof',
+  'public',
+  'private',
+  'protected',
+  'readonly',
   'echo', 'then', 'fi', 'done', 'export', 'source', 'local',
   'uses', 'steps', 'jobs', 'run',
 };
 
 const Set<String> _kTypes = <String>{
-  'String', 'int', 'double', 'bool', 'num', 'List', 'Map', 'Set', 'Future', 'Stream',
-  'Widget', 'BuildContext', 'Object', 'dynamic', 'never',
-  'number', 'string', 'boolean', 'any', 'unknown', 'Promise', 'Array',
-  'str', 'bytes', 'float', 'dict', 'list', 'tuple',
+  'String',
+  'int',
+  'double',
+  'bool',
+  'num',
+  'List',
+  'Map',
+  'Set',
+  'Future',
+  'Stream',
+  'Widget',
+  'BuildContext',
+  'Object',
+  'dynamic',
+  'never',
+  'number',
+  'string',
+  'boolean',
+  'any',
+  'unknown',
+  'Promise',
+  'Array',
+  'str',
+  'bytes',
+  'float',
+  'dict',
+  'list',
+  'tuple',
 };
 
-List<TextSpan> highlightCode(String code, String language, CodePalette p, double fontSize) {
+List<TextSpan> highlightCode(
+  String code,
+  String language,
+  CodePalette p,
+  double fontSize,
+) {
   final String lang = language.toLowerCase();
-  final bool hashComments = lang.contains('py') ||
+  final bool hashComments =
+      lang.contains('py') ||
       lang.contains('sh') ||
       lang.contains('bash') ||
       lang.contains('yaml') ||
@@ -94,16 +175,26 @@ List<TextSpan> highlightCode(String code, String language, CodePalette p, double
 
   void emit(Color color) {
     if (buf.isEmpty) return;
-    spans.add(TextSpan(
-      text: buf.toString(),
-      style: TextStyle(color: color, fontFamily: 'JetBrainsMono', fontSize: fontSize, height: 1.65),
-    ));
+    spans.add(
+      TextSpan(
+        text: buf.toString(),
+        style: TextStyle(
+          color: color,
+          fontFamily: 'JetBrainsMono',
+          fontSize: fontSize,
+          height: 1.65,
+        ),
+      ),
+    );
     buf.clear();
   }
 
   bool isWordStart(String c) {
     final int u = c.codeUnitAt(0);
-    return (u >= 65 && u <= 90) || (u >= 97 && u <= 122) || c == '_' || c == r'$';
+    return (u >= 65 && u <= 90) ||
+        (u >= 97 && u <= 122) ||
+        c == '_' ||
+        c == r'$';
   }
 
   bool isWordPart(String c) {
@@ -125,10 +216,17 @@ List<TextSpan> highlightCode(String code, String language, CodePalette p, double
       emit(p.plain);
       final int end = code.indexOf('\n', i);
       final int stop = end == -1 ? code.length : end;
-      spans.add(TextSpan(
-        text: code.substring(i, stop),
-        style: TextStyle(color: p.comment, fontFamily: 'JetBrainsMono', fontSize: fontSize, height: 1.65),
-      ));
+      spans.add(
+        TextSpan(
+          text: code.substring(i, stop),
+          style: TextStyle(
+            color: p.comment,
+            fontFamily: 'JetBrainsMono',
+            fontSize: fontSize,
+            height: 1.65,
+          ),
+        ),
+      );
       i = stop;
       continue;
     }
@@ -136,10 +234,17 @@ List<TextSpan> highlightCode(String code, String language, CodePalette p, double
       emit(p.plain);
       final int end = code.indexOf('\n', i);
       final int stop = end == -1 ? code.length : end;
-      spans.add(TextSpan(
-        text: code.substring(i, stop),
-        style: TextStyle(color: p.comment, fontFamily: 'JetBrainsMono', fontSize: fontSize, height: 1.65),
-      ));
+      spans.add(
+        TextSpan(
+          text: code.substring(i, stop),
+          style: TextStyle(
+            color: p.comment,
+            fontFamily: 'JetBrainsMono',
+            fontSize: fontSize,
+            height: 1.65,
+          ),
+        ),
+      );
       i = stop;
       continue;
     }
@@ -147,10 +252,17 @@ List<TextSpan> highlightCode(String code, String language, CodePalette p, double
       emit(p.plain);
       final int end = code.indexOf('*/', i + 2);
       final int stop = end == -1 ? code.length : end + 2;
-      spans.add(TextSpan(
-        text: code.substring(i, stop),
-        style: TextStyle(color: p.comment, fontFamily: 'JetBrainsMono', fontSize: fontSize, height: 1.65),
-      ));
+      spans.add(
+        TextSpan(
+          text: code.substring(i, stop),
+          style: TextStyle(
+            color: p.comment,
+            fontFamily: 'JetBrainsMono',
+            fontSize: fontSize,
+            height: 1.65,
+          ),
+        ),
+      );
       i = stop;
       continue;
     }
@@ -158,10 +270,17 @@ List<TextSpan> highlightCode(String code, String language, CodePalette p, double
       emit(p.plain);
       final int end = code.indexOf('-->', i + 4);
       final int stop = end == -1 ? code.length : end + 3;
-      spans.add(TextSpan(
-        text: code.substring(i, stop),
-        style: TextStyle(color: p.comment, fontFamily: 'JetBrainsMono', fontSize: fontSize, height: 1.65),
-      ));
+      spans.add(
+        TextSpan(
+          text: code.substring(i, stop),
+          style: TextStyle(
+            color: p.comment,
+            fontFamily: 'JetBrainsMono',
+            fontSize: fontSize,
+            height: 1.65,
+          ),
+        ),
+      );
       i = stop;
       continue;
     }
@@ -183,10 +302,17 @@ List<TextSpan> highlightCode(String code, String language, CodePalette p, double
         if (code[j] == '\n' && quote != '`') break;
         j++;
       }
-      spans.add(TextSpan(
-        text: code.substring(i, j),
-        style: TextStyle(color: p.string, fontFamily: 'JetBrainsMono', fontSize: fontSize, height: 1.65),
-      ));
+      spans.add(
+        TextSpan(
+          text: code.substring(i, j),
+          style: TextStyle(
+            color: p.string,
+            fontFamily: 'JetBrainsMono',
+            fontSize: fontSize,
+            height: 1.65,
+          ),
+        ),
+      );
       i = j;
       continue;
     }
@@ -195,13 +321,21 @@ List<TextSpan> highlightCode(String code, String language, CodePalette p, double
     if (isDigit(c)) {
       emit(p.plain);
       int j = i;
-      while (j < code.length && (isDigit(code[j]) || code[j] == '.' || code[j] == '_')) {
+      while (j < code.length &&
+          (isDigit(code[j]) || code[j] == '.' || code[j] == '_')) {
         j++;
       }
-      spans.add(TextSpan(
-        text: code.substring(i, j),
-        style: TextStyle(color: p.number, fontFamily: 'JetBrainsMono', fontSize: fontSize, height: 1.65),
-      ));
+      spans.add(
+        TextSpan(
+          text: code.substring(i, j),
+          style: TextStyle(
+            color: p.number,
+            fontFamily: 'JetBrainsMono',
+            fontSize: fontSize,
+            height: 1.65,
+          ),
+        ),
+      );
       i = j;
       continue;
     }
@@ -215,15 +349,29 @@ List<TextSpan> highlightCode(String code, String language, CodePalette p, double
       while (j < code.length && (isWordPart(code[j]) || code[j] == '-')) {
         j++;
       }
-      spans.add(TextSpan(
-        text: code.substring(i, nameStart),
-        style: TextStyle(color: p.punctuation, fontFamily: 'JetBrainsMono', fontSize: fontSize, height: 1.65),
-      ));
+      spans.add(
+        TextSpan(
+          text: code.substring(i, nameStart),
+          style: TextStyle(
+            color: p.punctuation,
+            fontFamily: 'JetBrainsMono',
+            fontSize: fontSize,
+            height: 1.65,
+          ),
+        ),
+      );
       if (j > nameStart) {
-        spans.add(TextSpan(
-          text: code.substring(nameStart, j),
-          style: TextStyle(color: p.tag, fontFamily: 'JetBrainsMono', fontSize: fontSize, height: 1.65),
-        ));
+        spans.add(
+          TextSpan(
+            text: code.substring(nameStart, j),
+            style: TextStyle(
+              color: p.tag,
+              fontFamily: 'JetBrainsMono',
+              fontSize: fontSize,
+              height: 1.65,
+            ),
+          ),
+        );
       }
       i = j;
       continue;
@@ -249,10 +397,17 @@ List<TextSpan> highlightCode(String code, String language, CodePalette p, double
         }
         if (k < code.length && code[k] == '(') color = p.function;
       }
-      spans.add(TextSpan(
-        text: word,
-        style: TextStyle(color: color, fontFamily: 'JetBrainsMono', fontSize: fontSize, height: 1.65),
-      ));
+      spans.add(
+        TextSpan(
+          text: word,
+          style: TextStyle(
+            color: color,
+            fontFamily: 'JetBrainsMono',
+            fontSize: fontSize,
+            height: 1.65,
+          ),
+        ),
+      );
       i = j;
       continue;
     }

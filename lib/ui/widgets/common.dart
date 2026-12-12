@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-
 import '../../core/app_settings.dart';
 import '../../core/theme.dart';
 
@@ -49,7 +48,8 @@ class AvatarCircle extends StatelessWidget {
     if (name.isEmpty) return 'L';
     final List<String> parts = name.split(RegExp(r'\s+'));
     if (parts.length == 1) return parts.first.characters.first.toUpperCase();
-    return (parts.first.characters.first + parts[1].characters.first).toUpperCase();
+    return (parts.first.characters.first + parts[1].characters.first)
+        .toUpperCase();
   }
 
   @override
@@ -66,17 +66,28 @@ class AvatarCircle extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: <Color>[accent, Color.lerp(accent, Colors.black, 0.28)!],
         ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(color: accent.withValues(alpha: 0.35), blurRadius: 18, offset: const Offset(0, 6)),
-        ],
+        border: Border.all(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0x1FFFFFFF)
+              : const Color(0x14000000),
+        ),
       ),
       child: ClipOval(
         child: hasFile
-            ? Image.file(File(path), fit: BoxFit.cover, width: size, height: size)
+            ? Image.file(
+                File(path),
+                fit: BoxFit.cover,
+                width: size,
+                height: size,
+              )
             : Center(
                 child: Text(
                   _initials,
-                  style: appText(size: size * 0.36, weight: FontWeight.w600, color: Colors.white),
+                  style: appText(
+                    size: size * 0.36,
+                    weight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
                 ),
               ),
       ),
@@ -92,7 +103,9 @@ class SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color color = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55);
+    final Color color = Theme.of(
+      context,
+    ).colorScheme.onSurface.withValues(alpha: 0.55);
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 18, 8, 8),
       child: Row(
@@ -100,10 +113,15 @@ class SectionLabel extends StatelessWidget {
           Expanded(
             child: Text(
               text.toUpperCase(),
-              style: appText(size: 11.5, weight: FontWeight.w600, color: color, letterSpacing: 1.1),
+              style: appText(
+                size: 11.5,
+                weight: FontWeight.w600,
+                color: color,
+                letterSpacing: 1.1,
+              ),
             ),
           ),
-          if (trailing != null) trailing!,
+          ?trailing,
         ],
       ),
     );
@@ -127,7 +145,11 @@ class CupertinoChevron extends StatelessWidget {
 }
 
 class GlassCloseButton extends StatelessWidget {
-  const GlassCloseButton({super.key, required this.onPressed, required this.color});
+  const GlassCloseButton({
+    super.key,
+    required this.onPressed,
+    required this.color,
+  });
 
   final VoidCallback onPressed;
   final Color color;
@@ -139,7 +161,11 @@ class GlassCloseButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(18),
       child: Padding(
         padding: const EdgeInsets.all(6),
-        child: Icon(Icons.close_rounded, size: 21, color: color.withValues(alpha: 0.7)),
+        child: Icon(
+          Icons.close_rounded,
+          size: 21,
+          color: color.withValues(alpha: 0.7),
+        ),
       ),
     );
   }

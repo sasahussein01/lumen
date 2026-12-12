@@ -39,7 +39,10 @@ class HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  Color get _accent => accentColorOf(widget.state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark);
+  Color get _accent => accentColorOf(
+    widget.state.settings.accent,
+    dark: Theme.of(context).brightness == Brightness.dark,
+  );
 
   /// Chat list previews should read as text, not as raw markdown.
   String _plainPreview(String text) {
@@ -72,7 +75,8 @@ class HomePageState extends State<HomePage> {
     if (!mounted) return;
     await Navigator.of(context).push<void>(
       GlassPageRoute(
-        builder: (BuildContext context) => ChatPage(state: widget.state, conversationId: conv.id),
+        builder: (BuildContext context) =>
+            ChatPage(state: widget.state, conversationId: conv.id),
       ),
     );
     if (message.trim().isNotEmpty || attachments.isNotEmpty) {
@@ -84,7 +88,8 @@ class HomePageState extends State<HomePage> {
     widget.state.activeId = conv.id;
     await Navigator.of(context).push<void>(
       GlassPageRoute(
-        builder: (BuildContext context) => ChatPage(state: widget.state, conversationId: conv.id),
+        builder: (BuildContext context) =>
+            ChatPage(state: widget.state, conversationId: conv.id),
       ),
     );
   }
@@ -96,17 +101,25 @@ class HomePageState extends State<HomePage> {
         break;
       case 1:
         Navigator.of(context).push<void>(
-          GlassPageRoute(builder: (BuildContext context) => WorkspacePage(state: widget.state)),
+          GlassPageRoute(
+            builder: (BuildContext context) =>
+                WorkspacePage(state: widget.state),
+          ),
         );
         break;
       case 2:
         Navigator.of(context).push<void>(
-          GlassPageRoute(builder: (BuildContext context) => ModelsPage(state: widget.state)),
+          GlassPageRoute(
+            builder: (BuildContext context) => ModelsPage(state: widget.state),
+          ),
         );
         break;
       case 3:
         Navigator.of(context).push<void>(
-          GlassPageRoute(builder: (BuildContext context) => SettingsPage(state: widget.state)),
+          GlassPageRoute(
+            builder: (BuildContext context) =>
+                SettingsPage(state: widget.state),
+          ),
         );
         break;
     }
@@ -194,13 +207,17 @@ class HomePageState extends State<HomePage> {
                           style: appText(
                             size: 12,
                             weight: FontWeight.w600,
-                            color: dark ? Palette.textFaint : Palette.textDimLight,
+                            color: dark
+                                ? Palette.textFaint
+                                : Palette.textDimLight,
                             letterSpacing: 0.8,
                           ),
                         ),
                       ),
                       const SizedBox(height: 10),
-                      ...widget.state.conversations.take(4).map((Conversation conv) {
+                      ...widget.state.conversations.take(4).map((
+                        Conversation conv,
+                      ) {
                         return _RecentRow(
                           title: conv.title.isEmpty ? l.newChat : conv.title,
                           subtitle: _plainPreview(conv.lastMessage?.text ?? ''),
@@ -221,7 +238,8 @@ class HomePageState extends State<HomePage> {
                 onAttach: _pickImage,
                 onPickModel: () => openModelPicker(context, widget.state),
                 attachments: _attachments,
-                onRemoveAttachment: (Attachment a) => setState(() => _attachments.remove(a)),
+                onRemoveAttachment: (Attachment a) =>
+                    setState(() => _attachments.remove(a)),
                 streaming: widget.state.streaming,
                 hintText: l.composerHint,
               ),
@@ -231,10 +249,26 @@ class HomePageState extends State<HomePage> {
             index: 0,
             onSelected: _go,
             items: <AppNavItem>[
-              AppNavItem(icon: Icons.chat_bubble_outline_rounded, activeIcon: Icons.chat_bubble_rounded, label: l.recentChats),
-              AppNavItem(icon: Icons.folder_outlined, activeIcon: Icons.folder_rounded, label: l.workspace),
-              AppNavItem(icon: Icons.memory_outlined, activeIcon: Icons.memory_rounded, label: l.models),
-              AppNavItem(icon: Icons.settings_outlined, activeIcon: Icons.settings_rounded, label: l.settings),
+              AppNavItem(
+                icon: Icons.chat_bubble_outline_rounded,
+                activeIcon: Icons.chat_bubble_rounded,
+                label: l.recentChats,
+              ),
+              AppNavItem(
+                icon: Icons.folder_outlined,
+                activeIcon: Icons.folder_rounded,
+                label: l.workspace,
+              ),
+              AppNavItem(
+                icon: Icons.memory_outlined,
+                activeIcon: Icons.memory_rounded,
+                label: l.models,
+              ),
+              AppNavItem(
+                icon: Icons.settings_outlined,
+                activeIcon: Icons.settings_rounded,
+                label: l.settings,
+              ),
             ],
           ),
         ),
@@ -257,7 +291,6 @@ class HomePageState extends State<HomePage> {
   }
 }
 
-
 class _Suggestion extends StatelessWidget {
   const _Suggestion({
     required this.label,
@@ -272,7 +305,8 @@ class _Suggestion extends StatelessWidget {
   final Color accent;
 
   @override
-  Widget build(BuildContext context) => AppChip(label: label, icon: icon, onTap: onTap);
+  Widget build(BuildContext context) =>
+      AppChip(label: label, icon: icon, onTap: onTap);
 }
 
 class _RecentRow extends StatelessWidget {
@@ -301,7 +335,9 @@ class _RecentRow extends StatelessWidget {
           decoration: BoxDecoration(
             color: dark ? Palette.surface : Palette.surfaceLight,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: dark ? Palette.stroke : const Color(0x11000000)),
+            border: Border.all(
+              color: dark ? Palette.stroke : const Color(0x11000000),
+            ),
           ),
           child: Row(
             children: <Widget>[
@@ -329,7 +365,9 @@ class _RecentRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: appText(
                           size: 12.5,
-                          color: dark ? Palette.textFaint : Palette.textDimLight,
+                          color: dark
+                              ? Palette.textFaint
+                              : Palette.textDimLight,
                         ),
                       ),
                     ],

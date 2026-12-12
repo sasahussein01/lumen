@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:lumen/core/app_settings.dart';
@@ -49,10 +48,14 @@ class Lumen extends StatelessWidget {
 ''';
 
 Future<void> _loadFonts() async {
-  final File icons = File('/tmp/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+  final File icons = File(
+    '/tmp/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+  );
   if (icons.existsSync()) {
     final FontLoader material = FontLoader('MaterialIcons')
-      ..addFont(Future<ByteData>.value(ByteData.sublistView(icons.readAsBytesSync())));
+      ..addFont(
+        Future<ByteData>.value(ByteData.sublistView(icons.readAsBytesSync())),
+      );
     await material.load();
   }
   final FontLoader rubik = FontLoader('Rubik')
@@ -131,25 +134,31 @@ Future<AppState> _state(WidgetTester tester) async {
 Widget _host(AppState state, Widget page) {
   final AppSettings s = state.settings;
   return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(s, Brightness.dark),
-      locale: const Locale('ar'),
-      supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
-      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      builder: (BuildContext context, Widget? child) => L10nScope(
-        l10n: const L10n(true),
-        child: child ?? const SizedBox.shrink(),
-      ),
-      home: page,
+    debugShowCheckedModeBanner: false,
+    theme: buildAppTheme(s, Brightness.dark),
+    locale: const Locale('ar'),
+    supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
+    localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    builder: (BuildContext context, Widget? child) => L10nScope(
+      l10n: const L10n(true),
+      child: child ?? const SizedBox.shrink(),
+    ),
+    home: page,
   );
 }
 
-Future<void> _shoot(WidgetTester tester, AppState state, Widget page, String name) async {
-  tester.view.physicalSize = const Size(720, 1560);
+Future<void> _shoot(
+  WidgetTester tester,
+  AppState state,
+  Widget page,
+  String name, {
+  Size logical = const Size(360, 780),
+}) async {
+  tester.view.physicalSize = logical * 2;
   tester.view.devicePixelRatio = 2.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(_host(state, page));
@@ -167,7 +176,10 @@ Future<void> _shoot(WidgetTester tester, AppState state, Widget page, String nam
   });
   await tester.pump(const Duration(milliseconds: 900));
   await tester.pump(const Duration(milliseconds: 600));
-  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name.png'));
+  await expectLater(
+    find.byType(MaterialApp),
+    matchesGoldenFile('goldens/$name.png'),
+  );
 }
 
 void main() {
@@ -234,22 +246,29 @@ void main() {
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
     final AppSettings s = state.settings;
-    await tester.pumpWidget(MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(s, Brightness.light),
-      locale: const Locale('ar'),
-      supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
-      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      builder: (BuildContext context, Widget? child) =>
-          L10nScope(l10n: const L10n(true), child: child ?? const SizedBox.shrink()),
-      home: SettingsPage(state: state),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildAppTheme(s, Brightness.light),
+        locale: const Locale('ar'),
+        supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
+        localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        builder: (BuildContext context, Widget? child) => L10nScope(
+          l10n: const L10n(true),
+          child: child ?? const SizedBox.shrink(),
+        ),
+        home: SettingsPage(state: state),
+      ),
+    );
     await tester.pump(const Duration(milliseconds: 600));
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/10_settings_light.png'));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/10_settings_light.png'),
+    );
   });
 
   testWidgets('chat light', (WidgetTester tester) async {
@@ -259,33 +278,84 @@ void main() {
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
     final AppSettings s = state.settings;
-    await tester.pumpWidget(MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(s, Brightness.light),
-      locale: const Locale('ar'),
-      supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
-      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      builder: (BuildContext context, Widget? child) =>
-          L10nScope(l10n: const L10n(true), child: child ?? const SizedBox.shrink()),
-      home: ChatPage(state: state, conversationId: state.conversations.first.id),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildAppTheme(s, Brightness.light),
+        locale: const Locale('ar'),
+        supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
+        localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        builder: (BuildContext context, Widget? child) => L10nScope(
+          l10n: const L10n(true),
+          child: child ?? const SizedBox.shrink(),
+        ),
+        home: ChatPage(
+          state: state,
+          conversationId: state.conversations.first.id,
+        ),
+      ),
+    );
     await tester.runAsync(() async {
       for (final String path in kFileIconAssets.values) {
         final ByteData data = await rootBundle.load(path);
-        await precacheImage(MemoryImage(data.buffer.asUint8List()), tester.element(find.byType(MaterialApp)));
+        await precacheImage(
+          MemoryImage(data.buffer.asUint8List()),
+          tester.element(find.byType(MaterialApp)),
+        );
       }
       await Future<void>.delayed(const Duration(milliseconds: 60));
     });
     await tester.pump(const Duration(milliseconds: 700));
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/11_chat_light.png'));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/11_chat_light.png'),
+    );
   });
 
   testWidgets('behavior', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     await _shoot(tester, state, BehaviorPage(state: state), '08_behavior');
+  });
+
+  testWidgets('home small phone', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shoot(tester, state, HomePage(state: state), '12_home_360', logical: const Size(360, 720));
+  });
+
+  testWidgets('chat small phone', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shoot(
+      tester,
+      state,
+      ChatPage(state: state, conversationId: state.conversations.first.id),
+      '13_chat_360',
+      logical: const Size(360, 720),
+    );
+  });
+
+  testWidgets('settings tablet', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shoot(tester, state, SettingsPage(state: state), '14_settings_tablet',
+        logical: const Size(820, 1180));
+  });
+
+  testWidgets('home tablet', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shoot(tester, state, HomePage(state: state), '15_home_tablet', logical: const Size(820, 1180));
+  });
+
+  testWidgets('workspace empty', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await tester.runAsync(() async {
+      for (final File f in state.repo.workspaceFiles().toList()) {
+        await state.repo.deleteWorkspaceFile(f.path);
+      }
+    });
+    state.bumpWorkspace();
+    await _shoot(tester, state, WorkspacePage(state: state), '16_workspace_empty');
   });
 }

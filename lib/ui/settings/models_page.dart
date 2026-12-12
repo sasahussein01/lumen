@@ -20,16 +20,22 @@ class ModelsPage extends StatelessWidget {
     return AnimatedBuilder(
       animation: state,
       builder: (BuildContext context, Widget? child) {
-        final Color accent = accentColorOf(state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark);
+        final Color accent = accentColorOf(
+          state.settings.accent,
+          dark: Theme.of(context).brightness == Brightness.dark,
+        );
         return SettingsScaffold(
           title: l.models,
           accent: accent,
           actions: <Widget>[
             GlassIconButton(
               icon: const Icon(Icons.add_rounded, size: 20),
-              onPressed: () => Navigator.of(context).push<void>(GlassPageRoute(
-                builder: (BuildContext context) => ProviderEditPage(state: state),
-              )),
+              onPressed: () => Navigator.of(context).push<void>(
+                GlassPageRoute(
+                  builder: (BuildContext context) =>
+                      ProviderEditPage(state: state),
+                ),
+              ),
               buttonSize: GlassButtonSize.small,
               semanticLabel: l.addProvider,
             ),
@@ -39,32 +45,50 @@ class ModelsPage extends StatelessWidget {
             if (state.providers.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text(l.providersEmpty, style: appText(color: scheme.onSurface)),
+                child: Text(
+                  l.providersEmpty,
+                  style: appText(color: scheme.onSurface),
+                ),
               )
             else
               GlassGroupedSection(
                 surfaceStyle: GlassSurfaceStyle.solid,
                 children: state.providers.map((ProviderConfig provider) {
-                  final bool isDefault = provider.id == state.settings.providerId;
+                  final bool isDefault =
+                      provider.id == state.settings.providerId;
                   return GlassListTile(
                     leading: Icon(
-                      provider.isFreeAi ? Icons.bolt_rounded : Icons.cloud_outlined,
+                      provider.isFreeAi
+                          ? Icons.bolt_rounded
+                          : Icons.cloud_outlined,
                       size: 20,
                       color: accent,
                     ),
                     title: Text(
                       provider.name,
-                      style: appText(size: 15, weight: FontWeight.w500, color: scheme.onSurface),
+                      style: appText(
+                        size: 15,
+                        weight: FontWeight.w500,
+                        color: scheme.onSurface,
+                      ),
                     ),
                     subtitle: Text(
                       '${provider.model.isEmpty ? l.selectModel : provider.model}'
                       '${isDefault ? '  ·  ${l.builtIn}' : ''}',
-                      style: appText(size: 12.5, color: scheme.onSurface.withValues(alpha: 0.5)),
+                      style: appText(
+                        size: 12.5,
+                        color: scheme.onSurface.withValues(alpha: 0.5),
+                      ),
                     ),
-                    trailing: CupertinoChevron(color: scheme.onSurface.withValues(alpha: 0.3)),
-                    onTap: () => Navigator.of(context).push<void>(GlassPageRoute(
-                      builder: (BuildContext context) => ProviderEditPage(state: state, provider: provider),
-                    )),
+                    trailing: CupertinoChevron(
+                      color: scheme.onSurface.withValues(alpha: 0.3),
+                    ),
+                    onTap: () => Navigator.of(context).push<void>(
+                      GlassPageRoute(
+                        builder: (BuildContext context) =>
+                            ProviderEditPage(state: state, provider: provider),
+                      ),
+                    ),
                   );
                 }).toList(),
               ),
@@ -73,7 +97,10 @@ class ModelsPage extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6),
               child: Text(
                 l.replyLanguageNote,
-                style: appText(size: 12.5, color: scheme.onSurface.withValues(alpha: 0.45)),
+                style: appText(
+                  size: 12.5,
+                  color: scheme.onSurface.withValues(alpha: 0.45),
+                ),
               ),
             ),
           ],
@@ -94,12 +121,18 @@ class ProviderEditPage extends StatefulWidget {
 }
 
 class _ProviderEditPageState extends State<ProviderEditPage> {
-  late final TextEditingController _name =
-      TextEditingController(text: widget.provider?.name ?? '');
-  late final TextEditingController _base =
-      TextEditingController(text: widget.provider?.baseUrl ?? 'https://api.openai.com/v1');
-  late final TextEditingController _key = TextEditingController(text: widget.provider?.apiKey ?? '');
-  late final TextEditingController _model = TextEditingController(text: widget.provider?.model ?? '');
+  late final TextEditingController _name = TextEditingController(
+    text: widget.provider?.name ?? '',
+  );
+  late final TextEditingController _base = TextEditingController(
+    text: widget.provider?.baseUrl ?? 'https://api.openai.com/v1',
+  );
+  late final TextEditingController _key = TextEditingController(
+    text: widget.provider?.apiKey ?? '',
+  );
+  late final TextEditingController _model = TextEditingController(
+    text: widget.provider?.model ?? '',
+  );
   List<String> _models = <String>[];
   String? _status;
   bool _busy = false;
@@ -120,14 +153,14 @@ class _ProviderEditPageState extends State<ProviderEditPage> {
   }
 
   ProviderConfig get _draft => ProviderConfig(
-        id: widget.provider?.id ?? newId(),
-        kind: widget.provider?.kind ?? 'openai',
-        name: _name.text.trim().isEmpty ? 'Provider' : _name.text.trim(),
-        baseUrl: _base.text.trim(),
-        apiKey: _key.text.trim(),
-        model: _model.text.trim(),
-        models: _models,
-      );
+    id: widget.provider?.id ?? newId(),
+    kind: widget.provider?.kind ?? 'openai',
+    name: _name.text.trim().isEmpty ? 'Provider' : _name.text.trim(),
+    baseUrl: _base.text.trim(),
+    apiKey: _key.text.trim(),
+    model: _model.text.trim(),
+    models: _models,
+  );
 
   Future<void> _fetch() async {
     setState(() {
@@ -139,9 +172,13 @@ class _ProviderEditPageState extends State<ProviderEditPage> {
       if (!mounted) return;
       setState(() {
         _models = models;
-        _status = models.isEmpty ? L10nScope.of(context).testFailed : '${models.length} models';
+        _status = models.isEmpty
+            ? L10nScope.of(context).testFailed
+            : '${models.length} models';
         _busy = false;
-        if (_model.text.trim().isEmpty && models.isNotEmpty) _model.text = models.first;
+        if (_model.text.trim().isEmpty && models.isNotEmpty) {
+          _model.text = models.first;
+        }
       });
     } catch (e) {
       if (!mounted) return;
@@ -156,11 +193,19 @@ class _ProviderEditPageState extends State<ProviderEditPage> {
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color accent = accentColorOf(widget.state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark);
+    final Color accent = accentColorOf(
+      widget.state.settings.accent,
+      dark: Theme.of(context).brightness == Brightness.dark,
+    );
     final bool isFree = widget.provider?.isFreeAi ?? false;
 
-    Widget field(String label, TextEditingController controller,
-        {String? hint, bool obscure = false, int lines = 1}) {
+    Widget field(
+      String label,
+      TextEditingController controller, {
+      String? hint,
+      bool obscure = false,
+      int lines = 1,
+    }) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 14),
         child: Column(
@@ -222,7 +267,10 @@ class _ProviderEditPageState extends State<ProviderEditPage> {
                   final ProviderConfig draft = _draft;
                   await widget.state.upsertProvider(draft);
                   await widget.state.updateSettings(
-                    widget.state.settings.copyWith(providerId: draft.id, model: draft.model),
+                    widget.state.settings.copyWith(
+                      providerId: draft.id,
+                      model: draft.model,
+                    ),
                   );
                   if (context.mounted) Navigator.of(context).pop();
                 },
@@ -233,7 +281,13 @@ class _ProviderEditPageState extends State<ProviderEditPage> {
         if (_status != null)
           Padding(
             padding: const EdgeInsets.only(top: 14),
-            child: Text(_status!, style: appText(size: 12.5, color: scheme.onSurface.withValues(alpha: 0.6))),
+            child: Text(
+              _status!,
+              style: appText(
+                size: 12.5,
+                color: scheme.onSurface.withValues(alpha: 0.6),
+              ),
+            ),
           ),
         if (_models.isNotEmpty) ...<Widget>[
           const SizedBox(height: 18),
@@ -254,7 +308,11 @@ class _ProviderEditPageState extends State<ProviderEditPage> {
         if (widget.provider != null && !isFree) ...<Widget>[
           const SizedBox(height: 26),
           GlassButton(
-            icon: Icon(Icons.delete_outline_rounded, size: 17, color: scheme.error),
+            icon: Icon(
+              Icons.delete_outline_rounded,
+              size: 17,
+              color: scheme.error,
+            ),
             label: l.delete,
             size: GlassButtonSize.small,
             surfaceStyle: GlassSurfaceStyle.solid,

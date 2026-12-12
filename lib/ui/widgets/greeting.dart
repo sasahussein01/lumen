@@ -46,7 +46,10 @@ class _RotatingGreetingState extends State<RotatingGreeting> {
 
   @override
   Widget build(BuildContext context) {
-    final String phrase = widget.phrases[_index % widget.phrases.length];
+    final String raw = widget.phrases[_index % widget.phrases.length];
+    // A trailing full stop sits on the baseline under Arabic serif and reads as
+    // a stray dot, so greetings carry no final period.
+    final String phrase = raw.replaceFirst(RegExp(r'[.\u06D4]\s*$'), '');
     return SizedBox(
       height: 112,
       child: Center(
@@ -57,7 +60,7 @@ class _RotatingGreetingState extends State<RotatingGreeting> {
           layoutBuilder: (Widget? current, List<Widget> previous) {
             return Stack(
               alignment: Alignment.center,
-              children: <Widget>[...previous, if (current != null) current],
+              children: <Widget>[...previous, ?current],
             );
           },
           transitionBuilder: (Widget child, Animation<double> animation) {

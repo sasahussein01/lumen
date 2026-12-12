@@ -33,7 +33,8 @@ class WorkspacePage extends StatelessWidget {
   Future<void> _preview(BuildContext context, File file) async {
     final L10n l = L10nScope.of(context);
     final String name = file.path.split(Platform.pathSeparator).last;
-    final bool isImage = name.toLowerCase().endsWith('.png') ||
+    final bool isImage =
+        name.toLowerCase().endsWith('.png') ||
         name.toLowerCase().endsWith('.jpg') ||
         name.toLowerCase().endsWith('.jpeg') ||
         name.toLowerCase().endsWith('.webp');
@@ -60,7 +61,11 @@ class WorkspacePage extends StatelessWidget {
                   child: SingleChildScrollView(
                     child: SelectableText(
                       file.readAsStringSync(),
-                      style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 12.5, height: 1.5),
+                      style: const TextStyle(
+                        fontFamily: 'JetBrainsMono',
+                        fontSize: 12.5,
+                        height: 1.5,
+                      ),
                     ),
                   ),
                 ),
@@ -82,7 +87,10 @@ class WorkspacePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color accent = accentColorOf(state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark);
+    final Color accent = accentColorOf(
+      state.settings.accent,
+      dark: Theme.of(context).brightness == Brightness.dark,
+    );
 
     return AnimatedBuilder(
       animation: state,
@@ -105,17 +113,28 @@ class WorkspacePage extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 40, 16, 16),
                 child: Column(
                   children: <Widget>[
-                    Icon(Icons.folder_open_rounded, size: 44, color: scheme.onSurface.withValues(alpha: 0.25)),
+                    Icon(
+                      Icons.folder_open_rounded,
+                      size: 44,
+                      color: scheme.onSurface.withValues(alpha: 0.25),
+                    ),
                     const SizedBox(height: 14),
                     Text(
                       l.emptyWorkspace,
-                      style: appText(size: 16, weight: FontWeight.w600, color: scheme.onSurface),
+                      style: appText(
+                        size: 16,
+                        weight: FontWeight.w600,
+                        color: scheme.onSurface,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       l.emptyWorkspaceBody,
                       textAlign: TextAlign.center,
-                      style: appText(size: 13, color: scheme.onSurface.withValues(alpha: 0.5)),
+                      style: appText(
+                        size: 13,
+                        color: scheme.onSurface.withValues(alpha: 0.5),
+                      ),
                     ),
                   ],
                 ),
@@ -124,7 +143,9 @@ class WorkspacePage extends StatelessWidget {
               GlassGroupedSection(
                 surfaceStyle: GlassSurfaceStyle.solid,
                 children: files.map((File file) {
-                  final String name = file.path.split(Platform.pathSeparator).last;
+                  final String name = file.path
+                      .split(Platform.pathSeparator)
+                      .last;
                   final int bytes = file.statSync().size;
                   return GlassListTile(
                     leading: FileTypeIcon(name: name, size: 22),
@@ -132,13 +153,22 @@ class WorkspacePage extends StatelessWidget {
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: appText(size: 14.5, weight: FontWeight.w500, color: scheme.onSurface),
+                      style: appText(
+                        size: 14.5,
+                        weight: FontWeight.w500,
+                        color: scheme.onSurface,
+                      ),
                     ),
                     subtitle: Text(
                       _size(bytes),
-                      style: appText(size: 12, color: scheme.onSurface.withValues(alpha: 0.5)),
+                      style: appText(
+                        size: 12,
+                        color: scheme.onSurface.withValues(alpha: 0.5),
+                      ),
                     ),
-                    trailing: CupertinoChevron(color: scheme.onSurface.withValues(alpha: 0.3)),
+                    trailing: CupertinoChevron(
+                      color: scheme.onSurface.withValues(alpha: 0.3),
+                    ),
                     onTap: () => _preview(context, file),
                     trailingSwipeActions: <GlassSwipeAction>[
                       GlassSwipeAction(

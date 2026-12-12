@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
@@ -11,33 +10,33 @@ enum BlockKind { paragraph, heading, code, bullets, numbered, quote, divider }
 
 class Block {
   Block.paragraph(this.text)
-      : kind = BlockKind.paragraph,
-        lines = const <String>[],
-        language = '',
-        level = 0;
+    : kind = BlockKind.paragraph,
+      lines = const <String>[],
+      language = '',
+      level = 0;
   Block.heading(this.text, this.level)
-      : kind = BlockKind.heading,
-        lines = const <String>[],
-        language = '';
+    : kind = BlockKind.heading,
+      lines = const <String>[],
+      language = '';
   Block.code(this.text, this.language)
-      : kind = BlockKind.code,
-        lines = const <String>[],
-        level = 0;
+    : kind = BlockKind.code,
+      lines = const <String>[],
+      level = 0;
   Block.list(this.lines, {required this.kind})
-      : text = '',
-        language = '',
-        level = 0;
+    : text = '',
+      language = '',
+      level = 0;
   Block.quote(this.text)
-      : kind = BlockKind.quote,
-        lines = const <String>[],
-        language = '',
-        level = 0;
+    : kind = BlockKind.quote,
+      lines = const <String>[],
+      language = '',
+      level = 0;
   Block.divider()
-      : kind = BlockKind.divider,
-        text = '',
-        lines = const <String>[],
-        language = '',
-        level = 0;
+    : kind = BlockKind.divider,
+      text = '',
+      lines = const <String>[],
+      language = '',
+      level = 0;
 
   final BlockKind kind;
   final String text;
@@ -71,7 +70,11 @@ List<Block> parseMarkdown(String source) {
 
   bool isSpecial(String s) {
     final String t = s.trimLeft();
-    return t.startsWith('```') || t.startsWith('#') || isBullet(s) || isNumbered(s) || t.startsWith('>');
+    return t.startsWith('```') ||
+        t.startsWith('#') ||
+        isBullet(s) ||
+        isNumbered(s) ||
+        t.startsWith('>');
   }
 
   while (i < lines.length) {
@@ -146,7 +149,9 @@ List<Block> parseMarkdown(String source) {
     }
 
     final List<String> buf = <String>[];
-    while (i < lines.length && lines[i].trim().isNotEmpty && !isSpecial(lines[i])) {
+    while (i < lines.length &&
+        lines[i].trim().isNotEmpty &&
+        !isSpecial(lines[i])) {
       buf.add(lines[i]);
       i++;
     }
@@ -172,15 +177,17 @@ List<InlineSpan> inlineSpans(String text, TextStyle base, Color accent) {
       final int end = text.indexOf('`', i + 1);
       if (end > i + 1) {
         flush();
-        spans.add(TextSpan(
-          text: text.substring(i + 1, end),
-          style: base.copyWith(
-            fontFamily: 'JetBrainsMono',
-            fontSize: (base.fontSize ?? 15) - 0.7,
-            backgroundColor: accent.withValues(alpha: 0.14),
-            letterSpacing: 0.1,
+        spans.add(
+          TextSpan(
+            text: text.substring(i + 1, end),
+            style: base.copyWith(
+              fontFamily: 'JetBrainsMono',
+              fontSize: (base.fontSize ?? 15) - 0.7,
+              backgroundColor: accent.withValues(alpha: 0.14),
+              letterSpacing: 0.1,
+            ),
           ),
-        ));
+        );
         i = end + 1;
         continue;
       }
@@ -189,10 +196,12 @@ List<InlineSpan> inlineSpans(String text, TextStyle base, Color accent) {
       final int end = text.indexOf('**', i + 2);
       if (end > i + 2) {
         flush();
-        spans.add(TextSpan(
-          text: text.substring(i + 2, end),
-          style: base.copyWith(fontWeight: FontWeight.w700),
-        ));
+        spans.add(
+          TextSpan(
+            text: text.substring(i + 2, end),
+            style: base.copyWith(fontWeight: FontWeight.w700),
+          ),
+        );
         i = end + 2;
         continue;
       }
@@ -201,10 +210,12 @@ List<InlineSpan> inlineSpans(String text, TextStyle base, Color accent) {
       final int end = text.indexOf('~~', i + 2);
       if (end > i + 2) {
         flush();
-        spans.add(TextSpan(
-          text: text.substring(i + 2, end),
-          style: base.copyWith(decoration: TextDecoration.lineThrough),
-        ));
+        spans.add(
+          TextSpan(
+            text: text.substring(i + 2, end),
+            style: base.copyWith(decoration: TextDecoration.lineThrough),
+          ),
+        );
         i = end + 2;
         continue;
       }
@@ -213,10 +224,12 @@ List<InlineSpan> inlineSpans(String text, TextStyle base, Color accent) {
       final int end = text.indexOf('*', i + 1);
       if (end > i + 1) {
         flush();
-        spans.add(TextSpan(
-          text: text.substring(i + 1, end),
-          style: base.copyWith(fontStyle: FontStyle.italic),
-        ));
+        spans.add(
+          TextSpan(
+            text: text.substring(i + 1, end),
+            style: base.copyWith(fontStyle: FontStyle.italic),
+          ),
+        );
         i = end + 1;
         continue;
       }
@@ -227,14 +240,16 @@ List<InlineSpan> inlineSpans(String text, TextStyle base, Color accent) {
         final int end = text.indexOf(')', close + 2);
         if (end > close) {
           flush();
-          spans.add(TextSpan(
-            text: text.substring(i + 1, close),
-            style: base.copyWith(
-              color: accent,
-              decoration: TextDecoration.underline,
-              decorationColor: accent.withValues(alpha: 0.6),
+          spans.add(
+            TextSpan(
+              text: text.substring(i + 1, close),
+              style: base.copyWith(
+                color: accent,
+                decoration: TextDecoration.underline,
+                decorationColor: accent.withValues(alpha: 0.6),
+              ),
             ),
-          ));
+          );
           i = end + 1;
           continue;
         }
@@ -272,115 +287,157 @@ class MarkdownView extends StatelessWidget {
           final double size = block.level <= 1
               ? base + 8
               : block.level == 2
-                  ? base + 4.5
-                  : base + 2;
-          children.add(Padding(
-            padding: EdgeInsets.only(top: children.isEmpty ? 0 : 22, bottom: 8),
-            child: Text(
-              block.text,
-              style: baseStyle.copyWith(
-                fontSize: size,
-                fontWeight: FontWeight.w600,
-                height: 1.28,
-                letterSpacing: -0.2,
+              ? base + 4.5
+              : base + 2;
+          children.add(
+            Padding(
+              padding: EdgeInsets.only(
+                top: children.isEmpty ? 0 : 22,
+                bottom: 8,
+              ),
+              child: Text(
+                block.text,
+                style: baseStyle.copyWith(
+                  fontSize: size,
+                  fontWeight: FontWeight.w600,
+                  height: 1.28,
+                  letterSpacing: -0.2,
+                ),
               ),
             ),
-          ));
+          );
           break;
         case BlockKind.paragraph:
-          children.add(Padding(
-            padding: const EdgeInsets.symmetric(vertical: 7),
-            child: SelectableText.rich(
-              TextSpan(children: inlineSpans(block.text, baseStyle, accent)),
-              style: baseStyle,
+          children.add(
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              child: SelectableText.rich(
+                TextSpan(children: inlineSpans(block.text, baseStyle, accent)),
+                style: baseStyle,
+              ),
             ),
-          ));
+          );
           break;
         case BlockKind.bullets:
         case BlockKind.numbered:
-          children.add(Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: List<Widget>.generate(block.lines.length, (int index) {
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      SizedBox(
-                        width: 26,
-                        child: block.kind == BlockKind.bullets
-                            ? Padding(
-                                padding: const EdgeInsets.only(top: 8),
-                                child: Container(
-                                  width: 5,
-                                  height: 5,
-                                  decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+          children.add(
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: List<Widget>.generate(block.lines.length, (
+                  int index,
+                ) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        SizedBox(
+                          width: 26,
+                          child: block.kind == BlockKind.bullets
+                              ? Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: Container(
+                                    width: 5,
+                                    height: 5,
+                                    decoration: BoxDecoration(
+                                      color: accent,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                )
+                              : Text(
+                                  '${index + 1}.',
+                                  style: baseStyle.copyWith(
+                                    color: accent,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
-                              )
-                            : Text(
-                                '${index + 1}.',
-                                style: baseStyle.copyWith(color: accent, fontWeight: FontWeight.w600),
-                              ),
-                      ),
-                      Expanded(
-                        child: SelectableText.rich(
-                          TextSpan(children: inlineSpans(block.lines[index], baseStyle, accent)),
-                          style: baseStyle,
                         ),
-                      ),
-                    ],
-                  ),
-                );
-              }),
+                        Expanded(
+                          child: SelectableText.rich(
+                            TextSpan(
+                              children: inlineSpans(
+                                block.lines[index],
+                                baseStyle,
+                                accent,
+                              ),
+                            ),
+                            style: baseStyle,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ),
             ),
-          ));
+          );
           break;
         case BlockKind.quote:
-          children.add(Container(
-            margin: const EdgeInsets.symmetric(vertical: 14),
-            padding: const EdgeInsetsDirectional.only(start: 18, end: 12, top: 10, bottom: 10),
-            decoration: BoxDecoration(
-              border: BorderDirectional(
-                start: BorderSide(color: accent.withValues(alpha: 0.55), width: 3),
+          children.add(
+            Container(
+              margin: const EdgeInsets.symmetric(vertical: 14),
+              padding: const EdgeInsetsDirectional.only(
+                start: 18,
+                end: 12,
+                top: 10,
+                bottom: 10,
               ),
-            ),
-            child: SelectableText.rich(
-              TextSpan(
-                children: inlineSpans(
-                  block.text,
-                  baseStyle.copyWith(fontStyle: FontStyle.italic),
-                  accent,
+              decoration: BoxDecoration(
+                border: BorderDirectional(
+                  start: BorderSide(
+                    color: accent.withValues(alpha: 0.55),
+                    width: 3,
+                  ),
                 ),
               ),
-              style: baseStyle,
+              child: SelectableText.rich(
+                TextSpan(
+                  children: inlineSpans(
+                    block.text,
+                    baseStyle.copyWith(fontStyle: FontStyle.italic),
+                    accent,
+                  ),
+                ),
+                style: baseStyle,
+              ),
             ),
-          ));
+          );
           break;
         case BlockKind.divider:
-          children.add(Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Divider(color: baseStyle.color?.withValues(alpha: 0.15), height: 1),
-          ));
+          children.add(
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Divider(
+                color: baseStyle.color?.withValues(alpha: 0.15),
+                height: 1,
+              ),
+            ),
+          );
           break;
         case BlockKind.code:
-          children.add(Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: CodeBlock(
-              code: block.text,
-              language: block.language,
-              accent: accent,
-              onSave: onSaveCode,
+          children.add(
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: CodeBlock(
+                code: block.text,
+                language: block.language,
+                accent: accent,
+                onSave: onSaveCode,
+              ),
             ),
-          ));
+          );
           break;
       }
     }
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
   }
 }
-
 
 /// Code block: quiet language logo on the left of the header, copy and save on
 /// the right, a hairline under the header, and a fixed line-number gutter next
@@ -428,7 +485,6 @@ class _CodeBlockState extends State<CodeBlock> {
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
     final bool dark = Theme.of(context).brightness == Brightness.dark;
-    final ColorScheme scheme = Theme.of(context).colorScheme;
     final Color dim = dark ? Palette.textDim : Palette.textDimLight;
     final Color hairline = dark ? Palette.stroke : const Color(0x14000000);
     final List<String> lines = widget.code.split('\n');
@@ -450,18 +506,24 @@ class _CodeBlockState extends State<CodeBlock> {
                 FileTypeIcon(
                   name: widget.language.isEmpty ? 'txt' : widget.language,
                   size: 17,
-                  semanticLabel: widget.language.isEmpty ? 'code' : widget.language,
+                  semanticLabel: widget.language.isEmpty
+                      ? 'code'
+                      : widget.language,
                 ),
                 const Spacer(),
                 _MiniAction(
-                  icon: _copied ? Icons.check_rounded : Icons.content_copy_rounded,
+                  icon: _copied
+                      ? Icons.check_rounded
+                      : Icons.content_copy_rounded,
                   label: _copied ? l.copied : l.copy,
                   color: _copied ? widget.accent : dim,
                   onTap: _copy,
                 ),
                 if (widget.onSave != null)
                   _MiniAction(
-                    icon: _saved ? Icons.check_rounded : Icons.bookmark_add_outlined,
+                    icon: _saved
+                        ? Icons.check_rounded
+                        : Icons.bookmark_add_outlined,
                     label: _saved ? l.savedToWorkspace : l.saveToWorkspace,
                     color: _saved ? widget.accent : dim,
                     onTap: _save,
@@ -496,7 +558,10 @@ class _CodeBlockState extends State<CodeBlock> {
                   ),
                   Container(
                     width: 1,
-                    margin: const EdgeInsetsDirectional.only(start: 10, end: 12),
+                    margin: const EdgeInsetsDirectional.only(
+                      start: 10,
+                      end: 12,
+                    ),
                     color: hairline,
                   ),
                   Expanded(
@@ -558,7 +623,10 @@ class _MiniAction extends StatelessWidget {
           children: <Widget>[
             Icon(icon, size: 15, color: color),
             const SizedBox(width: 5),
-            Text(label, style: appText(size: 11.5, weight: FontWeight.w500, color: color)),
+            Text(
+              label,
+              style: appText(size: 11.5, weight: FontWeight.w500, color: color),
+            ),
           ],
         ),
       ),

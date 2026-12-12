@@ -12,7 +12,8 @@ class StreamingDots extends StatefulWidget {
   State<StreamingDots> createState() => _StreamingDotsState();
 }
 
-class _StreamingDotsState extends State<StreamingDots> with SingleTickerProviderStateMixin {
+class _StreamingDotsState extends State<StreamingDots>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1100),
@@ -64,7 +65,8 @@ class BlinkingCursor extends StatefulWidget {
   State<BlinkingCursor> createState() => _BlinkingCursorState();
 }
 
-class _BlinkingCursorState extends State<BlinkingCursor> with SingleTickerProviderStateMixin {
+class _BlinkingCursorState extends State<BlinkingCursor>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
@@ -84,7 +86,10 @@ class _BlinkingCursorState extends State<BlinkingCursor> with SingleTickerProvid
         width: 8,
         height: 17,
         margin: const EdgeInsets.only(left: 3, bottom: 1),
-        decoration: BoxDecoration(color: widget.color, borderRadius: BorderRadius.circular(2)),
+        decoration: BoxDecoration(
+          color: widget.color,
+          borderRadius: BorderRadius.circular(2),
+        ),
       ),
     );
   }
@@ -113,11 +118,21 @@ class ErrorNote extends StatelessWidget {
           Icon(Icons.error_outline_rounded, size: 18, color: scheme.error),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(message, style: appText(size: 13, color: scheme.onErrorContainer, height: 1.4)),
+            child: Text(
+              message,
+              style: appText(
+                size: 13,
+                color: scheme.onErrorContainer,
+                height: 1.4,
+              ),
+            ),
           ),
           if (onRetry != null) ...<Widget>[
             const SizedBox(width: 8),
-            GestureDetector(onTap: onRetry, child: Icon(Icons.refresh_rounded, size: 18, color: scheme.error)),
+            GestureDetector(
+              onTap: onRetry,
+              child: Icon(Icons.refresh_rounded, size: 18, color: scheme.error),
+            ),
           ],
         ],
       ),
@@ -126,7 +141,11 @@ class ErrorNote extends StatelessWidget {
 }
 
 class FadeSlideIn extends StatefulWidget {
-  const FadeSlideIn({super.key, required this.child, this.delay = Duration.zero});
+  const FadeSlideIn({
+    super.key,
+    required this.child,
+    this.delay = Duration.zero,
+  });
 
   final Widget child;
   final Duration delay;
@@ -135,14 +154,20 @@ class FadeSlideIn extends StatefulWidget {
   State<FadeSlideIn> createState() => _FadeSlideInState();
 }
 
-class _FadeSlideInState extends State<FadeSlideIn> with SingleTickerProviderStateMixin {
+class _FadeSlideInState extends State<FadeSlideIn>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 420),
   );
-  late final Animation<double> _fade = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
-  late final Animation<Offset> _slide =
-      Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero).animate(_fade);
+  late final Animation<double> _fade = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOutCubic,
+  );
+  late final Animation<Offset> _slide = Tween<Offset>(
+    begin: const Offset(0, 0.08),
+    end: Offset.zero,
+  ).animate(_fade);
 
   @override
   void initState() {
@@ -160,6 +185,9 @@ class _FadeSlideInState extends State<FadeSlideIn> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
-    return FadeTransition(opacity: _fade, child: SlideTransition(position: _slide, child: widget.child));
+    return FadeTransition(
+      opacity: _fade,
+      child: SlideTransition(position: _slide, child: widget.child),
+    );
   }
 }

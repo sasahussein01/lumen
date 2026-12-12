@@ -21,9 +21,12 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  late final TextEditingController _name =
-      TextEditingController(text: widget.state.settings.userName);
-  late final TextEditingController _bio = TextEditingController(text: widget.state.settings.userBio);
+  late final TextEditingController _name = TextEditingController(
+    text: widget.state.settings.userName,
+  );
+  late final TextEditingController _bio = TextEditingController(
+    text: widget.state.settings.userBio,
+  );
 
   @override
   void dispose() {
@@ -34,17 +37,28 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _pickAvatar() async {
     final ImagePicker picker = ImagePicker();
-    final XFile? file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 90);
+    final XFile? file = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 90,
+    );
     if (file == null) return;
-    final String path = await widget.state.repo.importMedia(File(file.path), 'avatar.jpg');
-    await widget.state.updateSettings(widget.state.settings.copyWith(avatarPath: path));
+    final String path = await widget.state.repo.importMedia(
+      File(file.path),
+      'avatar.jpg',
+    );
+    await widget.state.updateSettings(
+      widget.state.settings.copyWith(avatarPath: path),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color accent = accentColorOf(widget.state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark);
+    final Color accent = accentColorOf(
+      widget.state.settings.accent,
+      dark: Theme.of(context).brightness == Brightness.dark,
+    );
     final AppSettings s = widget.state.settings;
 
     return AnimatedBuilder(
@@ -64,8 +78,15 @@ class _ProfilePageState extends State<ProfilePage> {
                     AvatarCircle(settings: s, accent: accent, size: 96),
                     Container(
                       padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-                      child: const Icon(Icons.photo_camera_rounded, size: 15, color: Colors.white),
+                      decoration: BoxDecoration(
+                        color: accent,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.photo_camera_rounded,
+                        size: 15,
+                        color: Colors.white,
+                      ),
                     ),
                   ],
                 ),
@@ -75,7 +96,10 @@ class _ProfilePageState extends State<ProfilePage> {
             Center(
               child: Text(
                 l.changePhoto,
-                style: appText(size: 12.5, color: scheme.onSurface.withValues(alpha: 0.5)),
+                style: appText(
+                  size: 12.5,
+                  color: scheme.onSurface.withValues(alpha: 0.5),
+                ),
               ),
             ),
             const SizedBox(height: 24),
@@ -120,7 +144,10 @@ class _ProfilePageState extends State<ProfilePage> {
               tintColor: accent,
               onTap: () async {
                 await widget.state.updateSettings(
-                  s.copyWith(userName: _name.text.trim(), userBio: _bio.text.trim()),
+                  s.copyWith(
+                    userName: _name.text.trim(),
+                    userBio: _bio.text.trim(),
+                  ),
                 );
                 if (context.mounted) Navigator.of(context).pop();
               },

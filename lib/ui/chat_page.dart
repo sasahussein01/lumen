@@ -18,7 +18,11 @@ import 'widgets/motion.dart';
 import 'widgets/pickers.dart';
 
 class ChatPage extends StatefulWidget {
-  const ChatPage({super.key, required this.state, required this.conversationId});
+  const ChatPage({
+    super.key,
+    required this.state,
+    required this.conversationId,
+  });
 
   final AppState state;
   final String conversationId;
@@ -34,7 +38,10 @@ class _ChatPageState extends State<ChatPage> {
   int _lastLength = 0;
   int _lastTextLength = 0;
 
-  Color get _accent => accentColorOf(widget.state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark);
+  Color get _accent => accentColorOf(
+    widget.state.settings.accent,
+    dark: Theme.of(context).brightness == Brightness.dark,
+  );
 
   Conversation? get _conv {
     for (final Conversation c in widget.state.conversations) {
@@ -61,7 +68,10 @@ class _ChatPageState extends State<ChatPage> {
   void _onState() {
     final Conversation? conv = _conv;
     if (conv == null) return;
-    final int total = conv.messages.fold<int>(0, (int sum, ChatMessage m) => sum + m.text.length);
+    final int total = conv.messages.fold<int>(
+      0,
+      (int sum, ChatMessage m) => sum + m.text.length,
+    );
     if (conv.messages.length != _lastLength || total != _lastTextLength) {
       _lastLength = conv.messages.length;
       _lastTextLength = total;
@@ -76,7 +86,8 @@ class _ChatPageState extends State<ChatPage> {
 
   void _scrollToBottom() {
     if (!_scroll.hasClients) return;
-    final double distance = _scroll.position.maxScrollExtent - _scroll.position.pixels;
+    final double distance =
+        _scroll.position.maxScrollExtent - _scroll.position.pixels;
     if (distance > 600) return;
     _scroll.animateTo(
       _scroll.position.maxScrollExtent + 120,
@@ -126,7 +137,9 @@ class _ChatPageState extends State<ChatPage> {
     await widget.state.addWorkspaceText(name, code);
     if (!mounted) return;
     final L10n l = L10nScope.of(context);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.savedToWorkspace)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l.savedToWorkspace)));
   }
 
   Future<void> _showMenu(Conversation conv) async {
@@ -147,31 +160,52 @@ class _ChatPageState extends State<ChatPage> {
                 children: <Widget>[
                   ListTile(
                     leading: Icon(Icons.tune_rounded, color: scheme.onSurface),
-                    title: Text(l.systemPrompt, style: appText(color: scheme.onSurface)),
+                    title: Text(
+                      l.systemPrompt,
+                      style: appText(color: scheme.onSurface),
+                    ),
                     onTap: () {
                       Navigator.of(sheetContext).pop();
                       openPromptSheet(context, widget.state, conv);
                     },
                   ),
                   ListTile(
-                    leading: Icon(Icons.drive_file_rename_outline_rounded, color: scheme.onSurface),
-                    title: Text(l.rename, style: appText(color: scheme.onSurface)),
+                    leading: Icon(
+                      Icons.drive_file_rename_outline_rounded,
+                      color: scheme.onSurface,
+                    ),
+                    title: Text(
+                      l.rename,
+                      style: appText(color: scheme.onSurface),
+                    ),
                     onTap: () {
                       Navigator.of(sheetContext).pop();
                       _renameDialog(conv);
                     },
                   ),
                   ListTile(
-                    leading: Icon(Icons.cleaning_services_rounded, color: scheme.onSurface),
-                    title: Text(l.clearChat, style: appText(color: scheme.onSurface)),
+                    leading: Icon(
+                      Icons.cleaning_services_rounded,
+                      color: scheme.onSurface,
+                    ),
+                    title: Text(
+                      l.clearChat,
+                      style: appText(color: scheme.onSurface),
+                    ),
                     onTap: () {
                       Navigator.of(sheetContext).pop();
                       widget.state.clearChat(conv);
                     },
                   ),
                   ListTile(
-                    leading: Icon(Icons.delete_outline_rounded, color: scheme.error),
-                    title: Text(l.deleteChat, style: appText(color: scheme.error)),
+                    leading: Icon(
+                      Icons.delete_outline_rounded,
+                      color: scheme.error,
+                    ),
+                    title: Text(
+                      l.deleteChat,
+                      style: appText(color: scheme.error),
+                    ),
                     onTap: () async {
                       Navigator.of(sheetContext).pop();
                       final bool? ok = await GlassDialog.show<bool>(
@@ -206,7 +240,9 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Future<void> _renameDialog(Conversation conv) async {
-    final TextEditingController controller = TextEditingController(text: conv.title);
+    final TextEditingController controller = TextEditingController(
+      text: conv.title,
+    );
     final L10n l = L10nScope.of(context);
     await showDialog<void>(
       context: context,
@@ -215,7 +251,10 @@ class _ChatPageState extends State<ChatPage> {
           title: Text(l.rename),
           content: TextField(controller: controller, autofocus: true),
           actions: <Widget>[
-            TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(l.cancel)),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(l.cancel),
+            ),
             TextButton(
               onPressed: () {
                 conv.title = controller.text.trim();
@@ -234,7 +273,6 @@ class _ChatPageState extends State<ChatPage> {
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Brightness brightness = Theme.of(context).brightness;
 
     return AnimatedBuilder(
       animation: widget.state,
@@ -242,7 +280,12 @@ class _ChatPageState extends State<ChatPage> {
         final Conversation? conv = _conv;
         if (conv == null) {
           return AppScaffold(
-            body: Center(child: Text(l.noChatsTitle, style: appText(color: scheme.onSurface))),
+            body: Center(
+              child: Text(
+                l.noChatsTitle,
+                style: appText(color: scheme.onSurface),
+              ),
+            ),
           );
         }
         final List<ChatMessage> messages = conv.messages;
@@ -290,13 +333,17 @@ class _ChatPageState extends State<ChatPage> {
               Composer(
                 controller: _controller,
                 accent: _accent,
-                modelName: conv.model.isEmpty ? widget.state.activeProvider.model : conv.model,
+                modelName: conv.model.isEmpty
+                    ? widget.state.activeProvider.model
+                    : conv.model,
                 onSend: _send,
                 onStop: widget.state.stopStreaming,
                 onAttach: _pickImage,
-                onPickModel: () => openModelPicker(context, widget.state, conversation: conv),
+                onPickModel: () =>
+                    openModelPicker(context, widget.state, conversation: conv),
                 attachments: _attachments,
-                onRemoveAttachment: (Attachment a) => setState(() => _attachments.remove(a)),
+                onRemoveAttachment: (Attachment a) =>
+                    setState(() => _attachments.remove(a)),
                 streaming: widget.state.streaming,
               ),
             ],
@@ -322,7 +369,13 @@ class _EmptyChat extends StatelessWidget {
         children: <Widget>[
           AppMark(size: 58, accent: accent),
           const SizedBox(height: 16),
-          Text(text, style: appText(size: 14, color: scheme.onSurface.withValues(alpha: 0.5))),
+          Text(
+            text,
+            style: appText(
+              size: 14,
+              color: scheme.onSurface.withValues(alpha: 0.5),
+            ),
+          ),
         ],
       ),
     );
@@ -374,7 +427,10 @@ class MessageTile extends StatelessWidget {
                             ? Image.file(File(a.path), fit: BoxFit.cover)
                             : Container(
                                 color: scheme.onSurface.withValues(alpha: 0.06),
-                                child: Icon(Icons.insert_drive_file_outlined, color: scheme.onSurface),
+                                child: Icon(
+                                  Icons.insert_drive_file_outlined,
+                                  color: scheme.onSurface,
+                                ),
                               ),
                       ),
                     );
@@ -383,7 +439,10 @@ class MessageTile extends StatelessWidget {
               ),
             if (message.text.trim().isNotEmpty)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: accent.withValues(alpha: 0.18),
                   borderRadius: const BorderRadiusDirectional.only(
@@ -396,7 +455,11 @@ class MessageTile extends StatelessWidget {
                 ),
                 child: Text(
                   message.text,
-                  style: appText(size: 15, color: scheme.onSurface, height: 1.55),
+                  style: appText(
+                    size: 15,
+                    color: scheme.onSurface,
+                    height: 1.55,
+                  ),
                 ),
               ),
           ],
@@ -431,7 +494,11 @@ class MessageTile extends StatelessWidget {
                 else
                   MarkdownView(
                     text: message.text,
-                    baseStyle: appText(size: 15, color: scheme.onSurface, height: 1.62),
+                    baseStyle: appText(
+                      size: 15,
+                      color: scheme.onSurface,
+                      height: 1.62,
+                    ),
                     accent: accent,
                     onSaveCode: onSaveCode,
                   ),
@@ -445,7 +512,10 @@ class MessageTile extends StatelessWidget {
                         const SizedBox(width: 8),
                         Text(
                           l.thinking,
-                          style: appText(size: 11, color: scheme.onSurface.withValues(alpha: 0.35)),
+                          style: appText(
+                            size: 11,
+                            color: scheme.onSurface.withValues(alpha: 0.35),
+                          ),
                         ),
                       ],
                     ),
@@ -461,7 +531,9 @@ class MessageTile extends StatelessWidget {
                           icon: Icons.content_copy_rounded,
                           label: l.copy,
                           color: scheme.onSurface.withValues(alpha: 0.4),
-                          onTap: () => Clipboard.setData(ClipboardData(text: message.text)),
+                          onTap: () => Clipboard.setData(
+                            ClipboardData(text: message.text),
+                          ),
                         ),
                       ],
                     ),

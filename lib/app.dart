@@ -39,8 +39,9 @@ class _LumenAppState extends State<LumenApp> {
       animation: state,
       builder: (BuildContext context, Widget? child) {
         final AppSettings s = state.settings;
-        final Locale? locale =
-            s.language == 'ar' ? const Locale('ar') : (s.language == 'en' ? const Locale('en') : null);
+        final Locale? locale = s.language == 'ar'
+            ? const Locale('ar')
+            : (s.language == 'en' ? const Locale('en') : null);
         return MaterialApp(
           title: 'Lumen',
           debugShowCheckedModeBanner: false,
@@ -55,7 +56,8 @@ class _LumenAppState extends State<LumenApp> {
             GlobalCupertinoLocalizations.delegate,
           ],
           builder: (BuildContext context, Widget? child) {
-            final bool arabic = Localizations.localeOf(context).languageCode == 'ar';
+            final bool arabic =
+                Localizations.localeOf(context).languageCode == 'ar';
             return L10nScope(
               l10n: L10n(arabic),
               child: MediaQuery.withClampedTextScaling(
@@ -68,18 +70,21 @@ class _LumenAppState extends State<LumenApp> {
           home: state.loading
               ? const _BootScreen()
               : !state.onboarded
-                  ? OnboardingPage(
-                      accent: accentColorOf(
-                        s.accent,
-                        dark: s.themeMode == ThemeMode.dark ||
-                            (s.themeMode == ThemeMode.system &&
-                                MediaQuery.platformBrightnessOf(context) == Brightness.dark),
-                      ),
-                      onDone: () => state.completeOnboarding(),
-                      onLanguage: (String code) =>
-                          state.updateSettings(state.settings.copyWith(language: code)),
-                    )
-                  : HomePage(state: state),
+              ? OnboardingPage(
+                  accent: accentColorOf(
+                    s.accent,
+                    dark:
+                        s.themeMode == ThemeMode.dark ||
+                        (s.themeMode == ThemeMode.system &&
+                            MediaQuery.platformBrightnessOf(context) ==
+                                Brightness.dark),
+                  ),
+                  onDone: () => state.completeOnboarding(),
+                  onLanguage: (String code) => state.updateSettings(
+                    state.settings.copyWith(language: code),
+                  ),
+                )
+              : HomePage(state: state),
         );
       },
     );

@@ -93,11 +93,14 @@ class FileTypeIcon extends StatelessWidget {
             height: size,
             cacheWidth: (size * 3).round(),
             filterQuality: FilterQuality.medium,
-            errorBuilder: (BuildContext context, Object error, StackTrace? stack) => Icon(
-              Icons.description_outlined,
-              size: size,
-              color: dark ? const Color(0xFFA9A39B) : const Color(0xFF6B6660),
-            ),
+            errorBuilder:
+                (BuildContext context, Object error, StackTrace? stack) => Icon(
+                  Icons.description_outlined,
+                  size: size,
+                  color: dark
+                      ? const Color(0xFFA9A39B)
+                      : const Color(0xFF6B6660),
+                ),
           );
     return Semantics(label: semanticLabel ?? name, child: child);
   }

@@ -5,7 +5,11 @@ import 'dart:io';
 import '../data/models.dart';
 
 class AiMessage {
-  const AiMessage({required this.role, required this.text, this.imagePaths = const <String>[]});
+  const AiMessage({
+    required this.role,
+    required this.text,
+    this.imagePaths = const <String>[],
+  });
 
   final String role; // system | user | assistant
   final String text;
@@ -46,7 +50,8 @@ class HttpAiClient {
   }
 
   Future<List<String>> listModels(ProviderConfig provider) async {
-    final HttpClient client = HttpClient()..connectionTimeout = const Duration(seconds: 25);
+    final HttpClient client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 25);
     try {
       final Uri uri = provider.isFreeAi
           ? Uri.parse('https://api.free.ai/v1/models')
@@ -97,7 +102,8 @@ class HttpAiClient {
     required int maxTokens,
   }) async* {
     _cancelled = false;
-    final HttpClient client = HttpClient()..connectionTimeout = const Duration(seconds: 30);
+    final HttpClient client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 30);
     _client = client;
     try {
       final Uri uri = provider.isFreeAi
@@ -119,7 +125,11 @@ class HttpAiClient {
         wire.add(_encodeMessage(m, provider));
       }
       final Map<String, dynamic> body = provider.isFreeAi
-          ? <String, dynamic>{'messages': wire, 'model': provider.model, 'stream': true}
+          ? <String, dynamic>{
+              'messages': wire,
+              'model': provider.model,
+              'stream': true,
+            }
           : <String, dynamic>{
               'model': provider.model,
               'messages': wire,
@@ -133,7 +143,9 @@ class HttpAiClient {
         final String err = await resp.transform(utf8.decoder).join();
         throw AiException('HTTP ${resp.statusCode}: ${_trim(err)}');
       }
-      final Stream<String> lines = resp.transform(utf8.decoder).transform(const LineSplitter());
+      final Stream<String> lines = resp
+          .transform(utf8.decoder)
+          .transform(const LineSplitter());
       await for (final String raw in lines) {
         if (_cancelled) break;
         String line = raw.trim();
@@ -192,9 +204,13 @@ class HttpAiClient {
       final dynamic first = choices.first;
       if (first is Map) {
         final dynamic delta = first['delta'];
-        if (delta is Map && delta['content'] is String) return delta['content'] as String;
+        if (delta is Map && delta['content'] is String) {
+          return delta['content'] as String;
+        }
         final dynamic message = first['message'];
-        if (message is Map && message['content'] is String) return message['content'] as String;
+        if (message is Map && message['content'] is String) {
+          return message['content'] as String;
+        }
         final dynamic text = first['text'];
         if (text is String) return text;
       }

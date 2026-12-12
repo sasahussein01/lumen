@@ -34,12 +34,20 @@ class AppScaffold extends StatelessWidget {
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
       body: SafeArea(
         bottom: false,
-        child: Column(
-          children: <Widget>[
-            if (showTopBar) _TopBar(title: title, leading: leading, actions: actions),
-            Expanded(child: body),
-            if (bottomBar != null) bottomBar!,
-          ],
+        child: Center(
+          // Tablets and desktop windows get the same column, centred at a
+          // readable measure instead of stretched edge to edge.
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Column(
+              children: <Widget>[
+                if (showTopBar)
+                  _TopBar(title: title, leading: leading, actions: actions),
+                Expanded(child: body),
+                ?bottomBar,
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -61,7 +69,11 @@ class _TopBar extends StatelessWidget {
       height: 52,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: dark ? Palette.stroke : const Color(0x11000000))),
+        border: Border(
+          bottom: BorderSide(
+            color: dark ? Palette.stroke : const Color(0x11000000),
+          ),
+        ),
       ),
       child: Row(
         children: <Widget>[
@@ -70,8 +82,15 @@ class _TopBar extends StatelessWidget {
             child: title == null
                 ? const SizedBox.shrink()
                 : DefaultTextStyle.merge(
-                    style: appText(size: 16, weight: FontWeight.w600, color: fg),
-                    child: Align(alignment: AlignmentDirectional.centerStart, child: title!),
+                    style: appText(
+                      size: 16,
+                      weight: FontWeight.w600,
+                      color: fg,
+                    ),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: title!,
+                    ),
                   ),
           ),
           ...?actions,
@@ -108,7 +127,11 @@ class AppIconButton extends StatelessWidget {
         radius: 24,
         child: Padding(
           padding: const EdgeInsets.all(10),
-          child: Icon(icon, size: 22, color: onPressed == null ? fg.withValues(alpha: 0.35) : fg),
+          child: Icon(
+            icon,
+            size: 22,
+            color: onPressed == null ? fg.withValues(alpha: 0.35) : fg,
+          ),
         ),
       ),
     );
@@ -131,12 +154,14 @@ class AppGroup extends StatelessWidget {
     for (int i = 0; i < children.length; i++) {
       rows.add(children[i]);
       if (i != children.length - 1) {
-        rows.add(Divider(
-          height: 1,
-          thickness: 1,
-          indent: 68,
-          color: dark ? const Color(0x0FFFFFFF) : const Color(0x0D000000),
-        ));
+        rows.add(
+          Divider(
+            height: 1,
+            thickness: 1,
+            indent: 68,
+            color: dark ? const Color(0x0FFFFFFF) : const Color(0x0D000000),
+          ),
+        );
       }
     }
     return Column(
@@ -152,10 +177,9 @@ class AppGroup extends StatelessWidget {
           decoration: BoxDecoration(
             color: dark ? Palette.surface : Palette.surfaceLight,
             borderRadius: BorderRadius.circular(32),
-            border: Border.all(color: dark ? Palette.stroke : const Color(0x14000000)),
-            boxShadow: dark
-                ? null
-                : const <BoxShadow>[BoxShadow(color: Color(0x0F141408), blurRadius: 24, offset: Offset(0, 8))],
+            border: Border.all(
+              color: dark ? Palette.stroke : const Color(0x14000000),
+            ),
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(children: rows),
@@ -165,7 +189,10 @@ class AppGroup extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
             child: Text(
               footer!,
-              style: appText(size: 12, color: dark ? Palette.textFaint : Palette.textDimLight),
+              style: appText(
+                size: 12,
+                color: dark ? Palette.textFaint : Palette.textDimLight,
+              ),
             ),
           ),
       ],
@@ -211,7 +238,13 @@ class AppRow extends StatelessWidget {
             if (icon != null) ...<Widget>[
               SizedBox(
                 width: 26,
-                child: Icon(icon, size: 24, color: destructive ? fg : (iconColor ?? fg.withValues(alpha: 0.85))),
+                child: Icon(
+                  icon,
+                  size: 24,
+                  color: destructive
+                      ? fg
+                      : (iconColor ?? fg.withValues(alpha: 0.85)),
+                ),
               ),
               const SizedBox(width: 16),
             ] else
@@ -219,7 +252,12 @@ class AppRow extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: appText(size: 17, weight: FontWeight.w400, color: fg, height: 1.4),
+                style: appText(
+                  size: 17,
+                  weight: FontWeight.w400,
+                  color: fg,
+                  height: 1.4,
+                ),
               ),
             ),
             if (value != null)
@@ -233,12 +271,14 @@ class AppRow extends StatelessWidget {
                   ),
                 ),
               ),
-            if (trailing != null) trailing!,
+            ?trailing,
             if (showChevron)
               Padding(
                 padding: const EdgeInsetsDirectional.only(start: 6),
                 child: Icon(
-                  rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+                  rtl
+                      ? Icons.chevron_left_rounded
+                      : Icons.chevron_right_rounded,
                   size: 20,
                   color: (dark ? Palette.textFaint : Palette.textDimLight),
                 ),

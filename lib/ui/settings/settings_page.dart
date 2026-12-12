@@ -69,11 +69,14 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
     final bool dark = Theme.of(context).brightness == Brightness.dark;
-    final Color accent = accentColorOf(state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark);
+    final Color accent = accentColorOf(
+      state.settings.accent,
+      dark: Theme.of(context).brightness == Brightness.dark,
+    );
 
-    void push(Widget page) => Navigator.of(context).push<void>(
-          GlassPageRoute(builder: (BuildContext context) => page),
-        );
+    void push(Widget page) => Navigator.of(
+      context,
+    ).push<void>(GlassPageRoute(builder: (BuildContext context) => page));
 
     return AnimatedBuilder(
       animation: state,
@@ -89,7 +92,9 @@ class SettingsPage extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: dark ? Palette.surface : Palette.surfaceLight,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: dark ? Palette.stroke : const Color(0x11000000)),
+                  border: Border.all(
+                    color: dark ? Palette.stroke : const Color(0x11000000),
+                  ),
                 ),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(18),
@@ -98,7 +103,11 @@ class SettingsPage extends StatelessWidget {
                     padding: const EdgeInsets.all(14),
                     child: Row(
                       children: <Widget>[
-                        AvatarCircle(settings: state.settings, accent: accent, size: 46),
+                        AvatarCircle(
+                          settings: state.settings,
+                          accent: accent,
+                          size: 46,
+                        ),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
@@ -109,15 +118,21 @@ class SettingsPage extends StatelessWidget {
                                 style: appText(
                                   size: 16,
                                   weight: FontWeight.w600,
-                                  color: dark ? Palette.text : Palette.textLight,
+                                  color: dark
+                                      ? Palette.text
+                                      : Palette.textLight,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                state.settings.userBio.isEmpty ? l.editProfile : state.settings.userBio,
+                                state.settings.userBio.isEmpty
+                                    ? l.editProfile
+                                    : state.settings.userBio,
                                 style: appText(
                                   size: 12.5,
-                                  color: dark ? Palette.textDim : Palette.textDimLight,
+                                  color: dark
+                                      ? Palette.textDim
+                                      : Palette.textDimLight,
                                 ),
                               ),
                             ],
@@ -128,7 +143,9 @@ class SettingsPage extends StatelessWidget {
                               ? Icons.chevron_left_rounded
                               : Icons.chevron_right_rounded,
                           size: 20,
-                          color: dark ? Palette.textFaint : Palette.textDimLight,
+                          color: dark
+                              ? Palette.textFaint
+                              : Palette.textDimLight,
                         ),
                       ],
                     ),

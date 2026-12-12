@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../core/app_settings.dart';
 import '../../core/l10n.dart';
@@ -44,12 +43,18 @@ class _SliderRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: appText(size: 15, color: dark ? Palette.text : Palette.textLight),
+                  style: appText(
+                    size: 15,
+                    color: dark ? Palette.text : Palette.textLight,
+                  ),
                 ),
               ),
               Text(
                 valueLabel,
-                style: appText(size: 13.5, color: dark ? Palette.textDim : Palette.textDimLight),
+                style: appText(
+                  size: 13.5,
+                  color: dark ? Palette.textDim : Palette.textDimLight,
+                ),
               ),
             ],
           ),
@@ -57,7 +62,9 @@ class _SliderRow extends StatelessWidget {
             data: SliderThemeData(
               trackHeight: 3,
               activeTrackColor: accent,
-              inactiveTrackColor: dark ? Palette.surfaceAlt : const Color(0xFFE4DED6),
+              inactiveTrackColor: dark
+                  ? Palette.surfaceAlt
+                  : const Color(0xFFE4DED6),
               thumbColor: accent,
               overlayShape: SliderComponentShape.noOverlay,
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
@@ -77,10 +84,13 @@ class _SliderRow extends StatelessWidget {
 }
 
 class _SwitchRow extends StatelessWidget {
-  const _SwitchRow({required this.label, this.subtitle, required this.value, required this.onChanged});
+  const _SwitchRow({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
 
   final String label;
-  final String? subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
 
@@ -96,14 +106,13 @@ class _SwitchRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(label, style: appText(size: 15, color: dark ? Palette.text : Palette.textLight)),
-                if (subtitle != null) ...<Widget>[
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle!,
-                    style: appText(size: 12, color: dark ? Palette.textDim : Palette.textDimLight),
+                Text(
+                  label,
+                  style: appText(
+                    size: 15,
+                    color: dark ? Palette.text : Palette.textLight,
                   ),
-                ],
+                ),
               ],
             ),
           ),
@@ -113,7 +122,9 @@ class _SwitchRow extends StatelessWidget {
             activeThumbColor: dark ? const Color(0xFF17150F) : Colors.white,
             activeTrackColor: accent,
             inactiveThumbColor: dark ? Palette.textDim : Colors.white,
-            inactiveTrackColor: dark ? Palette.surfaceAlt : const Color(0xFFE4DED6),
+            inactiveTrackColor: dark
+                ? Palette.surfaceAlt
+                : const Color(0xFFE4DED6),
           ),
         ],
       ),
@@ -122,7 +133,11 @@ class _SwitchRow extends StatelessWidget {
 }
 
 class _Segmented extends StatelessWidget {
-  const _Segmented({required this.labels, required this.index, required this.onSelect});
+  const _Segmented({
+    required this.labels,
+    required this.index,
+    required this.onSelect,
+  });
 
   final List<String> labels;
   final int index;
@@ -145,7 +160,9 @@ class _Segmented extends StatelessWidget {
                 margin: const EdgeInsets.symmetric(horizontal: 3),
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(
-                  color: active ? accent : (dark ? Palette.surfaceAlt : const Color(0xFFEFEAE3)),
+                  color: active
+                      ? accent
+                      : (dark ? Palette.surfaceAlt : const Color(0xFFEFEAE3)),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Center(
@@ -183,7 +200,10 @@ class AppearancePage extends StatelessWidget {
       builder: (BuildContext context, Widget? child) {
         return SettingsScaffold(
           title: l.appearance,
-          accent: accentColorOf(s.accent, dark: Theme.of(context).brightness == Brightness.dark),
+          accent: accentColorOf(
+            s.accent,
+            dark: Theme.of(context).brightness == Brightness.dark,
+          ),
           children: <Widget>[
             AppGroup(
               header: l.themeMode,
@@ -191,7 +211,9 @@ class AppearancePage extends StatelessWidget {
                 _Segmented(
                   labels: <String>[l.systemMode, l.lightMode, l.darkMode],
                   index: s.themeMode.index,
-                  onSelect: (int i) => state.updateSettings(s.copyWith(themeMode: ThemeMode.values[i])),
+                  onSelect: (int i) => state.updateSettings(
+                    s.copyWith(themeMode: ThemeMode.values[i]),
+                  ),
                 ),
               ],
             ),
@@ -199,10 +221,16 @@ class AppearancePage extends StatelessWidget {
               header: l.language,
               children: <Widget>[
                 _Segmented(
-                  labels: <String>[l.systemLanguage, l.arabicLabel, l.englishLabel],
+                  labels: <String>[
+                    l.systemLanguage,
+                    l.arabicLabel,
+                    l.englishLabel,
+                  ],
                   index: s.language == 'ar' ? 1 : (s.language == 'en' ? 2 : 0),
                   onSelect: (int i) => state.updateSettings(
-                    s.copyWith(language: i == 1 ? 'ar' : (i == 2 ? 'en' : 'system')),
+                    s.copyWith(
+                      language: i == 1 ? 'ar' : (i == 2 ? 'en' : 'system'),
+                    ),
                   ),
                 ),
               ],
@@ -211,15 +239,22 @@ class AppearancePage extends StatelessWidget {
               header: l.accent,
               children: <Widget>[
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 14,
+                  ),
                   child: Row(
                     children: AccentChoice.values.map((AccentChoice choice) {
-                      final Color c = accentColorOf(choice, dark: Theme.of(context).brightness == Brightness.dark);
+                      final Color c = accentColorOf(
+                        choice,
+                        dark: Theme.of(context).brightness == Brightness.dark,
+                      );
                       final bool selected = choice == s.accent;
                       return Padding(
                         padding: const EdgeInsetsDirectional.only(end: 14),
                         child: GestureDetector(
-                          onTap: () => state.updateSettings(s.copyWith(accent: choice)),
+                          onTap: () =>
+                              state.updateSettings(s.copyWith(accent: choice)),
                           child: Container(
                             width: 34,
                             height: 34,
@@ -234,7 +269,11 @@ class AppearancePage extends StatelessWidget {
                               ),
                             ),
                             child: selected
-                                ? const Icon(Icons.check_rounded, size: 17, color: Color(0xFF17150F))
+                                ? const Icon(
+                                    Icons.check_rounded,
+                                    size: 17,
+                                    color: Color(0xFF17150F),
+                                  )
                                 : null,
                           ),
                         ),
@@ -253,12 +292,14 @@ class AppearancePage extends StatelessWidget {
                   value: s.fontScale,
                   min: 0.85,
                   max: 1.3,
-                  onChanged: (double v) => state.updateSettings(s.copyWith(fontScale: v)),
+                  onChanged: (double v) =>
+                      state.updateSettings(s.copyWith(fontScale: v)),
                 ),
                 _SwitchRow(
                   label: l.animations,
                   value: s.animations,
-                  onChanged: (bool v) => state.updateSettings(s.copyWith(animations: v)),
+                  onChanged: (bool v) =>
+                      state.updateSettings(s.copyWith(animations: v)),
                 ),
               ],
             ),
@@ -283,7 +324,10 @@ class BehaviorPage extends StatelessWidget {
       builder: (BuildContext context, Widget? child) {
         return SettingsScaffold(
           title: l.chatBehavior,
-          accent: accentColorOf(s.accent, dark: Theme.of(context).brightness == Brightness.dark),
+          accent: accentColorOf(
+            s.accent,
+            dark: Theme.of(context).brightness == Brightness.dark,
+          ),
           children: <Widget>[
             AppGroup(
               header: l.chatBehavior,
@@ -291,17 +335,20 @@ class BehaviorPage extends StatelessWidget {
                 _SwitchRow(
                   label: l.streaming,
                   value: s.streaming,
-                  onChanged: (bool v) => state.updateSettings(s.copyWith(streaming: v)),
+                  onChanged: (bool v) =>
+                      state.updateSettings(s.copyWith(streaming: v)),
                 ),
                 _SwitchRow(
                   label: l.autoTitle,
                   value: s.autoTitle,
-                  onChanged: (bool v) => state.updateSettings(s.copyWith(autoTitle: v)),
+                  onChanged: (bool v) =>
+                      state.updateSettings(s.copyWith(autoTitle: v)),
                 ),
                 _SwitchRow(
                   label: l.haptics,
                   value: s.haptics,
-                  onChanged: (bool v) => state.updateSettings(s.copyWith(haptics: v)),
+                  onChanged: (bool v) =>
+                      state.updateSettings(s.copyWith(haptics: v)),
                 ),
                 _SliderRow(
                   label: l.temperature,
@@ -310,7 +357,8 @@ class BehaviorPage extends StatelessWidget {
                   min: 0,
                   max: 1.4,
                   divisions: 28,
-                  onChanged: (double v) => state.updateSettings(s.copyWith(temperature: v)),
+                  onChanged: (double v) =>
+                      state.updateSettings(s.copyWith(temperature: v)),
                 ),
                 _SliderRow(
                   label: l.maxTokens,
@@ -319,7 +367,8 @@ class BehaviorPage extends StatelessWidget {
                   min: 256,
                   max: 8192,
                   divisions: 31,
-                  onChanged: (double v) => state.updateSettings(s.copyWith(maxTokens: v.round())),
+                  onChanged: (double v) =>
+                      state.updateSettings(s.copyWith(maxTokens: v.round())),
                 ),
               ],
             ),
@@ -340,8 +389,9 @@ class PromptsPage extends StatefulWidget {
 }
 
 class _PromptsPageState extends State<PromptsPage> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.state.settings.defaultSystemPrompt);
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.state.settings.defaultSystemPrompt,
+  );
 
   @override
   void dispose() {
@@ -353,7 +403,10 @@ class _PromptsPageState extends State<PromptsPage> {
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
     final bool dark = Theme.of(context).brightness == Brightness.dark;
-    final Color accent = accentColorOf(widget.state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark);
+    final Color accent = accentColorOf(
+      widget.state.settings.accent,
+      dark: Theme.of(context).brightness == Brightness.dark,
+    );
     return SettingsScaffold(
       title: l.defaultSystemPrompt,
       accent: accent,
@@ -362,7 +415,10 @@ class _PromptsPageState extends State<PromptsPage> {
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
           child: Text(
             l.defaultSystemPromptHint,
-            style: appText(size: 13, color: dark ? Palette.textDim : Palette.textDimLight),
+            style: appText(
+              size: 13,
+              color: dark ? Palette.textDim : Palette.textDimLight,
+            ),
           ),
         ),
         AppGroup(
@@ -373,11 +429,18 @@ class _PromptsPageState extends State<PromptsPage> {
                 controller: _controller,
                 minLines: 7,
                 maxLines: 14,
-                style: appText(size: 14.5, color: dark ? Palette.text : Palette.textLight, height: 1.5),
+                style: appText(
+                  size: 14.5,
+                  color: dark ? Palette.text : Palette.textLight,
+                  height: 1.5,
+                ),
                 decoration: InputDecoration(
                   border: InputBorder.none,
                   hintText: l.systemPromptHint,
-                  hintStyle: appText(size: 14, color: dark ? Palette.textFaint : Palette.textDimLight),
+                  hintStyle: appText(
+                    size: 14,
+                    color: dark ? Palette.textFaint : Palette.textDimLight,
+                  ),
                 ),
               ),
             ),
@@ -388,15 +451,22 @@ class _PromptsPageState extends State<PromptsPage> {
           child: GestureDetector(
             onTap: () async {
               await widget.state.updateSettings(
-                widget.state.settings.copyWith(defaultSystemPrompt: _controller.text.trim()),
+                widget.state.settings.copyWith(
+                  defaultSystemPrompt: _controller.text.trim(),
+                ),
               );
               if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.promptSaved)));
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text(l.promptSaved)));
               }
             },
             child: Container(
               height: 48,
-              decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(
+                color: accent,
+                borderRadius: BorderRadius.circular(14),
+              ),
               child: Center(
                 child: Text(
                   l.save,
@@ -429,7 +499,10 @@ class AttachmentsPage extends StatelessWidget {
       builder: (BuildContext context, Widget? child) {
         return SettingsScaffold(
           title: l.attachments,
-          accent: accentColorOf(s.accent, dark: Theme.of(context).brightness == Brightness.dark),
+          accent: accentColorOf(
+            s.accent,
+            dark: Theme.of(context).brightness == Brightness.dark,
+          ),
           children: <Widget>[
             AppGroup(
               header: l.attachments,
@@ -441,7 +514,8 @@ class AttachmentsPage extends StatelessWidget {
                   min: 40,
                   max: 100,
                   divisions: 12,
-                  onChanged: (double v) => state.updateSettings(s.copyWith(imageQuality: v.round())),
+                  onChanged: (double v) =>
+                      state.updateSettings(s.copyWith(imageQuality: v.round())),
                 ),
               ],
             ),
@@ -489,8 +563,14 @@ class _DataPageState extends State<DataPage> {
         title: Text(title),
         content: Text(message),
         actions: <Widget>[
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l.cancel)),
-          TextButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l.delete)),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l.delete),
+          ),
         ],
       ),
     );
@@ -502,7 +582,10 @@ class _DataPageState extends State<DataPage> {
     final L10n l = L10nScope.of(context);
     return SettingsScaffold(
       title: l.data,
-      accent: accentColorOf(widget.state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark),
+      accent: accentColorOf(
+        widget.state.settings.accent,
+        dark: Theme.of(context).brightness == Brightness.dark,
+      ),
       children: <Widget>[
         AppGroup(
           header: l.storageUsed,
@@ -563,23 +646,36 @@ class AboutPage extends StatelessWidget {
       title: l.about,
       children: <Widget>[
         const SizedBox(height: 26),
-        Center(child: AppMark(size: 72, accent: Theme.of(context).colorScheme.primary)),
+        Center(
+          child: AppMark(
+            size: 72,
+            accent: Theme.of(context).colorScheme.primary,
+          ),
+        ),
         const SizedBox(height: 14),
         Center(
           child: Text(
             'Lumen',
-            style: appText(size: 22, weight: FontWeight.w600, color: dark ? Palette.text : Palette.textLight),
+            style: appText(
+              size: 22,
+              weight: FontWeight.w600,
+              color: dark ? Palette.text : Palette.textLight,
+            ),
           ),
         ),
         const SizedBox(height: 4),
         Center(
           child: Text(
             '0.1.0  ·  com.sasahussein.lumen',
-            style: appText(size: 12.5, color: dark ? Palette.textFaint : Palette.textDimLight),
+            style: appText(
+              size: 12.5,
+              color: dark ? Palette.textFaint : Palette.textDimLight,
+            ),
           ),
         ),
         AppGroup(
           header: l.about,
+          footer: 'Rubik · JetBrains Mono · liquid_glass_widgets',
           children: <Widget>[
             AppRow(
               icon: Icons.description_outlined,
@@ -593,7 +689,6 @@ class AboutPage extends StatelessWidget {
               ),
             ),
           ],
-          footer: 'Rubik · JetBrains Mono · liquid_glass_widgets',
         ),
       ],
     );

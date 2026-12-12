@@ -90,25 +90,25 @@ class AppSettings {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'userName': userName,
-        'userBio': userBio,
-        'avatarPath': avatarPath,
-        'language': language,
-        'themeMode': themeMode.name,
-        'accent': accent.name,
-        'quality': quality.name,
-        'animations': animations,
-        'fontScale': fontScale,
-        'defaultSystemPrompt': defaultSystemPrompt,
-        'streaming': streaming,
-        'temperature': temperature,
-        'maxTokens': maxTokens,
-        'autoTitle': autoTitle,
-        'haptics': haptics,
-        'imageQuality': imageQuality,
-        'providerId': providerId,
-        'model': model,
-      };
+    'userName': userName,
+    'userBio': userBio,
+    'avatarPath': avatarPath,
+    'language': language,
+    'themeMode': themeMode.name,
+    'accent': accent.name,
+    'quality': quality.name,
+    'animations': animations,
+    'fontScale': fontScale,
+    'defaultSystemPrompt': defaultSystemPrompt,
+    'streaming': streaming,
+    'temperature': temperature,
+    'maxTokens': maxTokens,
+    'autoTitle': autoTitle,
+    'haptics': haptics,
+    'imageQuality': imageQuality,
+    'providerId': providerId,
+    'model': model,
+  };
 
   static AppSettings fromJson(Map<String, dynamic>? json) {
     if (json == null) return const AppSettings();
@@ -132,7 +132,8 @@ class AppSettings {
       ),
       animations: json['animations'] as bool? ?? d.animations,
       fontScale: (json['fontScale'] as num?)?.toDouble() ?? d.fontScale,
-      defaultSystemPrompt: json['defaultSystemPrompt'] as String? ?? d.defaultSystemPrompt,
+      defaultSystemPrompt:
+          json['defaultSystemPrompt'] as String? ?? d.defaultSystemPrompt,
       streaming: json['streaming'] as bool? ?? d.streaming,
       temperature: (json['temperature'] as num?)?.toDouble() ?? d.temperature,
       maxTokens: (json['maxTokens'] as num?)?.toInt() ?? d.maxTokens,

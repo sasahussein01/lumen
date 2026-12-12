@@ -3,11 +3,24 @@ import 'package:flutter/material.dart';
 /// Design tokens. Copied from docs/premium-flutter-design-system.md (Part C1)
 /// and not to be restyled. Screens must use these, never raw numbers.
 class R {
-  static const double xs = 8, sm = 12, md = 16, lg = 24, xl = 28, xxl = 32, pill = 999;
+  static const double xs = 8,
+      sm = 12,
+      md = 16,
+      lg = 24,
+      xl = 28,
+      xxl = 32,
+      pill = 999;
 }
 
 class S {
-  static const double x1 = 4, x2 = 8, x3 = 12, x4 = 16, x5 = 20, x6 = 24, x7 = 32, x8 = 48;
+  static const double x1 = 4,
+      x2 = 8,
+      x3 = 12,
+      x4 = 16,
+      x5 = 20,
+      x6 = 24,
+      x7 = 32,
+      x8 = 48;
 }
 
 class Dur {
@@ -23,9 +36,10 @@ double _contrast(Color a, Color b) {
 
 /// Text on an accent fill: whichever of near-black or white actually reads.
 Color _onColor(Color accent) =>
-    _contrast(accent, const Color(0xFF111111)) >= _contrast(accent, Colors.white)
-        ? const Color(0xFF111111)
-        : Colors.white;
+    _contrast(accent, const Color(0xFF111111)) >=
+        _contrast(accent, Colors.white)
+    ? const Color(0xFF111111)
+    : Colors.white;
 
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
@@ -50,22 +64,74 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.dark,
   });
 
-  final Color bg, surface1, surface2, surface3, border, text, textDim, textFaint;
-  final Color accent, onAccent, accentSoft, success, danger, warn, warnBg, bubbleA, bubbleB;
+  final Color bg,
+      surface1,
+      surface2,
+      surface3,
+      border,
+      text,
+      textDim,
+      textFaint;
+  final Color accent,
+      onAccent,
+      accentSoft,
+      success,
+      danger,
+      warn,
+      warnBg,
+      bubbleA,
+      bubbleB;
   final bool dark;
 
-  static AppColors of(BuildContext context) => Theme.of(context).extension<AppColors>()!;
+  static AppColors of(BuildContext context) =>
+      Theme.of(context).extension<AppColors>()!;
 
   /// warm=true -> paper/charcoal, warm=false -> mist/midnight
-  static AppColors make({required Brightness brightness, required Color accent, bool warm = true}) {
+  static AppColors make({
+    required Brightness brightness,
+    required Color accent,
+    bool warm = true,
+  }) {
     final bool dark = brightness == Brightness.dark;
     final List<int> p = dark
         ? (warm
-            ? const <int>[0xFF1F1F1E, 0xFF262624, 0xFF2F2E2B, 0xFF3A3935, 0xFFECE9E1, 0xFFA9A59C, 0xFF77736B]
-            : const <int>[0xFF0A0C10, 0xFF12151B, 0xFF181C24, 0xFF212631, 0xFFE8EAF0, 0xFF9AA1B0, 0xFF646B7A])
+              ? const <int>[
+                  0xFF1F1F1E,
+                  0xFF262624,
+                  0xFF2F2E2B,
+                  0xFF3A3935,
+                  0xFFECE9E1,
+                  0xFFA9A59C,
+                  0xFF77736B,
+                ]
+              : const <int>[
+                  0xFF0A0C10,
+                  0xFF12151B,
+                  0xFF181C24,
+                  0xFF212631,
+                  0xFFE8EAF0,
+                  0xFF9AA1B0,
+                  0xFF646B7A,
+                ])
         : (warm
-            ? const <int>[0xFFF4F3EE, 0xFFFFFFFF, 0xFFECEAE3, 0xFFE3E0D7, 0xFF1A1915, 0xFF6B675E, 0xFF9A968C]
-            : const <int>[0xFFF1F3F8, 0xFFFFFFFF, 0xFFEAEDF3, 0xFFDFE3EC, 0xFF0F172A, 0xFF4B5468, 0xFF8089A0]);
+              ? const <int>[
+                  0xFFF4F3EE,
+                  0xFFFFFFFF,
+                  0xFFECEAE3,
+                  0xFFE3E0D7,
+                  0xFF1A1915,
+                  0xFF6B675E,
+                  0xFF9A968C,
+                ]
+              : const <int>[
+                  0xFFF1F3F8,
+                  0xFFFFFFFF,
+                  0xFFEAEDF3,
+                  0xFFDFE3EC,
+                  0xFF0F172A,
+                  0xFF4B5468,
+                  0xFF8089A0,
+                ]);
     final Color text = Color(p[4]);
     return AppColors(
       bg: Color(p[0]),

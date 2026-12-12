@@ -25,21 +25,25 @@ void main() {
     // ignore: avoid_print
     print('STEP B');
 
-    await tester.pumpWidget(const MaterialApp(
-      home: Center(child: AppMark(size: 60, accent: Color(0xFFD8C3A5))),
-    ));
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Center(child: AppMark(size: 60, accent: Color(0xFFD8C3A5))),
+      ),
+    );
     // ignore: avoid_print
     print('STEP C');
 
-    await tester.pumpWidget(MaterialApp(
-      home: Center(
-        child: RotatingGreeting(
-          phrases: const <String>['one', 'two'],
-          color: Colors.white,
-          accent: const Color(0xFFD8C3A5),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: RotatingGreeting(
+            phrases: const <String>['one', 'two'],
+            color: Colors.white,
+            accent: const Color(0xFFD8C3A5),
+          ),
         ),
       ),
-    ));
+    );
     await tester.pump(const Duration(milliseconds: 600));
     // ignore: avoid_print
     print('STEP D');
@@ -54,16 +58,23 @@ void main() {
     print('STEP E state loaded');
     state.settings = const AppSettings(userName: 'Mostafa', language: 'ar');
     state.providers = <ProviderConfig>[kFreeAiProvider];
-    state.conversations.add(Conversation(title: 'chat', messages: <ChatMessage>[]));
+    state.conversations.add(
+      Conversation(title: 'chat', messages: <ChatMessage>[]),
+    );
 
-    await tester.pumpWidget(MaterialApp(
-      theme: buildAppTheme(state.settings, Brightness.dark),
-      home: HomePage(state: state),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(state.settings, Brightness.dark),
+        home: HomePage(state: state),
+      ),
+    );
     await tester.pump(const Duration(milliseconds: 800));
     // ignore: avoid_print
     print('STEP F home pumped');
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/bisect_home.png'));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/bisect_home.png'),
+    );
     // ignore: avoid_print
     print('STEP G golden done');
   });

@@ -15,12 +15,18 @@ class Repository {
   SharedPreferences? _prefs;
 
   Future<void> init({Directory? rootOverride}) async {
-    final Directory base = rootOverride ?? await getApplicationDocumentsDirectory();
+    final Directory base =
+        rootOverride ?? await getApplicationDocumentsDirectory();
     root = rootOverride != null ? base : Directory('${base.path}/lumen');
     chatsDir = Directory('${root.path}/chats');
     workspaceDir = Directory('${root.path}/workspace');
     mediaDir = Directory('${root.path}/media');
-    for (final Directory d in <Directory>[root, chatsDir, workspaceDir, mediaDir]) {
+    for (final Directory d in <Directory>[
+      root,
+      chatsDir,
+      workspaceDir,
+      mediaDir,
+    ]) {
       if (!d.existsSync()) {
         await d.create(recursive: true);
       }
@@ -28,7 +34,8 @@ class Repository {
     _prefs = await SharedPreferences.getInstance();
   }
 
-  Future<SharedPreferences> get prefs async => _prefs ??= await SharedPreferences.getInstance();
+  Future<SharedPreferences> get prefs async =>
+      _prefs ??= await SharedPreferences.getInstance();
 
   Future<AppSettings> loadSettings() async {
     final SharedPreferences p = await prefs;
@@ -52,8 +59,11 @@ class Repository {
     if (raw == null) return <ProviderConfig>[kFreeAiProvider];
     try {
       final List<dynamic> list = jsonDecode(raw) as List<dynamic>;
-      final List<ProviderConfig> loaded =
-          list.map((dynamic e) => ProviderConfig.fromJson(e as Map<String, dynamic>)).toList();
+      final List<ProviderConfig> loaded = list
+          .map(
+            (dynamic e) => ProviderConfig.fromJson(e as Map<String, dynamic>),
+          )
+          .toList();
       if (loaded.isEmpty) return <ProviderConfig>[kFreeAiProvider];
       return loaded;
     } catch (_) {
@@ -63,7 +73,10 @@ class Repository {
 
   Future<void> saveProviders(List<ProviderConfig> providers) async {
     final SharedPreferences p = await prefs;
-    await p.setString('providers', jsonEncode(providers.map((ProviderConfig e) => e.toJson()).toList()));
+    await p.setString(
+      'providers',
+      jsonEncode(providers.map((ProviderConfig e) => e.toJson()).toList()),
+    );
   }
 
   Future<List<Conversation>> loadConversations() async {
@@ -79,7 +92,9 @@ class Repository {
         // Skip a corrupt chat file rather than losing the rest.
       }
     }
-    out.sort((Conversation a, Conversation b) => b.updatedAt.compareTo(a.updatedAt));
+    out.sort(
+      (Conversation a, Conversation b) => b.updatedAt.compareTo(a.updatedAt),
+    );
     return out;
   }
 
@@ -122,7 +137,10 @@ class Repository {
         .whereType<File>()
         .where((File f) => !f.path.endsWith('.tmp'))
         .toList();
-    files.sort((File a, File b) => b.statSync().modified.compareTo(a.statSync().modified));
+    files.sort(
+      (File a, File b) =>
+          b.statSync().modified.compareTo(a.statSync().modified),
+    );
     return files;
   }
 

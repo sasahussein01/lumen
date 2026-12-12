@@ -41,7 +41,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
       widget.onDone();
       return;
     }
-    _controller.nextPage(duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic);
+    _controller.nextPage(
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   @override
@@ -63,7 +66,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 children: <Widget>[
                   Text(
                     'Lumen',
-                    style: appText(size: 15, weight: FontWeight.w600, color: dim, letterSpacing: 0.2),
+                    style: appText(
+                      size: 15,
+                      weight: FontWeight.w600,
+                      color: dim,
+                      letterSpacing: 0.2,
+                    ),
                   ),
                   const Spacer(),
                   Text(
@@ -81,12 +89,16 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   final bool active = i <= _page;
                   return Expanded(
                     child: Padding(
-                      padding: EdgeInsetsDirectional.only(end: i == _pageCount - 1 ? 0 : 6),
+                      padding: EdgeInsetsDirectional.only(
+                        end: i == _pageCount - 1 ? 0 : 6,
+                      ),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 260),
                         height: 3,
                         decoration: BoxDecoration(
-                          color: active ? widget.accent : dim.withValues(alpha: 0.22),
+                          color: active
+                              ? widget.accent
+                              : dim.withValues(alpha: 0.22),
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -139,7 +151,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                             ),
                             const SizedBox(width: 8),
                             Icon(
-                              last ? Icons.check_rounded : Icons.arrow_forward_rounded,
+                              last
+                                  ? Icons.check_rounded
+                                  : Icons.arrow_forward_rounded,
                               size: 18,
                               color: context.c.onAccent,
                             ),
@@ -172,7 +186,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
 }
 
 class _WelcomePage extends StatelessWidget {
-  const _WelcomePage({required this.accent, required this.fg, required this.dim, required this.l});
+  const _WelcomePage({
+    required this.accent,
+    required this.fg,
+    required this.dim,
+    required this.l,
+  });
 
   final Color accent;
   final Color fg;
@@ -189,10 +208,7 @@ class _WelcomePage extends StatelessWidget {
           const SizedBox(height: 56),
           AppMark(size: 96, accent: accent),
           const SizedBox(height: 34),
-          Text(
-            'Lumen',
-            style: appSerif(size: 40, color: fg, height: 1.15),
-          ),
+          Text('Lumen', style: appSerif(size: 40, color: fg, height: 1.15)),
           const SizedBox(height: 14),
           Text(
             l.onboardingWelcome,
@@ -281,7 +297,9 @@ class _LanguagePage extends StatelessWidget {
                         : (dark ? Palette.surface : Palette.surfaceLight),
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(
-                      color: active ? accent.withValues(alpha: 0.55) : (dark ? Palette.stroke : const Color(0x11000000)),
+                      color: active
+                          ? accent.withValues(alpha: 0.55)
+                          : (dark ? Palette.stroke : const Color(0x11000000)),
                     ),
                   ),
                   child: Row(
@@ -299,7 +317,11 @@ class _LanguagePage extends StatelessWidget {
                       AnimatedOpacity(
                         duration: const Duration(milliseconds: 180),
                         opacity: active ? 1 : 0,
-                        child: Icon(Icons.check_rounded, size: 21, color: accent),
+                        child: Icon(
+                          Icons.check_rounded,
+                          size: 21,
+                          color: accent,
+                        ),
                       ),
                     ],
                   ),
@@ -314,7 +336,12 @@ class _LanguagePage extends StatelessWidget {
 }
 
 class _ReadyPage extends StatelessWidget {
-  const _ReadyPage({required this.accent, required this.fg, required this.dim, required this.l});
+  const _ReadyPage({
+    required this.accent,
+    required this.fg,
+    required this.dim,
+    required this.l,
+  });
 
   final Color accent;
   final Color fg;
@@ -351,7 +378,9 @@ class _ReadyPage extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: dark ? Palette.surface : Palette.surfaceLight,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: dark ? Palette.stroke : const Color(0x11000000)),
+                      border: Border.all(
+                        color: dark ? Palette.stroke : const Color(0x11000000),
+                      ),
                     ),
                     child: Icon(row[0] as IconData, size: 20, color: accent),
                   ),
@@ -374,7 +403,6 @@ class _ReadyPage extends StatelessWidget {
     );
   }
 }
-
 
 class _PreviewRow extends StatelessWidget {
   const _PreviewRow({
@@ -402,7 +430,10 @@ class _PreviewRow extends StatelessWidget {
           ),
           const SizedBox(width: 14),
           Expanded(
-            child: Text(text, style: appText(size: 14.5, color: dim, height: 1.5)),
+            child: Text(
+              text,
+              style: appText(size: 14.5, color: dim, height: 1.5),
+            ),
           ),
         ],
       ),

@@ -15,13 +15,17 @@ class Attachment {
   final String name;
   final bool isImage;
 
-  Map<String, dynamic> toJson() => <String, dynamic>{'path': path, 'name': name, 'isImage': isImage};
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'path': path,
+    'name': name,
+    'isImage': isImage,
+  };
 
   static Attachment fromJson(Map<String, dynamic> json) => Attachment(
-        path: json['path'] as String? ?? '',
-        name: json['name'] as String? ?? '',
-        isImage: json['isImage'] as bool? ?? false,
-      );
+    path: json['path'] as String? ?? '',
+    name: json['name'] as String? ?? '',
+    isImage: json['isImage'] as bool? ?? false,
+  );
 }
 
 class ToolStep {
@@ -40,20 +44,20 @@ class ToolStep {
   final String? detail;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'action': action,
-        'target': target,
-        'millis': millis,
-        'ok': ok,
-        if (detail != null) 'detail': detail,
-      };
+    'action': action,
+    'target': target,
+    'millis': millis,
+    'ok': ok,
+    if (detail != null) 'detail': detail,
+  };
 
   static ToolStep fromJson(Map<String, dynamic> json) => ToolStep(
-        action: json['action'] as String? ?? '',
-        target: json['target'] as String? ?? '',
-        millis: (json['millis'] as num?)?.toInt() ?? 0,
-        ok: json['ok'] as bool? ?? true,
-        detail: json['detail'] as String?,
-      );
+    action: json['action'] as String? ?? '',
+    target: json['target'] as String? ?? '',
+    millis: (json['millis'] as num?)?.toInt() ?? 0,
+    ok: json['ok'] as bool? ?? true,
+    detail: json['detail'] as String?,
+  );
 }
 
 class ChatMessage {
@@ -66,10 +70,10 @@ class ChatMessage {
     List<ToolStep>? steps,
     this.streaming = false,
     this.error,
-  })  : id = id ?? newId(),
-        createdAt = createdAt ?? DateTime.now(),
-        attachments = attachments ?? <Attachment>[],
-        steps = steps ?? <ToolStep>[];
+  }) : id = id ?? newId(),
+       createdAt = createdAt ?? DateTime.now(),
+       attachments = attachments ?? <Attachment>[],
+       steps = steps ?? <ToolStep>[];
 
   final String id;
   final Role role;
@@ -81,26 +85,27 @@ class ChatMessage {
   String? error;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'role': role.name,
-        'text': text,
-        'createdAt': createdAt.toIso8601String(),
-        'attachments': attachments.map((Attachment a) => a.toJson()).toList(),
-        'steps': steps.map((ToolStep s) => s.toJson()).toList(),
-      };
+    'id': id,
+    'role': role.name,
+    'text': text,
+    'createdAt': createdAt.toIso8601String(),
+    'attachments': attachments.map((Attachment a) => a.toJson()).toList(),
+    'steps': steps.map((ToolStep s) => s.toJson()).toList(),
+  };
 
   static ChatMessage fromJson(Map<String, dynamic> json) => ChatMessage(
-        id: json['id'] as String?,
-        role: (json['role'] as String?) == 'user' ? Role.user : Role.assistant,
-        text: json['text'] as String? ?? '',
-        createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
-        attachments: (json['attachments'] as List<dynamic>? ?? <dynamic>[])
-            .map((dynamic e) => Attachment.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        steps: (json['steps'] as List<dynamic>? ?? <dynamic>[])
-            .map((dynamic e) => ToolStep.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
+    id: json['id'] as String?,
+    role: (json['role'] as String?) == 'user' ? Role.user : Role.assistant,
+    text: json['text'] as String? ?? '',
+    createdAt:
+        DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
+    attachments: (json['attachments'] as List<dynamic>? ?? <dynamic>[])
+        .map((dynamic e) => Attachment.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    steps: (json['steps'] as List<dynamic>? ?? <dynamic>[])
+        .map((dynamic e) => ToolStep.fromJson(e as Map<String, dynamic>))
+        .toList(),
+  );
 }
 
 class Conversation {
@@ -114,10 +119,10 @@ class Conversation {
     this.providerId = '',
     this.model = '',
     this.pinned = false,
-  })  : id = id ?? newId(),
-        createdAt = createdAt ?? DateTime.now(),
-        updatedAt = updatedAt ?? DateTime.now(),
-        messages = messages ?? <ChatMessage>[];
+  }) : id = id ?? newId(),
+       createdAt = createdAt ?? DateTime.now(),
+       updatedAt = updatedAt ?? DateTime.now(),
+       messages = messages ?? <ChatMessage>[];
 
   final String id;
   String title;
@@ -132,30 +137,30 @@ class Conversation {
   ChatMessage? get lastMessage => messages.isEmpty ? null : messages.last;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'title': title,
-        'systemPrompt': systemPrompt,
-        'createdAt': createdAt.toIso8601String(),
-        'updatedAt': updatedAt.toIso8601String(),
-        'providerId': providerId,
-        'model': model,
-        'pinned': pinned,
-        'messages': messages.map((ChatMessage m) => m.toJson()).toList(),
-      };
+    'id': id,
+    'title': title,
+    'systemPrompt': systemPrompt,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+    'providerId': providerId,
+    'model': model,
+    'pinned': pinned,
+    'messages': messages.map((ChatMessage m) => m.toJson()).toList(),
+  };
 
   static Conversation fromJson(Map<String, dynamic> json) => Conversation(
-        id: json['id'] as String?,
-        title: json['title'] as String? ?? '',
-        systemPrompt: json['systemPrompt'] as String? ?? '',
-        createdAt: DateTime.tryParse(json['createdAt'] as String? ?? ''),
-        updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? ''),
-        providerId: json['providerId'] as String? ?? '',
-        model: json['model'] as String? ?? '',
-        pinned: json['pinned'] as bool? ?? false,
-        messages: (json['messages'] as List<dynamic>? ?? <dynamic>[])
-            .map((dynamic e) => ChatMessage.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
+    id: json['id'] as String?,
+    title: json['title'] as String? ?? '',
+    systemPrompt: json['systemPrompt'] as String? ?? '',
+    createdAt: DateTime.tryParse(json['createdAt'] as String? ?? ''),
+    updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? ''),
+    providerId: json['providerId'] as String? ?? '',
+    model: json['model'] as String? ?? '',
+    pinned: json['pinned'] as bool? ?? false,
+    messages: (json['messages'] as List<dynamic>? ?? <dynamic>[])
+        .map((dynamic e) => ChatMessage.fromJson(e as Map<String, dynamic>))
+        .toList(),
+  );
 }
 
 class ProviderConfig {
@@ -198,24 +203,26 @@ class ProviderConfig {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'kind': kind,
-        'name': name,
-        'baseUrl': baseUrl,
-        'apiKey': apiKey,
-        'model': model,
-        'models': models,
-      };
+    'id': id,
+    'kind': kind,
+    'name': name,
+    'baseUrl': baseUrl,
+    'apiKey': apiKey,
+    'model': model,
+    'models': models,
+  };
 
   static ProviderConfig fromJson(Map<String, dynamic> json) => ProviderConfig(
-        id: json['id'] as String? ?? newId(),
-        kind: json['kind'] as String? ?? 'openai',
-        name: json['name'] as String? ?? 'Provider',
-        baseUrl: json['baseUrl'] as String? ?? '',
-        apiKey: json['apiKey'] as String? ?? '',
-        model: json['model'] as String? ?? '',
-        models: (json['models'] as List<dynamic>? ?? <dynamic>[]).map((dynamic e) => e.toString()).toList(),
-      );
+    id: json['id'] as String? ?? newId(),
+    kind: json['kind'] as String? ?? 'openai',
+    name: json['name'] as String? ?? 'Provider',
+    baseUrl: json['baseUrl'] as String? ?? '',
+    apiKey: json['apiKey'] as String? ?? '',
+    model: json['model'] as String? ?? '',
+    models: (json['models'] as List<dynamic>? ?? <dynamic>[])
+        .map((dynamic e) => e.toString())
+        .toList(),
+  );
 }
 
 final ProviderConfig kFreeAiProvider = ProviderConfig(

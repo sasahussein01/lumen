@@ -1,11 +1,8 @@
-import 'dart:ui' show FontVariation;
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import 'app_settings.dart';
-import 'kit.dart';
 import 'tokens.dart';
 
 export 'kit.dart';
@@ -55,16 +52,18 @@ const Map<AccentChoice, int> kAccentSeeds = <AccentChoice, int>{
 /// uses the seed as-is: a dark accent on off-white keeps the CTA at high
 /// contrast.
 Color accentColorOf(AccentChoice choice, {bool dark = true}) {
-  final Color seed = Color(kAccentSeeds[choice] ?? kAccentSeeds[AccentChoice.sand]!);
+  final Color seed = Color(
+    kAccentSeeds[choice] ?? kAccentSeeds[AccentChoice.sand]!,
+  );
   return dark ? _lift(seed, .68) : seed;
 }
 
 Color _lift(Color c, double amount) => Color.fromARGB(
-      255,
-      ((c.r + (1 - c.r) * amount) * 255).round(),
-      ((c.g + (1 - c.g) * amount) * 255).round(),
-      ((c.b + (1 - c.b) * amount) * 255).round(),
-    );
+  255,
+  ((c.r + (1 - c.r) * amount) * 255).round(),
+  ((c.g + (1 - c.g) * amount) * 255).round(),
+  ((c.b + (1 - c.b) * amount) * 255).round(),
+);
 
 /// Cheap by design: the app runs the shader-free glass tier.
 GlassQuality glassQualityOf(QualityChoice choice) => GlassQuality.minimal;
@@ -86,7 +85,9 @@ TextStyle appText({
     height: height,
     letterSpacing: letterSpacing,
     decoration: decoration,
-    fontVariations: <FontVariation>[FontVariation('wght', weight.value.toDouble())],
+    fontVariations: <FontVariation>[
+      FontVariation('wght', weight.value.toDouble()),
+    ],
   );
 }
 
@@ -113,24 +114,45 @@ TextStyle appSerif({
 ThemeData buildAppTheme(AppSettings settings, Brightness brightness) {
   final bool dark = brightness == Brightness.dark;
   final Color accent = accentColorOf(settings.accent, dark: dark);
-  final AppColors c = AppColors.make(brightness: brightness, accent: accent, warm: false);
-
-  final ColorScheme scheme = ColorScheme.fromSeed(seedColor: accent, brightness: brightness).copyWith(
-    primary: c.accent,
-    onPrimary: c.onAccent,
-    surface: c.surface1,
-    onSurface: c.text,
-    error: c.danger,
-    onError: Colors.white,
-    outline: c.border,
+  final AppColors c = AppColors.make(
+    brightness: brightness,
+    accent: accent,
+    warm: false,
   );
+
+  final ColorScheme scheme =
+      ColorScheme.fromSeed(seedColor: accent, brightness: brightness).copyWith(
+        primary: c.accent,
+        onPrimary: c.onAccent,
+        surface: c.surface1,
+        onSurface: c.text,
+        error: c.danger,
+        onError: Colors.white,
+        outline: c.border,
+      );
 
   final TextTheme tt = TextTheme(
     displayLarge: appSerif(size: 40, height: 1.15, color: c.text),
     displayMedium: appSerif(size: 32, height: 1.25, color: c.text),
-    headlineSmall: appText(size: 24, weight: FontWeight.w700, color: c.text, letterSpacing: -0.2, height: 1.3),
-    titleLarge: appText(size: 20, weight: FontWeight.w700, color: c.text, height: 1.35),
-    titleMedium: appText(size: 17, weight: FontWeight.w600, color: c.text, height: 1.4),
+    headlineSmall: appText(
+      size: 24,
+      weight: FontWeight.w700,
+      color: c.text,
+      letterSpacing: -0.2,
+      height: 1.3,
+    ),
+    titleLarge: appText(
+      size: 20,
+      weight: FontWeight.w700,
+      color: c.text,
+      height: 1.35,
+    ),
+    titleMedium: appText(
+      size: 17,
+      weight: FontWeight.w600,
+      color: c.text,
+      height: 1.4,
+    ),
     bodyLarge: appText(size: 17, color: c.text, height: 1.6),
     bodyMedium: appText(size: 15, color: c.textDim, height: 1.55),
     bodySmall: appText(size: 13, color: c.textFaint, height: 1.45),
@@ -161,10 +183,12 @@ ThemeData buildAppTheme(AppSettings settings, Brightness brightness) {
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
-        (Set<WidgetState> s) => s.contains(WidgetState.selected) ? c.onAccent : c.textDim,
+        (Set<WidgetState> s) =>
+            s.contains(WidgetState.selected) ? c.onAccent : c.textDim,
       ),
       trackColor: WidgetStateProperty.resolveWith(
-        (Set<WidgetState> s) => s.contains(WidgetState.selected) ? c.accent : c.surface3,
+        (Set<WidgetState> s) =>
+            s.contains(WidgetState.selected) ? c.accent : c.surface3,
       ),
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),
@@ -172,7 +196,9 @@ ThemeData buildAppTheme(AppSettings settings, Brightness brightness) {
       behavior: SnackBarBehavior.floating,
       backgroundColor: c.text,
       contentTextStyle: tt.bodyMedium?.copyWith(color: c.bg),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.pill)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(R.pill),
+      ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: c.surface1,
@@ -201,7 +227,11 @@ ThemeData buildAppTheme(AppSettings settings, Brightness brightness) {
 /// reads as depth behind the chrome. A very soft radial wash, as the design
 /// system allows.
 class AppBackground extends StatelessWidget {
-  const AppBackground({super.key, required this.accent, required this.brightness});
+  const AppBackground({
+    super.key,
+    required this.accent,
+    required this.brightness,
+  });
 
   final Color accent;
   final Brightness brightness;

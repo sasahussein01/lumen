@@ -53,7 +53,8 @@ class AppState extends ChangeNotifier {
   }
 
   ProviderConfig get activeProvider =>
-      providerById(settings.providerId) ?? (providers.isNotEmpty ? providers.first : kFreeAiProvider);
+      providerById(settings.providerId) ??
+      (providers.isNotEmpty ? providers.first : kFreeAiProvider);
 
   Conversation? get active {
     final String? id = activeId;
@@ -84,7 +85,9 @@ class AppState extends ChangeNotifier {
 
   Future<void> upsertProvider(ProviderConfig provider) async {
     final List<ProviderConfig> next = List<ProviderConfig>.of(providers);
-    final int index = next.indexWhere((ProviderConfig p) => p.id == provider.id);
+    final int index = next.indexWhere(
+      (ProviderConfig p) => p.id == provider.id,
+    );
     if (index >= 0) {
       next[index] = provider;
     } else {
@@ -94,10 +97,14 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> removeProvider(String id) async {
-    final List<ProviderConfig> next = providers.where((ProviderConfig p) => p.id != id).toList();
+    final List<ProviderConfig> next = providers
+        .where((ProviderConfig p) => p.id != id)
+        .toList();
     await saveProviders(next);
     if (settings.providerId == id && next.isNotEmpty) {
-      await updateSettings(settings.copyWith(providerId: next.first.id, model: next.first.model));
+      await updateSettings(
+        settings.copyWith(providerId: next.first.id, model: next.first.model),
+      );
     }
   }
 
@@ -164,30 +171,49 @@ class AppState extends ChangeNotifier {
     );
     conv.messages.add(userMessage);
     if (conv.title.isEmpty && settings.autoTitle) {
-      final String source = trimmed.isEmpty ? (attachments.isEmpty ? '' : attachments.first.name) : trimmed;
+      final String source = trimmed.isEmpty
+          ? (attachments.isEmpty ? '' : attachments.first.name)
+          : trimmed;
       conv.title = source.length <= 42 ? source : '${source.substring(0, 42)}…';
     }
-    final ProviderConfig provider = providerById(conv.providerId) ?? activeProvider;
+    final ProviderConfig provider =
+        providerById(conv.providerId) ?? activeProvider;
     if (conv.model.isEmpty) conv.model = provider.model;
     conv.updatedAt = DateTime.now();
     _sortConversations();
 
-    final ChatMessage reply = ChatMessage(role: Role.assistant, text: '', streaming: true);
+    final ChatMessage reply = ChatMessage(
+      role: Role.assistant,
+      text: '',
+      streaming: true,
+    );
     conv.messages.add(reply);
     streaming = true;
     notifyListeners();
 
     final List<AiMessage> wire = <AiMessage>[];
-    final String systemPrompt = conv.systemPrompt.trim().isEmpty ? settings.defaultSystemPrompt.trim() : conv.systemPrompt.trim();
-    wire.add(AiMessage(role: 'system', text: '$systemPrompt\n\n$toolInstructions'.trim()));
+    final String systemPrompt = conv.systemPrompt.trim().isEmpty
+        ? settings.defaultSystemPrompt.trim()
+        : conv.systemPrompt.trim();
+    wire.add(
+      AiMessage(
+        role: 'system',
+        text: '$systemPrompt\n\n$toolInstructions'.trim(),
+      ),
+    );
     for (final ChatMessage m in conv.messages) {
       if (identical(m, reply)) continue;
       if (m.text.trim().isEmpty && m.attachments.isEmpty) continue;
-      wire.add(AiMessage(
-        role: m.role == Role.user ? 'user' : 'assistant',
-        text: m.text,
-        imagePaths: m.attachments.where((Attachment a) => a.isImage).map((Attachment a) => a.path).toList(),
-      ));
+      wire.add(
+        AiMessage(
+          role: m.role == Role.user ? 'user' : 'assistant',
+          text: m.text,
+          imagePaths: m.attachments
+              .where((Attachment a) => a.isImage)
+              .map((Attachment a) => a.path)
+              .toList(),
+        ),
+      );
     }
 
     try {
@@ -215,7 +241,6 @@ class AppState extends ChangeNotifier {
       notifyListeners();
     }
   }
-
 
   static const String toolInstructions =
       'When the user asks you to build or change a file, do the work and return the file itself. '
@@ -251,12 +276,16 @@ class AppState extends ChangeNotifier {
           ok = false;
         }
         watch.stop();
-        steps.add(ToolStep(
-          action: 'Write',
-          target: name,
-          millis: watch.elapsedMilliseconds < 40 ? 40 : watch.elapsedMilliseconds,
-          ok: ok,
-        ));
+        steps.add(
+          ToolStep(
+            action: 'Write',
+            target: name,
+            millis: watch.elapsedMilliseconds < 40
+                ? 40
+                : watch.elapsedMilliseconds,
+            ok: ok,
+          ),
+        );
         continue;
       }
       kept.add(line);

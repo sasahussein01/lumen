@@ -14,7 +14,8 @@ Future<void> openModelPicker(
   return GlassModalSheet.show<void>(
     context: context,
     surfaceStyle: GlassSurfaceStyle.solid,
-    builder: (BuildContext sheetContext) => _ModelSheet(state: state, conversation: conversation),
+    builder: (BuildContext sheetContext) =>
+        _ModelSheet(state: state, conversation: conversation),
   );
 }
 
@@ -52,7 +53,9 @@ class _ModelSheetState extends State<_ModelSheet> {
       _error = null;
     });
     try {
-      final List<String> models = await widget.state.client.listModels(provider);
+      final List<String> models = await widget.state.client.listModels(
+        provider,
+      );
       if (!mounted) return;
       setState(() {
         _models = models;
@@ -85,7 +88,10 @@ class _ModelSheetState extends State<_ModelSheet> {
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color accent = accentColorOf(widget.state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark);
+    final Color accent = accentColorOf(
+      widget.state.settings.accent,
+      dark: Theme.of(context).brightness == Brightness.dark,
+    );
     final String currentModel = widget.conversation?.model.isNotEmpty == true
         ? widget.conversation!.model
         : widget.state.settings.model;
@@ -100,7 +106,11 @@ class _ModelSheetState extends State<_ModelSheet> {
               Expanded(
                 child: Text(
                   l.selectModel,
-                  style: appText(size: 19, weight: FontWeight.w700, color: scheme.onSurface),
+                  style: appText(
+                    size: 19,
+                    weight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
                 ),
               ),
               GlassIconButton(
@@ -114,7 +124,11 @@ class _ModelSheetState extends State<_ModelSheet> {
           const SizedBox(height: 14),
           Text(
             l.providers,
-            style: appText(size: 12, weight: FontWeight.w600, color: scheme.onSurface.withValues(alpha: 0.45)),
+            style: appText(
+              size: 12,
+              weight: FontWeight.w600,
+              color: scheme.onSurface.withValues(alpha: 0.45),
+            ),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -126,11 +140,15 @@ class _ModelSheetState extends State<_ModelSheet> {
                 icon: Icon(
                   provider.isFreeAi ? Icons.bolt_rounded : Icons.cloud_outlined,
                   size: 15,
-                  color: selected ? accent : scheme.onSurface.withValues(alpha: 0.6),
+                  color: selected
+                      ? accent
+                      : scheme.onSurface.withValues(alpha: 0.6),
                 ),
                 label: provider.name,
                 size: GlassButtonSize.small,
-                style: selected ? GlassButtonStyle.prominent : GlassButtonStyle.filled,
+                style: selected
+                    ? GlassButtonStyle.prominent
+                    : GlassButtonStyle.filled,
                 surfaceStyle: GlassSurfaceStyle.solid,
                 tintColor: selected ? accent : null,
                 onTap: () {
@@ -146,7 +164,11 @@ class _ModelSheetState extends State<_ModelSheet> {
           const SizedBox(height: 18),
           Text(
             l.models,
-            style: appText(size: 12, weight: FontWeight.w600, color: scheme.onSurface.withValues(alpha: 0.45)),
+            style: appText(
+              size: 12,
+              weight: FontWeight.w600,
+              color: scheme.onSurface.withValues(alpha: 0.45),
+            ),
           ),
           const SizedBox(height: 6),
           if (_loading)
@@ -156,22 +178,33 @@ class _ModelSheetState extends State<_ModelSheet> {
                 child: SizedBox(
                   width: 22,
                   height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2.4, color: accent),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.4,
+                    color: accent,
+                  ),
                 ),
               ),
             ),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Text(_error!, style: appText(size: 12.5, color: scheme.error)),
+              child: Text(
+                _error!,
+                style: appText(size: 12.5, color: scheme.error),
+              ),
             ),
           ..._models.map((String model) {
-            final bool selected = model == currentModel && _providerId == widget.state.settings.providerId;
+            final bool selected =
+                model == currentModel &&
+                _providerId == widget.state.settings.providerId;
             return InkWell(
               onTap: () => _select(model),
               borderRadius: BorderRadius.circular(14),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 12,
+                  horizontal: 6,
+                ),
                 child: Row(
                   children: <Widget>[
                     Expanded(
@@ -184,7 +217,8 @@ class _ModelSheetState extends State<_ModelSheet> {
                         ),
                       ),
                     ),
-                    if (selected) Icon(Icons.check_rounded, size: 18, color: accent),
+                    if (selected)
+                      Icon(Icons.check_rounded, size: 18, color: accent),
                   ],
                 ),
               ),
@@ -204,7 +238,8 @@ Future<void> openPromptSheet(
   return GlassModalSheet.show<void>(
     context: context,
     surfaceStyle: GlassSurfaceStyle.solid,
-    builder: (BuildContext sheetContext) => _PromptSheet(state: state, conversation: conversation),
+    builder: (BuildContext sheetContext) =>
+        _PromptSheet(state: state, conversation: conversation),
   );
 }
 
@@ -219,8 +254,9 @@ class _PromptSheet extends StatefulWidget {
 }
 
 class _PromptSheetState extends State<_PromptSheet> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.conversation.systemPrompt);
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.conversation.systemPrompt,
+  );
 
   @override
   void dispose() {
@@ -232,7 +268,10 @@ class _PromptSheetState extends State<_PromptSheet> {
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color accent = accentColorOf(widget.state.settings.accent, dark: Theme.of(context).brightness == Brightness.dark);
+    final Color accent = accentColorOf(
+      widget.state.settings.accent,
+      dark: Theme.of(context).brightness == Brightness.dark,
+    );
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 26, 20, 20),
@@ -240,11 +279,21 @@ class _PromptSheetState extends State<_PromptSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text(l.systemPrompt, style: appText(size: 19, weight: FontWeight.w700, color: scheme.onSurface)),
+            Text(
+              l.systemPrompt,
+              style: appText(
+                size: 19,
+                weight: FontWeight.w700,
+                color: scheme.onSurface,
+              ),
+            ),
             const SizedBox(height: 6),
             Text(
               l.systemPromptHint,
-              style: appText(size: 12.5, color: scheme.onSurface.withValues(alpha: 0.5)),
+              style: appText(
+                size: 12.5,
+                color: scheme.onSurface.withValues(alpha: 0.5),
+              ),
             ),
             const SizedBox(height: 14),
             GlassTextArea(

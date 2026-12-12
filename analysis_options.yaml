@@ -10,6 +10,11 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
+  errors:
+    # Flutter 3.50 flags `package:flutter/material.dart` as deprecated in favour
+    # of a package that is not resolvable from this project. Our code is fine;
+    # silence the framework-version notice rather than migrating blindly.
+    deprecated_member_use: ignore
   exclude:
     - build/**
     - android/**

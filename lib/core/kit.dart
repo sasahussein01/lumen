@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'tokens.dart';
 
@@ -92,9 +91,6 @@ class AppCard extends StatelessWidget {
         color: color ?? c.surface1,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: borderColor ?? c.border),
-        boxShadow: c.dark
-            ? null
-            : const <BoxShadow>[BoxShadow(color: Color(0x0F141408), blurRadius: 24, offset: Offset(0, 8))],
       ),
       child: child,
     );
@@ -134,9 +130,16 @@ class PillButton extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
         if (loading)
-          SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
+          SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+          )
         else ...<Widget>[
-          if (icon != null) ...<Widget>[Icon(icon, size: 20, color: fg), const SizedBox(width: S.x2)],
+          if (icon != null) ...<Widget>[
+            Icon(icon, size: 20, color: fg),
+            const SizedBox(width: S.x2),
+          ],
           Text(label, style: context.t.labelLarge?.copyWith(color: fg)),
         ],
       ],
@@ -186,7 +189,10 @@ class RoundIconButton extends StatelessWidget {
         child: Container(
           width: size,
           height: size,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: filled ? c.surface3 : Colors.transparent),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: filled ? c.surface3 : Colors.transparent,
+          ),
           child: Icon(icon, size: 22, color: c.text),
         ),
       ),
@@ -229,17 +235,24 @@ class AppChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            if (icon != null) ...<Widget>[Icon(icon, size: 18, color: fg), const SizedBox(width: 8)],
+            if (icon != null) ...<Widget>[
+              Icon(icon, size: 18, color: fg),
+              const SizedBox(width: 8),
+            ],
             Text(
               label,
-              style: (mono
-                      ? const TextStyle(fontFamily: 'JetBrainsMono')
-                      : context.t.bodyMedium)
-                  ?.copyWith(color: fg, fontSize: 14),
+              style:
+                  (mono
+                          ? const TextStyle(fontFamily: 'JetBrainsMono')
+                          : context.t.bodyMedium)
+                      ?.copyWith(color: fg, fontSize: 14),
             ),
             if (onDelete != null) ...<Widget>[
               const SizedBox(width: 8),
-              GestureDetector(onTap: onDelete, child: Icon(Icons.close_rounded, size: 18, color: fg)),
+              GestureDetector(
+                onTap: onDelete,
+                child: Icon(Icons.close_rounded, size: 18, color: fg),
+              ),
             ],
           ],
         ),
@@ -262,7 +275,9 @@ class SettingsGroup extends StatelessWidget {
     for (int i = 0; i < children.length; i++) {
       rows.add(children[i]);
       if (i != children.length - 1) {
-        rows.add(Divider(height: 1, indent: 68, endIndent: 20, color: c.border));
+        rows.add(
+          Divider(height: 1, indent: 68, endIndent: 20, color: c.border),
+        );
       }
     }
     return Column(
@@ -279,9 +294,6 @@ class SettingsGroup extends StatelessWidget {
             color: c.surface1,
             borderRadius: BorderRadius.circular(R.xxl),
             border: Border.all(color: c.border),
-            boxShadow: c.dark
-                ? null
-                : const <BoxShadow>[BoxShadow(color: Color(0x0F141408), blurRadius: 24, offset: Offset(0, 8))],
           ),
           child: Column(children: rows),
         ),
@@ -326,7 +338,8 @@ class SettingsTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(title, style: context.t.bodyLarge),
-                  if (subtitle != null) Text(subtitle!, style: context.t.bodyMedium),
+                  if (subtitle != null)
+                    Text(subtitle!, style: context.t.bodyMedium),
                 ],
               ),
             ),
@@ -415,7 +428,11 @@ class SwatchTile extends StatelessWidget {
                 color: color,
                 shape: BoxShape.circle,
                 boxShadow: <BoxShadow>[
-                  BoxShadow(color: color.withValues(alpha: .35), blurRadius: 12, offset: const Offset(0, 4)),
+                  BoxShadow(
+                    color: color.withValues(alpha: .35),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
                 ],
               ),
             ),
@@ -442,7 +459,12 @@ class NavItem {
 }
 
 class FloatingNavPill extends StatelessWidget {
-  const FloatingNavPill({super.key, required this.items, required this.index, required this.onChanged});
+  const FloatingNavPill({
+    super.key,
+    required this.items,
+    required this.index,
+    required this.onChanged,
+  });
 
   final List<NavItem> items;
   final int index;
@@ -477,7 +499,11 @@ class FloatingNavPill extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        Icon(items[i].icon, size: 24, color: i == index ? c.text : c.textDim),
+                        Icon(
+                          items[i].icon,
+                          size: 24,
+                          color: i == index ? c.text : c.textDim,
+                        ),
                         const SizedBox(height: 4),
                         Text(
                           items[i].label,
@@ -533,7 +559,8 @@ class KitComposer extends StatefulWidget {
 }
 
 class _KitComposerState extends State<KitComposer> {
-  late final TextEditingController _ctrl = widget.controller ?? TextEditingController();
+  late final TextEditingController _ctrl =
+      widget.controller ?? TextEditingController();
   final FocusNode _focus = FocusNode();
 
   @override
@@ -583,14 +610,23 @@ class _KitComposerState extends State<KitComposer> {
         ),
         boxShadow: c.dark
             ? null
-            : const <BoxShadow>[BoxShadow(color: Color(0x14141408), blurRadius: 28, offset: Offset(0, 10))],
+            : const <BoxShadow>[
+                BoxShadow(
+                  color: Color(0x14141408),
+                  blurRadius: 28,
+                  offset: Offset(0, 10),
+                ),
+              ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           if (widget.banner != null)
-            Padding(padding: const EdgeInsets.only(bottom: S.x3), child: widget.banner),
+            Padding(
+              padding: const EdgeInsets.only(bottom: S.x3),
+              child: widget.banner,
+            ),
           if (widget.chips.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: S.x3),
@@ -611,7 +647,11 @@ class _KitComposerState extends State<KitComposer> {
           const SizedBox(height: S.x4),
           Row(
             children: <Widget>[
-              RoundIconButton(icon: Icons.add_rounded, onTap: widget.onAttach, size: 46),
+              RoundIconButton(
+                icon: Icons.add_rounded,
+                onTap: widget.onAttach,
+                size: 46,
+              ),
               const Spacer(),
               if (widget.modelLabel != null)
                 Tap(
@@ -625,9 +665,16 @@ class _KitComposerState extends State<KitComposer> {
                     ),
                     child: Row(
                       children: <Widget>[
-                        Text(widget.modelLabel!, style: context.t.bodyMedium?.copyWith(color: c.text)),
+                        Text(
+                          widget.modelLabel!,
+                          style: context.t.bodyMedium?.copyWith(color: c.text),
+                        ),
                         const SizedBox(width: 4),
-                        Icon(Icons.expand_more_rounded, size: 18, color: c.textDim),
+                        Icon(
+                          Icons.expand_more_rounded,
+                          size: 18,
+                          color: c.textDim,
+                        ),
                       ],
                     ),
                   ),
@@ -639,11 +686,16 @@ class _KitComposerState extends State<KitComposer> {
                   duration: Dur.med,
                   width: 50,
                   height: 50,
-                  decoration: BoxDecoration(color: sendBg, shape: BoxShape.circle),
+                  decoration: BoxDecoration(
+                    color: sendBg,
+                    shape: BoxShape.circle,
+                  ),
                   child: AnimatedSwitcher(
                     duration: Dur.fast,
                     child: Icon(
-                      widget.busy ? Icons.stop_rounded : Icons.arrow_upward_rounded,
+                      widget.busy
+                          ? Icons.stop_rounded
+                          : Icons.arrow_upward_rounded,
                       key: ValueKey<bool>(widget.busy),
                       color: sendFg,
                     ),
@@ -678,7 +730,12 @@ class TraceStep {
 }
 
 class StepTrace extends StatefulWidget {
-  const StepTrace({super.key, required this.title, required this.steps, this.initiallyOpen = true});
+  const StepTrace({
+    super.key,
+    required this.title,
+    required this.steps,
+    this.initiallyOpen = true,
+  });
 
   final String title;
   final List<TraceStep> steps;
@@ -702,12 +759,19 @@ class _StepTraceState extends State<StepTrace> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text(widget.title, style: context.t.bodyLarge?.copyWith(color: c.text)),
+              Text(
+                widget.title,
+                style: context.t.bodyLarge?.copyWith(color: c.text),
+              ),
               const SizedBox(width: 6),
               AnimatedRotation(
                 turns: _open ? .5 : 0,
                 duration: Dur.med,
-                child: Icon(Icons.expand_more_rounded, size: 20, color: c.textDim),
+                child: Icon(
+                  Icons.expand_more_rounded,
+                  size: 20,
+                  color: c.textDim,
+                ),
               ),
             ],
           ),
@@ -733,29 +797,48 @@ class _StepTraceState extends State<StepTrace> {
                                     ? SizedBox(
                                         width: 18,
                                         height: 18,
-                                        child: CircularProgressIndicator(strokeWidth: 2, color: c.accent),
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: c.accent,
+                                        ),
                                       )
                                     : Icon(
                                         s.icon,
                                         size: 20,
-                                        color: s.status == StepStatus.failed ? c.danger : c.textDim,
+                                        color: s.status == StepStatus.failed
+                                            ? c.danger
+                                            : c.textDim,
                                       ),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Text(
                                     s.label,
                                     style: context.t.bodyMedium?.copyWith(
-                                      color: s.status == StepStatus.failed ? c.danger : c.textDim,
+                                      color: s.status == StepStatus.failed
+                                          ? c.danger
+                                          : c.textDim,
                                     ),
                                   ),
                                 ),
                                 if (s.status == StepStatus.failed)
                                   Padding(
-                                    padding: const EdgeInsetsDirectional.only(end: 8),
-                                    child: Icon(Icons.cancel_outlined, size: 16, color: c.danger),
+                                    padding: const EdgeInsetsDirectional.only(
+                                      end: 8,
+                                    ),
+                                    child: Icon(
+                                      Icons.cancel_outlined,
+                                      size: 16,
+                                      color: c.danger,
+                                    ),
                                   ),
-                                if (s.duration != null) Text(s.duration!, style: context.t.bodySmall),
-                                if (s.onTap != null) Icon(Icons.chevron_right, size: 18, color: c.textFaint),
+                                if (s.duration != null)
+                                  Text(s.duration!, style: context.t.bodySmall),
+                                if (s.onTap != null)
+                                  Icon(
+                                    Icons.chevron_right,
+                                    size: 18,
+                                    color: c.textFaint,
+                                  ),
                               ],
                             ),
                           ),
@@ -792,7 +875,11 @@ class CodeBox extends StatelessWidget {
         ),
         child: SelectableText(
           text,
-          style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 13.5, height: 1.5),
+          style: const TextStyle(
+            fontFamily: 'JetBrainsMono',
+            fontSize: 13.5,
+            height: 1.5,
+          ),
         ),
       ),
     );
@@ -825,7 +912,10 @@ Future<void> showDetailSheet(
                 const SizedBox(width: 8),
                 if (duration != null) Text(duration, style: ctx.t.bodySmall),
                 const Spacer(),
-                IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close_rounded)),
+                IconButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  icon: const Icon(Icons.close_rounded),
+                ),
               ],
             ),
             for (final (String label, String code) in sections) ...<Widget>[
@@ -905,12 +995,24 @@ class EmptyState extends StatelessWidget {
           children: <Widget>[
             SizedBox(width: 180, height: 180, child: Center(child: fallback)),
             const SizedBox(height: S.x4),
-            Text(title, style: context.t.titleLarge, textAlign: TextAlign.center),
+            Text(
+              title,
+              style: context.t.titleLarge,
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 8),
-            Text(message, style: context.t.bodyMedium, textAlign: TextAlign.center),
+            Text(
+              message,
+              style: context.t.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
             if (actionLabel != null) ...<Widget>[
               const SizedBox(height: S.x6),
-              PillButton(label: actionLabel!, onPressed: onAction, expanded: false),
+              PillButton(
+                label: actionLabel!,
+                onPressed: onAction,
+                expanded: false,
+              ),
             ],
           ],
         ),
@@ -931,7 +1033,8 @@ class Skeleton extends StatefulWidget {
   State<Skeleton> createState() => _SkeletonState();
 }
 
-class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin {
+class _SkeletonState extends State<Skeleton>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _a = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1300),
@@ -948,7 +1051,7 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
     final AppColors c = context.c;
     return AnimatedBuilder(
       animation: _a,
-      builder: (BuildContext _, Widget? __) => Container(
+      builder: (BuildContext _, Widget? _) => Container(
         width: widget.width,
         height: widget.height,
         decoration: BoxDecoration(
@@ -974,10 +1077,18 @@ class Greeting extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         if (mark != null) ...<Widget>[mark!, const SizedBox(height: S.x5)],
-        Text(title, textAlign: TextAlign.center, style: context.t.displayMedium),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: context.t.displayMedium,
+        ),
         if (subtitle != null) ...<Widget>[
           const SizedBox(height: 10),
-          Text(subtitle!, textAlign: TextAlign.center, style: context.t.bodyMedium),
+          Text(
+            subtitle!,
+            textAlign: TextAlign.center,
+            style: context.t.bodyMedium,
+          ),
         ],
       ],
     );
