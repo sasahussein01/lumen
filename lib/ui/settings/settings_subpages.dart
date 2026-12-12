@@ -353,6 +353,12 @@ class BehaviorPage extends StatelessWidget {
                   onChanged: (bool v) =>
                       state.updateSettings(s.copyWith(haptics: v)),
                 ),
+                _SwitchRow(
+                  label: l.speakReplies,
+                  value: s.speakReplies,
+                  onChanged: (bool v) =>
+                      state.updateSettings(s.copyWith(speakReplies: v)),
+                ),
                 _SliderRow(
                   label: l.temperature,
                   valueLabel: s.temperature.toStringAsFixed(2),

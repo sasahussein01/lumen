@@ -1,0 +1,108 @@
+import 'package:flutter_tts/flutter_tts.dart';
+
+/// Speaking replies out loud, on the device, offline, with no key and no
+/// limits. The Egyptian character comes from two places: the words the model
+/// writes (the prompt asks for Cairene) and a rate slower than the engine's
+/// default, so it does not rattle through the sentence.
+///
+/// The voice itself is the phone's own Arabic engine. Where the device has an
+/// ar-EG voice that is the one used; otherwise the plain Arabic one, which
+/// reads the same words in standard pronunciation.
+class Voice {
+  Voice._();
+
+  static final Voice instance = Voice._();
+
+  final FlutterTts _tts = FlutterTts();
+
+  bool _ready = false;
+  String? _language;
+  bool _speaking = false;
+
+  bool get speaking => _speaking;
+
+  /// The locale actually in use, for the settings line: ar-EG when the phone
+  /// has it, otherwise whatever Arabic it does have.
+  String get language => _language ?? 'ar';
+
+  bool get egyptian => language.toLowerCase().startsWith('ar-eg');
+
+  Future<void> init() async {
+    if (_ready) return;
+    try {
+      String chosen = 'ar';
+      try {
+        final Object? raw = await _tts.getLanguages;
+        if (raw is List) {
+          final List<String> langs = raw
+              .map((Object? e) => e.toString().replaceAll('_', '-'))
+              .toList();
+          final String eg = langs.firstWhere(
+            (String l) => l.toLowerCase().startsWith('ar-eg'),
+            orElse: () => '',
+          );
+          if (eg.isNotEmpty) {
+            chosen = eg;
+          } else {
+            final String anyAr = langs.firstWhere(
+              (String l) => l.toLowerCase().startsWith('ar'),
+              orElse: () => '',
+            );
+            if (anyAr.isNotEmpty) chosen = anyAr;
+          }
+        }
+      } catch (_) {}
+      await _tts.setLanguage(chosen);
+      // Slower than default on purpose: the default Arabic rate is brisk and
+      // sounds like a reader, not a person talking to him.
+      await _tts.setSpeechRate(0.45);
+      await _tts.setPitch(1.0);
+      await _tts.setVolume(1.0);
+      _tts.setCompletionHandler(() => _speaking = false);
+      _tts.setCancelHandler(() => _speaking = false);
+      _tts.setErrorHandler((Object? _) => _speaking = false);
+      _language = chosen;
+      _ready = true;
+    } catch (_) {
+      _ready = false;
+    }
+  }
+
+  Future<void> speak(String text) async {
+    final String clean = speakable(text);
+    if (clean.isEmpty) return;
+    await init();
+    await _tts.stop();
+    _speaking = true;
+    await _tts.speak(clean);
+  }
+
+  Future<void> stop() async {
+    _speaking = false;
+    await _tts.stop();
+  }
+
+  /// What the engine should actually say: no markdown furniture, no code
+  /// fences, no bare urls read out letter by letter.
+  static String speakable(String text) {
+    String out = text;
+    out = out.replaceAll(RegExp(r'```[\s\S]*?```'), ' ');
+    out = out.replaceAllMapped(
+      RegExp(r'`([^`]*)`'),
+      (Match m) => m.group(1) ?? '',
+    );
+    out = out.replaceAll(RegExp(r'!\[[^\]]*\]\([^)]*\)'), ' ');
+    out = out.replaceAllMapped(
+      RegExp(r'\[([^\]]*)\]\([^)]*\)'),
+      (Match m) => m.group(1) ?? '',
+    );
+    out = out.replaceAll(RegExp(r'https?://\S+'), ' ');
+    out = out.replaceAll(RegExp(r'^\s{0,3}#{1,6}\s*', multiLine: true), '');
+    out = out.replaceAll(RegExp(r'(\*\*|__|\*|_|~~)'), '');
+    out = out.replaceAll(RegExp(r'^\s*[-•*]\s+', multiLine: true), '');
+    out = out.replaceAll(RegExp(r'^\s*>\s?', multiLine: true), '');
+    out = out.replaceAll(RegExp(r'[ \t]+'), ' ');
+    out = out.replaceAll(RegExp(r'\n{3,}'), '\n\n');
+    return out.trim();
+  }
+}

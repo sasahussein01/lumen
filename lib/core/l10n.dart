@@ -85,6 +85,8 @@ class L10n {
     'Reminders run on this phone in Cairo time, without a network.',
   );
   String get reminderCancel => _s('إلغاء', 'Cancel');
+  String get speakReplies =>
+      _s('اسمّع الردود لوحدها', 'Speak replies automatically');
   String get reminderFollowUps =>
       _s('متابعة لو مردتش', 'Follow up if I do not answer');
   String get reminderFollowUpsNote => _s(

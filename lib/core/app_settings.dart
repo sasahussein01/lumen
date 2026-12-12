@@ -26,6 +26,7 @@ class AppSettings {
     this.providerId = 'free-ai',
     this.model = 'qwen7b',
     this.reminderFollowUps = true,
+    this.speakReplies = false,
   });
 
   final String userName;
@@ -50,6 +51,9 @@ class AppSettings {
   /// A reminder that he does not answer follows up twice more on its own.
   final bool reminderFollowUps;
 
+  /// Read every reply out loud as it finishes, without him tapping speaker.
+  final bool speakReplies;
+
   AppSettings copyWith({
     String? userName,
     String? userBio,
@@ -71,6 +75,7 @@ class AppSettings {
     String? providerId,
     String? model,
     bool? reminderFollowUps,
+    bool? speakReplies,
   }) {
     return AppSettings(
       userName: userName ?? this.userName,
@@ -92,6 +97,7 @@ class AppSettings {
       providerId: providerId ?? this.providerId,
       model: model ?? this.model,
       reminderFollowUps: reminderFollowUps ?? this.reminderFollowUps,
+      speakReplies: speakReplies ?? this.speakReplies,
     );
   }
 
@@ -115,6 +121,7 @@ class AppSettings {
     'providerId': providerId,
     'model': model,
     'reminderFollowUps': reminderFollowUps,
+    'speakReplies': speakReplies,
   };
 
   static AppSettings fromJson(Map<String, dynamic>? json) {
@@ -151,6 +158,7 @@ class AppSettings {
       model: json['model'] as String? ?? d.model,
       reminderFollowUps:
           json['reminderFollowUps'] as bool? ?? d.reminderFollowUps,
+      speakReplies: json['speakReplies'] as bool? ?? d.speakReplies,
     );
   }
 }

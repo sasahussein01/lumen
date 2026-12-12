@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter_tts/flutter_tts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
@@ -11,6 +10,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 
 import '../core/l10n.dart';
 import '../core/theme.dart';
+import '../data/voice.dart';
 import '../data/models.dart';
 import '../state/app_state.dart';
 import 'widgets/forward_sheet.dart';
@@ -68,8 +68,8 @@ class _ChatPageState extends State<ChatPage> {
   final Map<String, GlobalKey> _msgKeys = <String, GlobalKey>{};
   bool _findOpen = false;
   int _matchIndex = 0;
-  final FlutterTts _tts = FlutterTts();
   bool _listening = false;
+  bool _wasStreaming = false;
 
   /// The message being rewritten, when the composer is in edit mode.
   String? _editingId;
@@ -130,6 +130,18 @@ class _ChatPageState extends State<ChatPage> {
   void _onState() {
     final Conversation? conv = _conv;
     if (conv == null) return;
+    // The moment a reply finishes, read it out if he asked for that.
+    if (_wasStreaming && !widget.state.streaming) {
+      _wasStreaming = false;
+      if (widget.state.settings.speakReplies && conv.messages.isNotEmpty) {
+        final ChatMessage last = conv.messages.last;
+        if (last.role == Role.assistant && last.error == null) {
+          _speak(last.text);
+        }
+      }
+    } else if (widget.state.streaming) {
+      _wasStreaming = true;
+    }
     final int total = conv.messages.fold<int>(
       0,
       (int sum, ChatMessage m) => sum + m.text.length,
@@ -179,10 +191,10 @@ class _ChatPageState extends State<ChatPage> {
     );
   }
 
+  /// Speaking is the device's own Arabic voice, at a slower rate than its
+  /// default, and it prefers an ar-EG voice when the phone has one.
   Future<void> _speak(String text) async {
-    await _tts.stop();
-    await _tts.setLanguage('ar');
-    await _tts.speak(text);
+    await Voice.instance.speak(text);
   }
 
   /// The + in the chat's field: the same sheet as home, wired to the same
