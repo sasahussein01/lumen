@@ -18,12 +18,12 @@ class LumenType {
 
   static bool ios = false;
 
-  static String get family => ios ? 'IBMPlexSans' : kFontFamily;
+  static String get family => ios ? 'IBMPlexSansArabic' : kFontFamily;
   static List<String> get fallback =>
-      ios ? const <String>['IBMPlexSansArabic'] : kFontFallback;
-  static String get serifFamily => ios ? 'IBMPlexSans' : kSerifFamily;
+      ios ? const <String>['IBMPlexSans'] : kFontFallback;
+  static String get serifFamily => ios ? 'IBMPlexSansArabic' : kSerifFamily;
   static List<String> get serifFallback =>
-      ios ? const <String>['IBMPlexSansArabic'] : kSerifFallback;
+      ios ? const <String>['IBMPlexSans'] : kSerifFallback;
 
   /// Nothing thin or light survives the switch, but the ranks stay apart.
   static FontWeight get weight => ios ? FontWeight.w600 : FontWeight.w400;
