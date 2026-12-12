@@ -15,6 +15,7 @@ import 'package:lumen/data/repository.dart';
 import 'package:lumen/state/app_state.dart';
 import 'package:lumen/ui/chat_page.dart';
 import 'package:lumen/ui/onboarding.dart';
+import 'package:lumen/ui/widgets/file_icons.dart';
 import 'package:lumen/ui/home_page.dart';
 import 'package:lumen/ui/profile_page.dart';
 import 'package:lumen/ui/settings/models_page.dart';
@@ -146,6 +147,18 @@ Future<void> _shoot(WidgetTester tester, AppState state, Widget page, String nam
   tester.view.devicePixelRatio = 2.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(_host(state, page));
+  // Asset images decode on a real async path; give them a slice of real time
+  // before the frame is captured, otherwise they render as empty boxes.
+  await tester.runAsync(() async {
+    for (final String path in kFileIconAssets.values) {
+      final ByteData data = await rootBundle.load(path);
+      await precacheImage(
+        MemoryImage(data.buffer.asUint8List()),
+        tester.element(find.byType(MaterialApp)),
+      );
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+  });
   await tester.pump(const Duration(milliseconds: 900));
   await tester.pump(const Duration(milliseconds: 600));
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name.png'));

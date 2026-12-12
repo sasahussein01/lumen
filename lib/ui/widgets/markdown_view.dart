@@ -4,6 +4,8 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
+import 'file_icons.dart';
+import 'syntax.dart';
 
 enum BlockKind { paragraph, heading, code, bullets, numbered, quote, divider }
 
@@ -174,8 +176,9 @@ List<InlineSpan> inlineSpans(String text, TextStyle base, Color accent) {
           text: text.substring(i + 1, end),
           style: base.copyWith(
             fontFamily: 'JetBrainsMono',
-            fontSize: (base.fontSize ?? 15) - 0.5,
-            backgroundColor: accent.withValues(alpha: 0.16),
+            fontSize: (base.fontSize ?? 15) - 0.7,
+            backgroundColor: accent.withValues(alpha: 0.14),
+            letterSpacing: 0.1,
           ),
         ));
         i = end + 1;
@@ -266,18 +269,27 @@ class MarkdownView extends StatelessWidget {
       switch (block.kind) {
         case BlockKind.heading:
           final double base = baseStyle.fontSize ?? 15;
-          final double size = block.level <= 1 ? base + 7 : (block.level == 2 ? base + 4 : base + 2);
+          final double size = block.level <= 1
+              ? base + 8
+              : block.level == 2
+                  ? base + 4.5
+                  : base + 2;
           children.add(Padding(
-            padding: EdgeInsets.only(top: children.isEmpty ? 0 : 14, bottom: 6),
+            padding: EdgeInsets.only(top: children.isEmpty ? 0 : 22, bottom: 8),
             child: Text(
               block.text,
-              style: baseStyle.copyWith(fontSize: size, fontWeight: FontWeight.w700, height: 1.3),
+              style: baseStyle.copyWith(
+                fontSize: size,
+                fontWeight: FontWeight.w600,
+                height: 1.28,
+                letterSpacing: -0.2,
+              ),
             ),
           ));
           break;
         case BlockKind.paragraph:
           children.add(Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
+            padding: const EdgeInsets.symmetric(vertical: 7),
             child: SelectableText.rich(
               TextSpan(children: inlineSpans(block.text, baseStyle, accent)),
               style: baseStyle,
@@ -292,12 +304,12 @@ class MarkdownView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: List<Widget>.generate(block.lines.length, (int index) {
                 return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  padding: const EdgeInsets.only(bottom: 6),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       SizedBox(
-                        width: 22,
+                        width: 26,
                         child: block.kind == BlockKind.bullets
                             ? Padding(
                                 padding: const EdgeInsets.only(top: 8),
@@ -327,10 +339,12 @@ class MarkdownView extends StatelessWidget {
           break;
         case BlockKind.quote:
           children.add(Container(
-            margin: const EdgeInsets.symmetric(vertical: 8),
-            padding: const EdgeInsets.only(left: 14, right: 4, top: 4, bottom: 4),
+            margin: const EdgeInsets.symmetric(vertical: 12),
+            padding: const EdgeInsetsDirectional.only(start: 14, end: 8, top: 8, bottom: 8),
             decoration: BoxDecoration(
-              border: Border(left: BorderSide(color: accent.withValues(alpha: 0.6), width: 3)),
+              border: BorderDirectional(
+                start: BorderSide(color: accent.withValues(alpha: 0.55), width: 3),
+              ),
             ),
             child: SelectableText.rich(
               TextSpan(
@@ -367,6 +381,10 @@ class MarkdownView extends StatelessWidget {
   }
 }
 
+
+/// Code block: quiet language logo on the left of the header, copy and save on
+/// the right, a hairline under the header, and a fixed line-number gutter next
+/// to monospace code that always lays out left to right.
 class CodeBlock extends StatefulWidget {
   const CodeBlock({
     super.key,
@@ -409,56 +427,102 @@ class _CodeBlockState extends State<CodeBlock> {
   @override
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color label = scheme.onSurface.withValues(alpha: 0.55);
-    return AppCard(
-      padding: EdgeInsets.zero,
-      radius: 18,
+    final Color dim = dark ? Palette.textDim : Palette.textDimLight;
+    final Color hairline = dark ? Palette.stroke : const Color(0x14000000);
+    final List<String> lines = widget.code.split('\n');
+
+    return Container(
+      decoration: BoxDecoration(
+        color: dark ? Palette.surface : Palette.surfaceLight,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: hairline),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 8, 6),
+            padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
             child: Row(
               children: <Widget>[
-                Icon(Icons.terminal_rounded, size: 15, color: widget.accent),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    widget.language.isEmpty ? 'code' : widget.language,
-                    style: appText(size: 12, weight: FontWeight.w600, color: label, letterSpacing: 0.4),
-                  ),
+                FileTypeIcon(
+                  name: widget.language.isEmpty ? 'txt' : widget.language,
+                  size: 17,
+                  semanticLabel: widget.language.isEmpty ? 'code' : widget.language,
                 ),
+                const Spacer(),
                 _MiniAction(
                   icon: _copied ? Icons.check_rounded : Icons.content_copy_rounded,
                   label: _copied ? l.copied : l.copy,
-                  color: _copied ? widget.accent : label,
+                  color: _copied ? widget.accent : dim,
                   onTap: _copy,
                 ),
                 if (widget.onSave != null)
                   _MiniAction(
                     icon: _saved ? Icons.check_rounded : Icons.bookmark_add_outlined,
                     label: _saved ? l.savedToWorkspace : l.saveToWorkspace,
-                    color: _saved ? widget.accent : label,
+                    color: _saved ? widget.accent : dim,
                     onTap: _save,
                   ),
               ],
             ),
           ),
-          Divider(height: 1, color: scheme.onSurface.withValues(alpha: 0.08)),
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-              child: SelectableText(
-                widget.code,
-                textAlign: TextAlign.left,
-                style: TextStyle(
-                  fontFamily: 'JetBrainsMono',
-                  fontSize: 12.5,
-                  height: 1.55,
-                  color: scheme.onSurface.withValues(alpha: 0.92),
+          Divider(height: 1, thickness: 1, color: hairline),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(0, 12, 0, 14),
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsetsDirectional.only(start: 0, end: 16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(14, 0, 12, 0),
+                      decoration: BoxDecoration(
+                        border: Border(right: BorderSide(color: hairline)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: List<Widget>.generate(lines.length, (int i) {
+                          return Text(
+                            '${i + 1}',
+                            textAlign: TextAlign.right,
+                            style: TextStyle(
+                              fontFamily: 'JetBrainsMono',
+                              fontSize: 12,
+                              height: 1.65,
+                              color: dim.withValues(alpha: 0.55),
+                            ),
+                          );
+                        }),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 12),
+                      child: SelectableText.rich(
+                        TextSpan(
+                          children: highlightCode(
+                            widget.code,
+                            widget.language,
+                            dark ? CodePalette.dark : CodePalette.light,
+                            13,
+                          ),
+                        ),
+                        textAlign: TextAlign.left,
+                        style: TextStyle(
+                          fontFamily: 'JetBrainsMono',
+                          fontSize: 13,
+                          height: 1.65,
+                          letterSpacing: 0.1,
+                          color: dark ? Palette.text : Palette.textLight,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

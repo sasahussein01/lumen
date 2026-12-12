@@ -273,7 +273,7 @@ class _ChatPageState extends State<ChatPage> {
                     ? _EmptyChat(accent: _accent, text: l.newChatHint)
                     : ListView.builder(
                         controller: _scroll,
-                        padding: const EdgeInsets.fromLTRB(16, 92, 16, 12),
+                        padding: const EdgeInsets.fromLTRB(18, 92, 18, 16),
                         itemCount: messages.length,
                         itemBuilder: (BuildContext context, int index) {
                           final ChatMessage message = messages[index];
@@ -353,7 +353,7 @@ class MessageTile extends StatelessWidget {
 
     if (isUser) {
       return Padding(
-        padding: const EdgeInsets.only(bottom: 18, left: 40),
+        padding: const EdgeInsets.only(bottom: 26, left: 44),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: <Widget>[
@@ -405,13 +405,13 @@ class MessageTile extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 22, right: 4),
+      padding: const EdgeInsets.only(bottom: 28, right: 2),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.only(top: 2, right: 12),
-            child: AppMark(size: 26, accent: accent),
+            padding: const EdgeInsets.only(top: 3, right: 12),
+            child: AppMark(size: 28, accent: accent),
           ),
           Expanded(
             child: Column(

@@ -164,13 +164,53 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay> with SingleTickerPr
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               child: Divider(color: scheme.onSurface.withValues(alpha: 0.08), height: 1),
                             ),
-                            Text(
-                              l.recentChats,
-                              style: appText(
-                                size: 13,
-                                weight: FontWeight.w600,
-                                color: scheme.onSurface.withValues(alpha: 0.45),
+                            Container(
+                              height: 40,
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              decoration: BoxDecoration(
+                                color: scheme.onSurface.withValues(alpha: 0.05),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: scheme.outline),
                               ),
+                              child: Row(
+                                children: <Widget>[
+                                  Icon(
+                                    Icons.search_rounded,
+                                    size: 17,
+                                    color: scheme.onSurface.withValues(alpha: 0.35),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    l.searchChats,
+                                    style: appText(
+                                      size: 13.5,
+                                      color: scheme.onSurface.withValues(alpha: 0.35),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: Text(
+                                    l.recentChats,
+                                    style: appText(
+                                      size: 13,
+                                      weight: FontWeight.w600,
+                                      color: scheme.onSurface.withValues(alpha: 0.45),
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  '${widget.state.conversations.length}',
+                                  style: appText(
+                                    size: 12.5,
+                                    color: scheme.onSurface.withValues(alpha: 0.35),
+                                  ),
+                                ),
+                              ],
                             ),
                             const SizedBox(height: 6),
                             Expanded(child: _RecentsList(state: widget.state, onOpenChat: widget.onOpenChat)),
@@ -204,7 +244,7 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay> with SingleTickerPr
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 12),
+                                const SizedBox(width: 10),
                                 GestureDetector(
                                   onTap: () {
                                     widget.onClose();
@@ -216,6 +256,23 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay> with SingleTickerPr
                                     settings: widget.state.settings,
                                     accent: widget.accent,
                                     size: 50,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                GestureDetector(
+                                  onTap: () {
+                                    widget.onClose();
+                                    Navigator.of(context).push<void>(GlassPageRoute(
+                                      builder: (BuildContext context) => SettingsPage(state: widget.state),
+                                    ));
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(8),
+                                    child: Icon(
+                                      Icons.settings_outlined,
+                                      size: 21,
+                                      color: scheme.onSurface.withValues(alpha: 0.6),
+                                    ),
                                   ),
                                 ),
                               ],

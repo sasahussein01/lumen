@@ -9,6 +9,7 @@ import '../core/theme.dart';
 import '../state/app_state.dart';
 import 'settings/settings_page.dart';
 import 'widgets/common.dart';
+import 'widgets/file_icons.dart';
 
 class WorkspacePage extends StatelessWidget {
   const WorkspacePage({super.key, required this.state});
@@ -126,7 +127,7 @@ class WorkspacePage extends StatelessWidget {
                   final String name = file.path.split(Platform.pathSeparator).last;
                   final int bytes = file.statSync().size;
                   return GlassListTile(
-                    leading: Icon(Icons.description_outlined, size: 20, color: accent),
+                    leading: FileTypeIcon(name: name, size: 22),
                     title: Text(
                       name,
                       maxLines: 1,

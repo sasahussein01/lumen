@@ -5,6 +5,7 @@ import 'dart:io';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
+import 'file_icons.dart';
 
 IconData fileIconFor(String name) {
   final String n = name.toLowerCase();
@@ -119,8 +120,8 @@ class _StepGroupState extends State<StepGroup> {
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                Icon(fileIconFor(step.target), size: 14, color: dim),
-                                const SizedBox(width: 5),
+                                FileTypeIcon(name: step.target, size: 15),
+                                const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
                                     step.target,
@@ -180,7 +181,7 @@ Future<void> showStepDetail(
             children: <Widget>[
               Row(
                 children: <Widget>[
-                  Icon(fileIconFor(step.target), size: 18, color: accent),
+                  FileTypeIcon(name: step.target, size: 20),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(

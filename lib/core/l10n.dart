@@ -120,6 +120,8 @@ class L10n {
   String get greetingToday => _s('إيه اللي في دماغك النهاردة؟', 'What is on your mind today?');
   String get greetingBuild => _s('يلا نبني حاجة جديدة.', 'Let us build something new.');
   String get greetingAsk => _s('اسألني أي حاجة.', 'Ask me anything.');
+  String get searchChats => _s('ابحث في المحادثات', 'Search chats');
+  String get skip => _s('تخطي', 'Skip');
   String get next => _s('التالي', 'Next');
   String get enterApp => _s('ابدأ الاستخدام', 'Enter');
   String get onboardingWelcome =>
