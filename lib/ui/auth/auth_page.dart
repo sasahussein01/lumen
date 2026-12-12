@@ -10,10 +10,17 @@ import '../../data/auth.dart';
 import '../widgets/common.dart';
 import 'account_page.dart';
 
-/// The Google client id for this build. Supplied at build time:
-///   flutter build apk --dart-define=GOOGLE_CLIENT_ID=xxxx.apps.googleusercontent.com
-/// When it is empty the Google button says so plainly instead of failing in a
-/// way that looks like a bug.
+/// The Google client id for this build, supplied at build time by the Android
+/// workflow:
+///   flutter build apk --release --dart-define=GOOGLE_CLIENT_ID=xxxx.apps.googleusercontent.com
+///
+/// It is the *web* client id. Android takes it as `serverClientId`, which is
+/// what tells Credential Manager to hand back an id token for this package and
+/// signing certificate. A client id is not a secret (it ships inside every web
+/// app that uses one); the client secret is, and this flow never needs it.
+///
+/// When the define is empty the Google button says so plainly instead of
+/// failing in a way that looks like a bug.
 const String kGoogleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
 
 /// Sign in and sign up, in the Claude language: cream page, a serif headline,
@@ -42,6 +49,9 @@ class _AuthPageState extends State<AuthPage> {
   final TextEditingController _password = TextEditingController();
   String? _error;
   bool _busy = false;
+
+  /// `initialize` is once per process, not once per tap.
+  static bool _googleInitialized = false;
 
   @override
   void dispose() {
@@ -88,8 +98,27 @@ class _AuthPageState extends State<AuthPage> {
     });
     try {
       final GoogleSignIn signIn = GoogleSignIn.instance;
-      await signIn.initialize(clientId: kGoogleClientId);
+      if (!_googleInitialized) {
+        // The web client id as serverClientId: on Android this is what makes
+        // Credential Manager return an id token for this package and signing
+        // certificate. There is no Android client id to pass here.
+        await signIn.initialize(serverClientId: kGoogleClientId);
+        _googleInitialized = true;
+      }
       final GoogleSignInAccount account = await signIn.authenticate();
+      final String? idToken = account.authentication.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        // The account came back but Google issued no token, which is what a
+        // package or signing-certificate mismatch on the server looks like.
+        if (!mounted) return;
+        setState(() {
+          _busy = false;
+          _error = 'جوجل رجّع الحساب من غير توكن. محتاج Android client '
+              'بالـ package والـ SHA-1 بتاع التوقيع.';
+        });
+        return;
+      }
+      debugPrint('lumen google: id token received, ${idToken.length} chars');
       final AuthResult result = await widget.auth.signInWithGoogle(
         email: account.email,
         name: account.displayName ?? '',
@@ -100,6 +129,15 @@ class _AuthPageState extends State<AuthPage> {
         _error = result.error;
       });
       if (result.ok) widget.onSignedIn?.call(result.account!);
+    } on GoogleSignInException catch (e) {
+      // The code is the whole diagnosis: clientConfigurationError means the
+      // package, the signing SHA-1 or the client id does not match the server.
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = 'جوجل مرحّبش الدخول (${e.code.name})'
+            '${e.description == null ? '' : ': ${e.description}'}';
+      });
     } catch (e) {
       if (!mounted) return;
       setState(() {

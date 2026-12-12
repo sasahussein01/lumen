@@ -33,7 +33,13 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
-      - run: flutter build apk --release
+      - name: build release apk
+        # The Google client id is baked in here so the published APK carries it.
+        # It is the web client id, used as serverClientId on Android; a client
+        # id is public, the client secret is not and is never needed here.
+        run: >
+          flutter build apk --release
+          --dart-define=GOOGLE_CLIENT_ID=835244552915-nab12uvarsiji05q86jn4757cn1tpa9i.apps.googleusercontent.com
       - uses: actions/upload-artifact@v4
         with:
           name: lumen-apk
