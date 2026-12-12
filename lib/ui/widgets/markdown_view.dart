@@ -286,15 +286,15 @@ class MarkdownView extends StatelessWidget {
         case BlockKind.heading:
           final double base = baseStyle.fontSize ?? 15;
           final double size = block.level <= 1
-              ? base + 8
+              ? base + 9
               : block.level == 2
-              ? base + 4.5
-              : base + 2;
+              ? base + 5
+              : base + 2.5;
           children.add(
             Padding(
               padding: EdgeInsets.only(
-                top: children.isEmpty ? 0 : 22,
-                bottom: 8,
+                top: children.isEmpty ? 0 : 26,
+                bottom: 10,
               ),
               child: Text(
                 block.text,
@@ -311,7 +311,7 @@ class MarkdownView extends StatelessWidget {
         case BlockKind.paragraph:
           children.add(
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 7),
+              padding: const EdgeInsets.symmetric(vertical: 9),
               child: SelectableText.rich(
                 TextSpan(children: inlineSpans(block.text, baseStyle, accent)),
                 style: baseStyle,
@@ -330,7 +330,7 @@ class MarkdownView extends StatelessWidget {
                   int index,
                 ) {
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsets.only(bottom: 8),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[

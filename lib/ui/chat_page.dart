@@ -633,21 +633,21 @@ class MessageTile extends StatelessWidget {
             if (message.text.trim().isNotEmpty)
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 15,
-                  vertical: 11,
+                  horizontal: 16,
+                  vertical: 12,
                 ),
                 decoration: BoxDecoration(
                   color: dark ? Palette.surfaceAlt : Palette.surfaceAltLight,
                   borderRadius: const BorderRadiusDirectional.only(
-                    topStart: Radius.circular(22),
-                    topEnd: Radius.circular(22),
-                    bottomStart: Radius.circular(22),
-                    bottomEnd: Radius.circular(8),
+                    topStart: Radius.circular(24),
+                    topEnd: Radius.circular(24),
+                    bottomStart: Radius.circular(24),
+                    bottomEnd: Radius.circular(9),
                   ),
                   border: Border.all(
                     color: dark
-                        ? const Color(0x14FFFFFF)
-                        : const Color(0x0F000000),
+                        ? const Color(0x1AFFFFFF)
+                        : const Color(0x12000000),
                   ),
                 ),
                 child: Text(
@@ -719,9 +719,9 @@ class MessageTile extends StatelessWidget {
             MarkdownView(
               text: message.text,
               baseStyle: appText(
-                size: 15,
+                size: 15.5,
                 color: scheme.onSurface,
-                height: 1.68,
+                height: 1.72,
               ),
               accent: accent,
               onSaveCode: onSaveCode,
