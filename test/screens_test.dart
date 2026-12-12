@@ -13,6 +13,7 @@ import 'package:lumen/core/app_settings.dart';
 import 'package:lumen/core/l10n.dart';
 import 'package:lumen/core/theme.dart';
 import 'package:lumen/data/link_preview.dart';
+import 'package:lumen/data/github_device.dart';
 import 'package:lumen/data/models.dart';
 import 'package:lumen/data/web_image.dart';
 import 'package:lumen/data/auth.dart';
@@ -34,6 +35,7 @@ import 'package:lumen/ui/home_page.dart';
 import 'package:lumen/ui/widgets/home_composer.dart';
 import 'package:lumen/ui/profile_page.dart';
 import 'package:lumen/ui/settings/models_page.dart';
+import 'package:lumen/ui/settings/device_sheet.dart';
 import 'package:lumen/ui/settings/linked_accounts.dart';
 import 'package:lumen/ui/settings/settings_page.dart';
 import 'package:lumen/ui/settings/settings_subpages.dart';
@@ -2226,6 +2228,33 @@ void _motionTests() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/113_edit_banner_light.png'),
+    );
+  });
+
+  testWidgets('the GitHub device code sheet', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shoot(
+      tester,
+      state,
+      Scaffold(
+        backgroundColor: const Color(0xFFF4F3EE),
+        body: Align(
+          alignment: Alignment.bottomCenter,
+          child: DeviceSheet(
+            code: const GithubCode(
+              deviceCode: 'dc',
+              userCode: 'AB12-CD34',
+              uri: 'https://github.com/login/device',
+              interval: 5,
+              expiresIn: 900,
+            ),
+            l: const L10n(true),
+            poll: false,
+          ),
+        ),
+      ),
+      '125_github_device_light',
+      light: true,
     );
   });
 

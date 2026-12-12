@@ -12,10 +12,18 @@ import '../../data/github_device.dart';
 /// Shows the short code, opens github.com for him, and polls until GitHub hands
 /// over a token. Pops with the token, or with null when it did not happen.
 class DeviceSheet extends StatefulWidget {
-  const DeviceSheet({super.key, required this.code, required this.l});
+  const DeviceSheet({
+    super.key,
+    required this.code,
+    required this.l,
+    this.poll = true,
+  });
 
   final GithubCode code;
   final L10n l;
+
+  /// Off in a render test, so no real network call is started.
+  final bool poll;
 
   @override
   State<DeviceSheet> createState() => _DeviceSheetState();
@@ -28,7 +36,7 @@ class _DeviceSheetState extends State<DeviceSheet> {
   @override
   void initState() {
     super.initState();
-    _poll();
+    if (widget.poll) _poll();
   }
 
   Future<void> _poll() async {
