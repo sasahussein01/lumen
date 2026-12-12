@@ -1933,15 +1933,15 @@ void _motionTests() {
     menu.onPressed?.call();
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
-    final ListTile findTile = tester.widget<ListTile>(
+    final InkWell findRow = tester.widget<InkWell>(
       find
           .ancestor(
             of: find.text(const L10n(true).findInChat),
-            matching: find.byType(ListTile),
+            matching: find.byType(InkWell),
           )
           .first,
     );
-    findTile.onTap!.call();
+    findRow.onTap!.call();
     await tester.pump(const Duration(milliseconds: 500));
     await tester.enterText(find.byKey(const Key('chat-find')), 'خطة');
     await tester.pump(const Duration(milliseconds: 300));
@@ -2224,6 +2224,100 @@ void _motionTests() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/113_edit_banner_light.png'),
+    );
+  });
+
+  testWidgets('chat menu sheet light', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    await _pumpChatLight(tester, state, conv);
+    final AppIconButton more = tester.widget<AppIconButton>(
+      find
+          .ancestor(
+            of: find.byIcon(Icons.more_horiz_rounded),
+            matching: find.byType(AppIconButton),
+          )
+          .first,
+    );
+    more.onPressed?.call();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 400));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/118_chat_menu_light.png'),
+    );
+  });
+
+  testWidgets('chat menu sheet dark', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(
+        state,
+        ChatPage(state: state, conversationId: conv.id),
+        still: true,
+      ),
+    );
+    await tester.runAsync(() async {
+      final ByteData data = await rootBundle.load('assets/brand/app-mark.png');
+      await precacheImage(
+        MemoryImage(data.buffer.asUint8List()),
+        tester.element(find.byType(MaterialApp)),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    });
+    await tester.pump(const Duration(milliseconds: 900));
+    final AppIconButton more = tester.widget<AppIconButton>(
+      find
+          .ancestor(
+            of: find.byIcon(Icons.more_horiz_rounded),
+            matching: find.byType(AppIconButton),
+          )
+          .first,
+    );
+    more.onPressed?.call();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 400));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/119_chat_menu_dark.png'),
+    );
+  });
+
+  testWidgets('a chat hosted inside home offers a way back', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(
+        state,
+        ChatPage(
+          state: state,
+          conversationId: conv.id,
+          onExit: () {},
+        ),
+        light: true,
+        still: true,
+      ),
+    );
+    await tester.runAsync(() async {
+      final ByteData data = await rootBundle.load('assets/brand/app-mark.png');
+      await precacheImage(
+        MemoryImage(data.buffer.asUint8List()),
+        tester.element(find.byType(MaterialApp)),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    });
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(find.byIcon(Icons.arrow_forward_rounded), findsOneWidget);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/120_chat_inline_back_light.png'),
     );
   });
 

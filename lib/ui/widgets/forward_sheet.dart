@@ -129,9 +129,15 @@ class ForwardSheet extends StatelessWidget {
       );
     }
 
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      child: Container(
+    // A Material ancestor, or every Text in here falls back to Flutter's red
+    // on yellow debug style.
+    return Material(
+      type: MaterialType.transparency,
+      child: DefaultTextStyle(
+        style: appText(size: 15, color: ink),
+        child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Container(
         decoration: BoxDecoration(
           color: dark ? const Color(0xFF171614) : const Color(0xFFF7F6F2),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
@@ -200,7 +206,9 @@ class ForwardSheet extends StatelessWidget {
                   ),
               ],
             ),
+            ),
           ),
+        ),
         ),
       ),
     );

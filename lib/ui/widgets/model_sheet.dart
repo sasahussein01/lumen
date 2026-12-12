@@ -90,7 +90,16 @@ class ModelSheet extends StatelessWidget {
       }
     }
 
-    return ConstrainedBox(
+    // A Material ancestor, or every Text in here falls back to Flutter's
+    // red on yellow debug style.
+    return Material(
+      type: MaterialType.transparency,
+      child: DefaultTextStyle(
+        style: appText(
+          size: 15,
+          color: dark ? Palette.text : Palette.textLight,
+        ),
+        child: ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: Container(
         decoration: BoxDecoration(
@@ -235,6 +244,8 @@ class ModelSheet extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
         ),
       ),
     );

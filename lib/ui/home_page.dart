@@ -58,6 +58,10 @@ class HomePageState extends State<HomePage> with SingleTickerProviderStateMixin 
 
   /// One clock for the whole entrance. Each piece of the screen rides its own
   /// slice of it, so the order is fixed and the total stays under 800ms.
+  /// The chat that took over this screen after the first message, so
+  /// sending from home never pushes a new page.
+  String? _liveId;
+
   late final AnimationController _intro = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 780),
@@ -104,12 +108,9 @@ class HomePageState extends State<HomePage> with SingleTickerProviderStateMixin 
     HapticFeedback.lightImpact();
     if (!mounted) return;
     widget.state.send(message, attachments: attachments, webSearch: _search);
-    await Navigator.of(context).push<void>(
-      GlassPageRoute(
-        builder: (BuildContext context) =>
-            ChatPage(state: widget.state, conversationId: conv.id),
-      ),
-    );
+    // Stay here: the conversation replaces the greeting on this same screen
+    // instead of a new page sliding in over it.
+    setState(() => _liveId = conv.id);
   }
 
   Future<void> _attachImage() async {
@@ -274,6 +275,14 @@ class HomePageState extends State<HomePage> with SingleTickerProviderStateMixin 
 
   @override
   Widget build(BuildContext context) {
+    final String? live = _liveId;
+    if (live != null) {
+      return ChatPage(
+        state: widget.state,
+        conversationId: live,
+        onExit: () => setState(() => _liveId = null),
+      );
+    }
     final L10n l = L10nScope.of(context);
     final HomeColors h = HomeColors.of(Theme.of(context).brightness);
     final String name = widget.state.settings.userName.trim();

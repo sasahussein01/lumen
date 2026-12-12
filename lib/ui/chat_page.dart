@@ -36,10 +36,15 @@ class ChatPage extends StatefulWidget {
     required this.state,
     required this.conversationId,
     this.highlight,
+    this.onExit,
   });
 
   final AppState state;
   final String conversationId;
+
+  /// Set when the page is hosted inside the home screen after the first
+  /// message, so the bar can offer a way back to the greeting.
+  final VoidCallback? onExit;
 
   /// Text to mark inside the conversation, set when the chat was opened from
   /// the search page so the match is visible without hunting for it.
@@ -327,218 +332,303 @@ class _ChatPageState extends State<ChatPage> {
 
   Future<void> _showMenu(Conversation conv) async {
     final L10n l = L10nScope.of(context);
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (BuildContext sheetContext) {
-        final ColorScheme scheme = Theme.of(sheetContext).colorScheme;
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: GlassContainer(
-              shape: const LiquidRoundedSuperellipse(borderRadius: 26),
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              // The menu grew past the sheet's half-screen limit; it scrolls
-              // instead of clipping the last rows off.
-              child: SingleChildScrollView(
-                child: Column(
-                mainAxisSize: MainAxisSize.min,
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final Color card = dark ? Palette.surface : Palette.surfaceLight;
+    final Color ink = dark ? Palette.text : Palette.textLight;
+    final Color dim = dark ? Palette.textDim : Palette.textDimLight;
+    final Color accent = _accent;
+    final Color danger = Theme.of(context).colorScheme.error;
+    final double maxHeight = MediaQuery.sizeOf(context).height * 0.78;
+    final bool rtl = Directionality.of(context) == TextDirection.rtl;
+
+    Widget row({
+      required IconData icon,
+      required String label,
+      required VoidCallback tap,
+      String? sub,
+      bool red = false,
+      bool tick = false,
+    }) {
+      final Color tint = red ? danger : accent;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Material(
+          color: card,
+          borderRadius: BorderRadius.circular(18),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              tap();
+            },
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+              child: Row(
                 children: <Widget>[
-                  ListTile(
-                    leading: Icon(
-                      Icons.memory_rounded,
-                      color: scheme.onSurface,
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: tint.withValues(alpha: 0.12),
                     ),
-                    title: Text(
-                      conv.model.isEmpty
-                          ? widget.state.activeProvider.model
-                          : conv.model,
-                      style: appText(color: scheme.onSurface),
-                    ),
-                    onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      openModelPicker(
-                        context,
-                        widget.state,
-                        conversation: conv,
-                      );
-                    },
+                    child: Icon(icon, size: 19, color: tint),
                   ),
-                  ListTile(
-                    leading: Icon(Icons.tune_rounded, color: scheme.onSurface),
-                    title: Text(
-                      l.systemPrompt,
-                      style: appText(color: scheme.onSurface),
-                    ),
-                    onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      openPromptSheet(context, widget.state, conv);
-                    },
-                  ),
-                  ListTile(
-                    leading: Icon(
-                      Icons.drive_file_rename_outline_rounded,
-                      color: scheme.onSurface,
-                    ),
-                    title: Text(
-                      l.rename,
-                      style: appText(color: scheme.onSurface),
-                    ),
-                    onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      _renameDialog(conv);
-                    },
-                  ),
-                  ListTile(
-                    leading: Icon(
-                      Icons.ios_share_rounded,
-                      color: scheme.onSurface,
-                    ),
-                    title: Text(
-                      l.exportChat,
-                      style: appText(color: scheme.onSurface),
-                    ),
-                    onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      _exportChat(conv);
-                    },
-                  ),
-                  ListTile(
-                    leading: Icon(
-                      Icons.text_increase_rounded,
-                      color: scheme.onSurface,
-                    ),
-                    title: Text(
-                      l.textLarge,
-                      style: appText(color: scheme.onSurface),
-                    ),
-                    onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      final double next = (widget.state.settings.fontScale + 0.1)
-                          .clamp(0.85, 1.35);
-                      widget.state.updateSettings(
-                        widget.state.settings.copyWith(fontScale: next),
-                      );
-                    },
-                  ),
-                  ListTile(
-                    leading: Icon(
-                      Icons.text_decrease_rounded,
-                      color: scheme.onSurface,
-                    ),
-                    title: Text(
-                      l.textSmall,
-                      style: appText(color: scheme.onSurface),
-                    ),
-                    onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      final double next = (widget.state.settings.fontScale - 0.1)
-                          .clamp(0.85, 1.35);
-                      widget.state.updateSettings(
-                        widget.state.settings.copyWith(fontScale: next),
-                      );
-                    },
-                  ),
-                  ListTile(
-                    leading: Icon(
-                      _think
-                          ? Icons.lightbulb_rounded
-                          : Icons.lightbulb_outline_rounded,
-                      color: scheme.onSurface,
-                    ),
-                    title: Text(
-                      l.thinkLabel,
-                      style: appText(color: scheme.onSurface),
-                    ),
-                    onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      setState(() => _think = !_think);
-                    },
-                  ),
-                  ListTile(
-                    leading: Icon(
-                      Icons.search_rounded,
-                      color: scheme.onSurface,
-                    ),
-                    title: Text(
-                      l.findInChat,
-                      style: appText(color: scheme.onSurface),
-                    ),
-                    onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      setState(() => _findOpen = true);
-                    },
-                  ),
-                  ListTile(
-                    leading: Icon(
-                      conv.archived
-                          ? Icons.unarchive_outlined
-                          : Icons.archive_outlined,
-                      color: scheme.onSurface,
-                    ),
-                    title: Text(
-                      conv.archived ? l.unarchiveChat : l.archiveChat,
-                      style: appText(color: scheme.onSurface),
-                    ),
-                    onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      widget.state.toggleArchive(conv);
-                    },
-                  ),
-                  ListTile(
-                    leading: Icon(
-                      Icons.cleaning_services_rounded,
-                      color: scheme.onSurface,
-                    ),
-                    title: Text(
-                      l.clearChat,
-                      style: appText(color: scheme.onSurface),
-                    ),
-                    onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      widget.state.clearChat(conv);
-                    },
-                  ),
-                  ListTile(
-                    leading: Icon(
-                      Icons.delete_outline_rounded,
-                      color: scheme.error,
-                    ),
-                    title: Text(
-                      l.deleteChat,
-                      style: appText(color: scheme.error),
-                    ),
-                    onTap: () async {
-                      Navigator.of(sheetContext).pop();
-                      final bool? ok = await GlassDialog.show<bool>(
-                        context: context,
-                        title: l.deleteChat,
-                        message: l.confirmDeleteChat,
-                        actions: <GlassDialogAction>[
-                          GlassDialogAction(
-                            label: l.cancel,
-                            onPressed: () => Navigator.of(context).pop(false),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: appText(
+                            size: 15,
+                            weight: FontWeight.w600,
+                            color: red ? danger : ink,
                           ),
-                          GlassDialogAction(
-                            label: l.delete,
-                            isDestructive: true,
-                            onPressed: () => Navigator.of(context).pop(true),
+                        ),
+                        if (sub != null && sub.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              sub,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: appText(size: 12.5, color: dim),
+                            ),
                           ),
-                        ],
-                      );
-                      if (ok == true) {
-                        await widget.state.deleteConversation(conv.id);
-                        if (mounted) Navigator.of(context).pop();
-                      }
-                    },
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    tick
+                        ? Icons.check_rounded
+                        : (rtl
+                              ? Icons.chevron_right_rounded
+                              : Icons.chevron_left_rounded),
+                    size: 20,
+                    color: tick ? accent : dim,
                   ),
                 ],
               ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : null,
+      builder: (BuildContext sheetContext) {
+        void run(VoidCallback action) {
+          Navigator.of(sheetContext).pop();
+          action();
+        }
+
+        return Material(
+          type: MaterialType.transparency,
+          child: DefaultTextStyle(
+            style: appText(size: 15, color: ink),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: maxHeight),
+            child: Container(
+              decoration: BoxDecoration(
+                color: dark
+                    ? const Color(0xFF171614)
+                    : const Color(0xFFF7F6F2),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(28),
+                ),
               ),
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Center(
+                        child: Container(
+                          width: 38,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: dim.withValues(alpha: 0.35),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              l.chatDetails,
+                              style: appSerif(size: 19, color: ink),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: () => Navigator.of(sheetContext).pop(),
+                            child: Container(
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: dim.withValues(alpha: 0.12),
+                              ),
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: ink,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      row(
+                        icon: Icons.memory_rounded,
+                        label: conv.model.isEmpty
+                            ? widget.state.activeProvider.model
+                            : conv.model,
+                        sub: widget.state
+                            .providerById(
+                              conv.providerId.isEmpty
+                                  ? widget.state.settings.providerId
+                                  : conv.providerId,
+                            )
+                            ?.name,
+                        tap: () => run(
+                          () => ModelSheet.show(
+                            context,
+                            widget.state,
+                            conversation: conv,
+                          ),
+                        ),
+                      ),
+                      row(
+                        icon: Icons.tune_rounded,
+                        label: l.systemPrompt,
+                        tap: () => run(
+                          () => openPromptSheet(context, widget.state, conv),
+                        ),
+                      ),
+                      row(
+                        icon: Icons.drive_file_rename_outline_rounded,
+                        label: l.rename,
+                        tap: () => run(() => _renameDialog(conv)),
+                      ),
+                      row(
+                        icon: Icons.ios_share_rounded,
+                        label: l.exportChat,
+                        tap: () => run(() => _exportChat(conv)),
+                      ),
+                      row(
+                        icon: Icons.text_increase_rounded,
+                        label: l.textLarge,
+                        tap: () => run(() {
+                          final double next =
+                              (widget.state.settings.fontScale + 0.1).clamp(
+                                0.85,
+                                1.35,
+                              );
+                          widget.state.updateSettings(
+                            widget.state.settings.copyWith(fontScale: next),
+                          );
+                        }),
+                      ),
+                      row(
+                        icon: Icons.text_decrease_rounded,
+                        label: l.textSmall,
+                        tap: () => run(() {
+                          final double next =
+                              (widget.state.settings.fontScale - 0.1).clamp(
+                                0.85,
+                                1.35,
+                              );
+                          widget.state.updateSettings(
+                            widget.state.settings.copyWith(fontScale: next),
+                          );
+                        }),
+                      ),
+                      row(
+                        icon: _think
+                            ? Icons.lightbulb_rounded
+                            : Icons.lightbulb_outline_rounded,
+                        label: l.thinkLabel,
+                        tick: _think,
+                        tap: () => run(() => setState(() => _think = !_think)),
+                      ),
+                      row(
+                        icon: Icons.search_rounded,
+                        label: l.findInChat,
+                        tap: () => run(() => setState(() => _findOpen = true)),
+                      ),
+                      row(
+                        icon: conv.archived
+                            ? Icons.unarchive_outlined
+                            : Icons.archive_outlined,
+                        label: conv.archived ? l.unarchiveChat : l.archiveChat,
+                        tap: () => run(() => widget.state.toggleArchive(conv)),
+                      ),
+                      row(
+                        icon: Icons.cleaning_services_rounded,
+                        label: l.clearChat,
+                        red: true,
+                        tap: () => run(() => widget.state.clearChat(conv)),
+                      ),
+                      row(
+                        icon: Icons.delete_outline_rounded,
+                        label: l.deleteChat,
+                        red: true,
+                        tap: () => run(() async {
+                          final bool? yes = await _confirmDelete();
+                          if (yes == true) {
+                            await widget.state.deleteConversation(conv.id);
+                            if (mounted) Navigator.of(context).maybePop();
+                          }
+                        }),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
             ),
           ),
         );
       },
+    );
+  }
+
+  Future<bool?> _confirmDelete() {
+    final L10n l = L10nScope.of(context);
+    return showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: Text(l.deleteChat),
+        content: Text(l.confirmDeleteChat),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l.delete),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1097,6 +1187,7 @@ class _ChatPageState extends State<ChatPage> {
                 left: 0,
                 right: 0,
                 child: _ChatTopBar(
+                  onBack: widget.onExit,
                   writing: writing,
                   accent: _accent,
                   onNewChat: () {
@@ -1168,6 +1259,7 @@ class _ChatTopBar extends StatelessWidget {
     required this.onSearch,
     required this.onAvatar,
     required this.onMore,
+    this.onBack,
   });
 
   final bool writing;
@@ -1176,6 +1268,7 @@ class _ChatTopBar extends StatelessWidget {
   final VoidCallback onSearch;
   final VoidCallback onAvatar;
   final VoidCallback onMore;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -1217,6 +1310,12 @@ class _ChatTopBar extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             child: Row(
               children: <Widget>[
+                if (onBack != null)
+                  AppIconButton(
+                    icon: Icons.arrow_forward_rounded,
+                    onPressed: onBack!,
+                    semanticLabel: l.cancel,
+                  ),
                 AppIconButton(
                   icon: Icons.add_comment_outlined,
                   onPressed: onNewChat,
