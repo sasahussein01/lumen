@@ -331,7 +331,8 @@ void main() {
       }
       await Future<void>.delayed(const Duration(milliseconds: 60));
     });
-    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pump(const Duration(milliseconds: 600));
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/11_chat_light.png'),
@@ -606,7 +607,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 60));
     });
     await tester.pump(const Duration(milliseconds: 900));
-    await tester.drag(find.byType(ListView), const Offset(0, 300));
+    await tester.drag(find.byType(ListView), const Offset(0, 430));
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),
