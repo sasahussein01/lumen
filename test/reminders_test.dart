@@ -77,6 +77,27 @@ void main() {
     expect(noMessage, startsWith('فشل'));
   });
 
+  test('the model is told it can send a voice note', () {
+    final String text = ToolProtocol.instructions(
+      gmail: false,
+      github: false,
+      language: 'العربية',
+      now: DateTime(2026, 12, 12, 19, 40),
+    );
+    expect(text, contains('voice_note'));
+    expect(text, contains('text (required'));
+  });
+
+  test('a voice note with no words fails instead of recording silence', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final AppState state = AppState(Repository());
+    final String empty = await state.runTool(
+      'voice_note',
+      <String, dynamic>{'text': '   '},
+    );
+    expect(empty, startsWith('فشل'));
+  });
+
   test('an empty reminder list says so instead of inventing one', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final AppState state = AppState(Repository());

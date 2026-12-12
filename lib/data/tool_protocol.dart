@@ -99,6 +99,14 @@ class ToolProtocol {
       }
     }
     out.writeln();
+    out.writeln('Voice:');
+    out.writeln('- voice_note: send a voice note in the chat, spoken in his');
+    out.writeln('  own Egyptian voice. args: text (required, exactly the words');
+    out.writeln('  to say, written in his dialect, no markdown, no lists).');
+    out.writeln('  Use it when he asks to hear your voice or for a voice');
+    out.writeln('  message. Then still answer him in the chat with the same');
+    out.writeln('  words, short, so he can read and hear the same thing.');
+    out.writeln();
     out.writeln('Reminders:');
     out.writeln('- reminder_set: schedule a notification on this phone.');
     out.writeln('  args: when (required, local wall clock in $zoneName as');

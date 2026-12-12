@@ -13,7 +13,11 @@ class VoiceNotes {
 
   static final VoiceNotes instance = VoiceNotes._();
 
-  final AudioRecorder _recorder = AudioRecorder();
+  // Created on first use, not at construction: the platform recorder is a
+  // plugin, and building it on a platform without one (a test, a preview)
+  // should not throw.
+  AudioRecorder? _recorderLazy;
+  AudioRecorder get _recorder => _recorderLazy ??= AudioRecorder();
   final AudioPlayer _player = AudioPlayer();
 
   bool _recording = false;

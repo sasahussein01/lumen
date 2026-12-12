@@ -494,6 +494,35 @@ void main() {
     );
   });
 
+  testWidgets('a reply that came as a voice note', (
+    WidgetTester tester,
+  ) async {
+    final AppState state = await _state(tester);
+    final Directory dir = Directory.systemTemp.createTempSync('lumen_voice');
+    final File note = File('${dir.path}/reply_1.m4a')
+      ..writeAsBytesSync(List<int>.filled(4096, 7));
+    final Conversation conv = state.conversations.first;
+    conv.messages.add(
+      ChatMessage(role: Role.user, text: 'اسمعني صوتك'),
+    );
+    conv.messages.add(
+      ChatMessage(
+        role: Role.assistant,
+        text: 'أهلاً يا مصطفى، ده صوتي وأنا بكلّمك. قولي عايز نتكلم في إيه؟',
+        attachments: <Attachment>[
+          Attachment(path: note.path, name: 'reply_1.m4a', isImage: false),
+        ],
+      ),
+    );
+    await _shoot(
+      tester,
+      state,
+      ChatPage(state: state, conversationId: conv.id),
+      '129_voice_reply_light',
+      light: true,
+    );
+  });
+
   testWidgets('settings', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     await _shoot(tester, state, SettingsPage(state: state), '03_settings',

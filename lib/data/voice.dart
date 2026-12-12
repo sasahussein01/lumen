@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:path_provider/path_provider.dart';
 
 /// Speaking replies out loud, on the device, offline, with no key and no
 /// limits. The Egyptian character comes from two places: the words the model
@@ -75,6 +78,38 @@ class Voice {
     await _tts.stop();
     _speaking = true;
     await _tts.speak(clean);
+  }
+
+  /// Renders [text] to an audio file on the phone with the same voice and the
+  /// same pace as speaking, so it can be sent as a voice note. Returns the file
+  /// path, or null when the engine refused (some builds have no Arabic voice
+  /// offline and cannot synthesise).
+  Future<String?> render(String text) async {
+    final String clean = speakable(text);
+    if (clean.isEmpty) return null;
+    await init();
+    try {
+      final Directory dir = await getApplicationDocumentsDirectory();
+      final Directory notes = Directory('${dir.path}/voice')
+        ..createSync(recursive: true);
+      final String stamp = DateTime.now().millisecondsSinceEpoch.toString();
+      final String path = '${notes.path}/reply_$stamp.wav';
+      final Object? result = await _tts.synthesizeToFile(
+        clean,
+        path,
+        true,
+      );
+      final File file = File(path);
+      if (file.existsSync() && file.lengthSync() > 2048) return path;
+      // Some engines answer with the path they actually wrote.
+      if (result is String && result.isNotEmpty) {
+        final File other = File(result);
+        if (other.existsSync() && other.lengthSync() > 2048) return other.path;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> stop() async {

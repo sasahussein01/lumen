@@ -13,6 +13,7 @@ import '../data/links.dart';
 import '../data/tool_protocol.dart';
 import '../data/models.dart';
 import '../data/reminders.dart';
+import '../data/voice.dart';
 import '../data/web_search.dart';
 import '../data/repository.dart';
 
@@ -29,6 +30,10 @@ class AppState extends ChangeNotifier {
   AppSettings settings = const AppSettings();
   List<ProviderConfig> providers = <ProviderConfig>[];
   final List<Conversation> conversations = <Conversation>[];
+
+  /// A voice note the tool just rendered, waiting to be attached to the reply
+  /// it belongs to.
+  String? _pendingVoiceNote;
 
   /// Reminders still waiting to fire, soonest first, for the settings row.
   final List<Reminder> reminders = <Reminder>[];
@@ -631,6 +636,15 @@ class AppState extends ChangeNotifier {
       if (call == null) return;
       final DateTime started = DateTime.now();
       final String result = await runTool(call.name, call.args);
+      // A voice note the model asked for belongs to this reply.
+      final String? note = _pendingVoiceNote;
+      if (note != null) {
+        _pendingVoiceNote = null;
+        final String name = note.split('/').last;
+        reply.attachments.add(
+          Attachment(path: note, name: name, isImage: false),
+        );
+      }
       final String cleaned = reply.text
           .replaceAll(
             RegExp(r'```(?:tool|json)[\s\S]*?```', multiLine: true),
@@ -705,6 +719,17 @@ class AppState extends ChangeNotifier {
         return 'فشل: حساب جوجل مش مربوط أو صلاحيته انتهت.';
       }
       return GmailTools(accessToken: token).call(name, args);
+    }
+    if (name == 'voice_note') {
+      final Object? raw = args['text'] ?? args['message'];
+      final String text = (raw is String ? raw : '').trim();
+      if (text.isEmpty) return 'فشل: محتاج الكلام اللي هيتقال.';
+      final String? path = await Voice.instance.render(text);
+      if (path == null) {
+        return 'فشل: محرك الصوت على الجهاز مش قادر يسجل. اتكلم عادي في الشات.';
+      }
+      _pendingVoiceNote = path;
+      return 'تم: اتسجل ريكورد بالكلام ده.';
     }
     if (name.startsWith('reminder_')) {
       return _reminderTool(name, args);

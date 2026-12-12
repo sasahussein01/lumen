@@ -1629,6 +1629,46 @@ class MessageTile extends StatelessWidget {
                   accent: accent,
                 ),
               ),
+            // A voice note the model sent lives here, above the words it
+            // says, so the two read as one reply.
+            if (message.attachments.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: message.attachments.map((Attachment a) {
+                    if (VoiceNotes.isNote(a.name)) {
+                      return VoiceNoteChip(path: a.path, accent: accent);
+                    }
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.onSurface.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Icon(
+                            Icons.insert_drive_file_outlined,
+                            size: 15,
+                            color: scheme.onSurface,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            a.name,
+                            style: appText(size: 12.5, color: scheme.onSurface),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
             MarkdownView(
               text: message.text,
               baseStyle: appText(
