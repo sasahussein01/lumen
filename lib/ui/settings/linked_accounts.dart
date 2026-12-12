@@ -55,10 +55,111 @@ class _LinkedAccountsState extends State<LinkedAccounts> {
 
   Future<void> _linkGoogle() async {
     HapticFeedback.selectionClick();
+    final L10n l = L10nScope.of(context);
+    final bool ok = await _consent(l) ?? false;
+    if (!ok || !mounted) return;
     if (widget.onGoogle != null) {
       await widget.onGoogle!();
       await _load();
     }
+  }
+
+  /// One honest line before the account picker: mail content goes to the model
+  /// provider he chose, because that is what linking is for.
+  Future<bool?> _consent(L10n l) {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final Color card = dark ? Palette.surface : Palette.surfaceLight;
+    final Color ink = dark ? Palette.text : Palette.textLight;
+    final Color dim = dark ? Palette.textDim : Palette.textDimLight;
+    return showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : null,
+      builder: (BuildContext sheetContext) {
+        return Material(
+          color: dark ? const Color(0xFF171614) : const Color(0xFFF7F6F2),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Center(
+                    child: Container(
+                      width: 38,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: dim.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: <Widget>[
+                      Image.asset(
+                        'assets/brand/gmail.png',
+                        height: 19,
+                        fit: BoxFit.contain,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          l.googleConsentTitle,
+                          style: appSerif(size: 18, color: ink),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    l.googleConsentBody,
+                    style: appText(size: 13.5, color: dim, height: 1.65),
+                  ),
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    height: 50,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: primaryFill(
+                          accentColorOf(AccentChoice.sand, dark: dark),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      onPressed: () => Navigator.of(sheetContext).pop(true),
+                      child: Text(
+                        l.continueLabel,
+                        style: appText(
+                          size: 15,
+                          weight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  TextButton(
+                    onPressed: () => Navigator.of(sheetContext).pop(false),
+                    child: Text(
+                      l.cancel,
+                      style: appText(size: 13, color: dim),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _unlinkGoogle() async {
@@ -336,7 +437,12 @@ class _LinkedAccountsState extends State<LinkedAccounts> {
       );
     }
 
-    return Column(
+    return Container(
+      decoration: BoxDecoration(
+        color: dark ? Palette.surfaceAlt : Colors.transparent,
+        borderRadius: BorderRadius.circular(26),
+      ),
+      child: Column(
       children: <Widget>[
         row(
           leading: Image.asset(
@@ -361,10 +467,9 @@ class _LinkedAccountsState extends State<LinkedAccounts> {
         ),
         row(
           leading: Image.asset(
-            'assets/brand/github.png',
+            dark ? 'assets/brand/github-light.png' : 'assets/brand/github.png',
             width: 20,
             height: 20,
-            color: dark ? null : const Color(0xFF181717),
           ),
           label: l.linkGithub,
           body: l.githubRowBody,
@@ -376,6 +481,7 @@ class _LinkedAccountsState extends State<LinkedAccounts> {
           onUnlink: _unlinkGithub,
         ),
       ],
+      ),
     );
   }
 }

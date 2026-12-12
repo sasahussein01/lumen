@@ -75,6 +75,15 @@ class L10n {
   String get authGoogle => _s('المتابعة بجوجل', 'Continue with Google');
   String get authGateTitle => _s('أهلاً بيك في Lumen', 'Welcome to Lumen');
   String get linkedAccounts => _s('الحسابات المرتبطة', 'Linked accounts');
+  String get googleConsentTitle => _s(
+    'قبل ما نربط جوجل',
+    'Before we link Google',
+  );
+  String get googleConsentBody => _s(
+    'عشان النموذج يقرا و يبعت بريدك، محتوى الرسائل اللي بتطلبها بيتبعت للمزود اللي انت مختاره. مش بيتبعت لحد تاني و مش بيستخدم للتدريب.',
+    'For a model to read and send your mail, the content it needs goes to the AI provider you picked. Nothing else receives it, and it is not used for training.',
+  );
+  String get continueLabel => _s('متابعة', 'Continue');
   String get googleRowBody => _s(
     'تقرا و تبعت بريدك من جوه المحادثة.',
     'Read and send your mail from inside the chat.',
