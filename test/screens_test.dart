@@ -41,6 +41,7 @@ import 'package:lumen/ui/settings/licenses_page.dart';
 import 'package:lumen/ui/settings/stats_page.dart';
 import 'package:lumen/ui/lock_page.dart';
 import 'package:lumen/ui/archive_page.dart';
+import 'package:lumen/ui/starred_page.dart';
 import 'package:lumen/data/app_lock.dart';
 
 const String kSampleReply = '''
@@ -1981,6 +1982,19 @@ void _motionTests() {
       state,
       ModelsPage(state: state),
       '104_provider_models',
+      light: true,
+    );
+  });
+
+  testWidgets('saved messages page', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    conv.messages[1].starred = true;
+    await _shoot(
+      tester,
+      state,
+      StarredPage(state: state),
+      '105_starred',
       light: true,
     );
   });

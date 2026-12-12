@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../archive_page.dart';
+import '../starred_page.dart';
 import '../profile_page.dart';
 import '../settings/models_page.dart';
 import '../settings/settings_page.dart';
@@ -195,6 +196,20 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                                   GlassPageRoute(
                                     builder: (BuildContext context) =>
                                         ModelsPage(state: widget.state),
+                                  ),
+                                );
+                              },
+                            ),
+                            _DrawerRow(
+                              icon: Icons.star_outline_rounded,
+                              label: l.starredTitle,
+                              accent: widget.accent,
+                              onTap: () {
+                                widget.onClose();
+                                Navigator.of(context).push<void>(
+                                  GlassPageRoute(
+                                    builder: (BuildContext context) =>
+                                        StarredPage(state: widget.state),
                                   ),
                                 );
                               },

@@ -180,6 +180,29 @@ class AppState extends ChangeNotifier {
     await saveConversation(conv);
   }
 
+  /// Stars one message, and unstars it, keeping the choice on disk.
+  Future<void> toggleStar(Conversation conv, String messageId) async {
+    for (final ChatMessage m in conv.messages) {
+      if (m.id == messageId) {
+        m.starred = !m.starred;
+        break;
+      }
+    }
+    await saveConversation(conv);
+  }
+
+  /// Every starred message with the chat it came from, newest chat first.
+  List<({Conversation chat, ChatMessage message})> get starredMessages {
+    final List<({Conversation chat, ChatMessage message})> out =
+        <({Conversation chat, ChatMessage message})>[];
+    for (final Conversation c in conversations) {
+      for (final ChatMessage m in c.messages) {
+        if (m.starred) out.add((chat: c, message: m));
+      }
+    }
+    return out;
+  }
+
   /// Out of the list, still on disk.
   Future<void> toggleArchive(Conversation conv) async {
     conv.archived = !conv.archived;

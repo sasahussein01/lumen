@@ -608,6 +608,22 @@ class _ChatPageState extends State<ChatPage> {
                       ),
                     ListTile(
                       leading: Icon(
+                        message.starred
+                            ? Icons.star_rounded
+                            : Icons.star_outline_rounded,
+                        color: scheme.onSurface,
+                      ),
+                      title: Text(
+                        message.starred ? l.unstarMessage : l.starMessage,
+                        style: appText(color: scheme.onSurface),
+                      ),
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        widget.state.toggleStar(conv, message.id);
+                      },
+                    ),
+                    ListTile(
+                      leading: Icon(
                         Icons.delete_outline_rounded,
                         color: scheme.error,
                       ),

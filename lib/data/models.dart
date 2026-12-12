@@ -95,6 +95,7 @@ class ChatMessage {
     this.error,
     List<SourceRef>? sources,
     this.feedback,
+    this.starred = false,
   }) : id = id ?? newId(),
        createdAt = createdAt ?? DateTime.now(),
        attachments = attachments ?? <Attachment>[],
@@ -121,6 +122,9 @@ class ChatMessage {
   /// the message, so the rating survives a restart.
   int? feedback;
 
+  /// Kept in the saved list, out of the conversation's way.
+  bool starred;
+
   /// Pages the reply was built from when live search ran for this message.
   final List<SourceRef> sources;
 
@@ -132,6 +136,7 @@ class ChatMessage {
     'attachments': attachments.map((Attachment a) => a.toJson()).toList(),
     'steps': steps.map((ToolStep s) => s.toJson()).toList(),
     if (feedback != null) 'feedback': feedback,
+    if (starred) 'starred': true,
     if (sources.isNotEmpty)
       'sources': sources.map((SourceRef s) => s.toJson()).toList(),
   };
@@ -149,6 +154,7 @@ class ChatMessage {
         .map((dynamic e) => ToolStep.fromJson(e as Map<String, dynamic>))
         .toList(),
     feedback: (json['feedback'] as num?)?.toInt(),
+    starred: json['starred'] as bool? ?? false,
     sources: (json['sources'] as List<dynamic>? ?? <dynamic>[])
         .map((dynamic e) => SourceRef.fromJson(e as Map<String, dynamic>))
         .toList(),

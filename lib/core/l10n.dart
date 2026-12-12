@@ -256,6 +256,13 @@ class L10n {
   String get unarchiveChat => _s('رجّعها من الأرشيف', 'Unarchive');
   String get archiveTitle => _s('الأرشيف', 'Archive');
   String get archiveEmpty => _s('مفيش محادثات في الأرشيف', 'Nothing archived');
+  String get starredTitle => _s('المحفوظات', 'Saved');
+  String get starredEmpty => _s('لسه محفظتش رسالة', 'Nothing saved yet');
+  String get starredNote =>
+      _s('الرسايل اللي عملتلها نجمة', 'Messages you starred');
+  String get starMessage => _s('احفظ الرسالة', 'Star message');
+  String get unstarMessage => _s('شيل النجمة', 'Unstar');
+  String get newest => _s('الأحدث', 'Latest');
   String get archivedNote =>
       _s('المحادثات المؤرشفة مخفية من القايمة', 'Archived chats are hidden from the list');
   String get suggestionExplain => _s('اشرحلي فكرة', 'Explain an idea');
