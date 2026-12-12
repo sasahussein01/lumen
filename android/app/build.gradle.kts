@@ -15,7 +15,9 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.sasahussein.lumen"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23 and androidx.core 1.19 need API 37 at
+    // compile time; targetSdk stays where Flutter puts it.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
