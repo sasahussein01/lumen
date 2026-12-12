@@ -43,8 +43,12 @@ jobs:
         # bundled engine, which is the fallback anyway.
         env:
           LUMEN_TTS_KEY: ${{ secrets.LUMEN_TTS_KEY }}
+        # Only the two ABIs a real phone has. The speech engine ships a native
+        # library per ABI, and the emulator's x86_64 alone was 57 MB of a
+        # 153 MB download.
         run: >
           flutter build apk --release
+          --target-platform android-arm,android-arm64
           --dart-define=GOOGLE_CLIENT_ID=835244552915-nab12uvarsiji05q86jn4757cn1tpa9i.apps.googleusercontent.com
           --dart-define=LUMEN_TTS_KEY=$LUMEN_TTS_KEY
       - uses: actions/upload-artifact@v4

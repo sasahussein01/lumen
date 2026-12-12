@@ -34,12 +34,6 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        // The speech engine ships a native library for every ABI, and the
-        // emulator-only ones would add about 70 MB to a download that lands on
-        // a phone. Real phones are arm64 or arm32, so those two stay.
-        ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
-        }
     }
 
     signingConfigs {
