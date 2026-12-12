@@ -660,7 +660,9 @@ class _KitComposerState extends State<KitComposer> {
             ),
           ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+            // The controls stay optically centred against the field at every
+            // line count; the field grows under them.
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
               IconButton(
                 onPressed: widget.onAttach,
@@ -696,7 +698,7 @@ class _KitComposerState extends State<KitComposer> {
               ),
               const SizedBox(width: 4),
               Padding(
-                padding: const EdgeInsets.only(bottom: 5, top: 5),
+                padding: const EdgeInsets.symmetric(vertical: 5),
                 child: widget.busy || _can
                     ? Tap(
                         onTap: widget.busy ? widget.onStop : _send,

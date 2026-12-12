@@ -750,4 +750,56 @@ void main() {
       matchesGoldenFile('goldens/44_thought.png'),
     );
   });
+
+  testWidgets('tour composer states', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    Future<void> shoot(TextEditingController controller, String name) async {
+      await tester.pumpWidget(
+        _host(
+          state,
+          AppScaffold(
+            title: const Text('محادثة جديدة'),
+            body: Column(
+              children: <Widget>[
+                const Spacer(),
+                Composer(
+                  key: ValueKey<String>(controller.text),
+                  controller: controller,
+                  accent: accentColorOf(state.settings.accent),
+                  modelName: 'qwen7b',
+                  onSend: () {},
+                  onStop: () {},
+                  onAttach: () {},
+                  onPickModel: () {},
+                  onVoice: () {},
+                  onSearch: () {},
+                  onThink: () {},
+                  attachments: const <Attachment>[],
+                  onRemoveAttachment: (Attachment a) {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 900));
+      await tester.pump(const Duration(milliseconds: 600));
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/$name.png'),
+      );
+    }
+
+    final TextEditingController empty = TextEditingController();
+    addTearDown(empty.dispose);
+    await shoot(empty, '47_composer_empty');
+    final TextEditingController typed = TextEditingController(
+      text: 'اعملي لعبة عربية بسيطة',
+    );
+    addTearDown(typed.dispose);
+    await shoot(typed, '48_composer_text');
+  });
 }
