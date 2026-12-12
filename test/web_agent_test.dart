@@ -107,6 +107,28 @@ void main() {
     expect(page.elements, isEmpty);
   });
 
+  test('a page with nothing to read or press is a pause, not a dead end', () {
+    final PageMap empty = WebAgent.parseMap(
+      jsonEncode(<String, dynamic>{
+        'u': 'https://canvas.example',
+        'ti': '',
+        't': '',
+        'els': <Map<String, dynamic>>[],
+      }),
+    );
+    expect(empty.unreadable, isTrue);
+    final PageMap words = WebAgent.parseMap(
+      jsonEncode(<String, dynamic>{
+        'u': 'https://example.com',
+        'ti': 'Article',
+        't': 'A long enough page of text that it can be read without elements '
+            'at all, which is normal for a plain article page.',
+        'els': <Map<String, dynamic>>[],
+      }),
+    );
+    expect(words.unreadable, isFalse);
+  });
+
   test('a bare address gets a scheme, a phrase becomes a search', () {
     expect(WebAgent.normalise('example.com'), 'https://example.com');
     expect(WebAgent.normalise('https://a.b/c'), 'https://a.b/c');

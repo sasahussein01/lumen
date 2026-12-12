@@ -1039,6 +1039,26 @@ class AppState extends ChangeNotifier {
   /// captcha or a code pauses here and puts it in front of him; only payment
   /// ends the task outright.
   Future<String> _webResult(WebAgent agent, PageMap page) async {
+    if (page.unreadable) {
+      final Future<void> Function(String site, String reason)? ask = askHumanPage;
+      if (ask != null) {
+        _agentNote('مستني منك: الصفحة مش مقروءة', paused: true);
+        try {
+          await ask(
+            page.url.isEmpty ? agent.url : page.url,
+            'الصفحة دي مرسومة بطريقة مش بقدر أقراها. اتعامل معاها بنفسك '
+                'و اضغط خلصت.',
+          );
+        } catch (_) {}
+        _agentNote('بكمل من نفس المكان', paused: false);
+        final PageMap after = await agent.map();
+        if (!after.unreadable) {
+          return 'هو تعامل مع الصفحة. كمّل من هنا:\n${after.describe()}';
+        }
+        return 'فشل: الصفحة لسه مش مقروءة. قوله يتعامل معاها بنفسه و يكمل '
+            'لوحده أو يجرب لينك تاني.';
+      }
+    }
     if (page.blocked) {
       if (_isPaymentStop(page.stop)) {
         agentRunning = false;

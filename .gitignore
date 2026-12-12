@@ -51,3 +51,4 @@ app.*.map.json
 android/key.properties
 android/app/lumen-release.jks
 test/failures/
+node_modules/

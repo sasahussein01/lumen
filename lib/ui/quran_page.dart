@@ -269,14 +269,28 @@ class _QuranPageState extends State<QuranPage> {
                             color: dim,
                           ),
                         ),
-                        IconButton(
-                          onPressed: _busy ? null : () => _toggle(n),
-                          icon: Icon(
-                            playing
-                                ? Icons.pause_circle_filled_rounded
-                                : Icons.play_circle_fill_rounded,
-                            size: 28,
-                            color: accent,
+                        InkWell(
+                          onTap: _busy ? null : () => _toggle(n),
+                          borderRadius: BorderRadius.circular(11),
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: playing
+                                  ? accent
+                                  : accent.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                            child: Icon(
+                              playing
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              size: 19,
+                              color: playing
+                                  ? (dark ? const Color(0xFF141311) : Colors.white)
+                                  : accent,
+                            ),
                           ),
                         ),
                       ],

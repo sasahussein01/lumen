@@ -253,17 +253,20 @@ Future<void> _shootLight(
   Widget page,
   String name, {
   bool pushed = false,
+  bool dark = false,
 }) async {
   tester.view.physicalSize = const Size(720, 1560);
   tester.view.devicePixelRatio = 2.0;
   addTearDown(tester.view.reset);
-  final AppSettings s = state.settings.copyWith(themeMode: ThemeMode.light);
+  final AppSettings s = state.settings.copyWith(
+    themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+  );
   final GlobalKey<NavigatorState> nav = GlobalKey<NavigatorState>();
   await tester.pumpWidget(
     MaterialApp(
       navigatorKey: nav,
       debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(s, Brightness.light),
+      theme: buildAppTheme(s, dark ? Brightness.dark : Brightness.light),
       locale: const Locale('ar'),
       supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
       localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
@@ -275,7 +278,11 @@ Future<void> _shootLight(
         l10n: const L10n(true),
         child: child ?? const SizedBox.shrink(),
       ),
-      home: pushed ? const Scaffold(backgroundColor: Color(0xFFF4F3EE)) : page,
+      home: pushed
+          ? Scaffold(
+              backgroundColor: dark ? const Color(0xFF141311) : const Color(0xFFF4F3EE),
+            )
+          : page,
     ),
   );
   if (pushed) {
@@ -864,6 +871,44 @@ void main() {
     ]);
     await _shootLight(tester, state, const LoginsPage(), 'look_logins', pushed: true);
     SavedLogins.instance.debugSet(<SavedLogin>[]);
+  });
+
+  testWidgets('the quran list in the dark', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shootLight(
+      tester,
+      state,
+      const QuranPage(),
+      'look_quran_dark',
+      pushed: true,
+      dark: true,
+    );
+  });
+
+  testWidgets('what it remembers in the dark', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await MemoryStore.instance.add('بيشتغل على تطبيق Lumen');
+    await MemoryStore.instance.add('مش بيحب الردود الطويلة');
+    await _shootLight(
+      tester,
+      state,
+      const MemoryPage(),
+      'look_memory_dark',
+      pushed: true,
+      dark: true,
+    );
+  });
+
+  testWidgets('what it can do in the dark', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shootLight(
+      tester,
+      state,
+      CapabilitiesPage(onPick: (String _) {}),
+      'look_capabilities_dark',
+      pushed: true,
+      dark: true,
+    );
   });
 
   testWidgets('the drawer in the dark', (WidgetTester tester) async {

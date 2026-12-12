@@ -25,6 +25,12 @@ class PageMap {
   /// agent must stop and ask him, in his language.
   final String stop;
 
+  /// A page drawn in canvas or inside a closed shadow root gives nothing to
+  /// read and nothing to press. That is not a failure, it is a page he has to
+  /// drive himself for a moment.
+  bool get unreadable =>
+      stop.isEmpty && elements.isEmpty && text.trim().length < 40;
+
   bool get blocked => stop.isNotEmpty;
 
   /// What the model is handed after every page turn.
@@ -181,18 +187,18 @@ class WebAgent {
   }
 
   Future<String> click(int index) async {
-    final String raw = await _eval('(function(){return $clickFn($index);})()');
+    final String raw = await _eval('(function(){return ($clickFn)($index);})()');
     return raw;
   }
 
   Future<String> type(int index, String text) async {
     final String js =
-        '(function(){return $typeFn($index, ${jsonEncode(text)});})()';
+        '(function(){return ($typeFn)($index, ${jsonEncode(text)});})()';
     return _eval(js);
   }
 
   Future<String> submit(int index) async {
-    final String raw = await _eval('(function(){return $submitFn($index);})()');
+    final String raw = await _eval('(function(){return ($submitFn)($index);})()');
     return raw;
   }
 
@@ -337,8 +343,8 @@ function(i){
   var els = window.__lumenEls || [];
   var e = els[i-1];
   if(!e) return 'no-such-element';
-  e.scrollIntoView({block:'center'});
-  e.focus();
+  if (e.scrollIntoView) e.scrollIntoView({block:'center'});
+  if (e.focus) e.focus();
   e.click();
   return 'clicked';
 }''';
@@ -352,8 +358,8 @@ function(i, text){
   if(tag !== 'input' && tag !== 'textarea' && tag !== 'select'){
     return 'not-a-field';
   }
-  e.scrollIntoView({block:'center'});
-  e.focus();
+  if (e.scrollIntoView) e.scrollIntoView({block:'center'});
+  if (e.focus) e.focus();
   var proto = tag === 'textarea' ? window.HTMLTextAreaElement.prototype
             : tag === 'select' ? window.HTMLSelectElement.prototype
             : window.HTMLInputElement.prototype;
@@ -386,7 +392,8 @@ function(i){
   static const String _mapScript = r'''
 (function(){
   function txt(el){
-    var s = (el.innerText || el.value || el.getAttribute('aria-label') ||
+    var s = (el.innerText || el.textContent || el.value ||
+             el.getAttribute('aria-label') ||
              el.getAttribute('placeholder') || el.getAttribute('title') ||
              el.getAttribute('name') || '');
     return String(s).replace(/\s+/g,' ').trim().slice(0,80);
@@ -417,7 +424,9 @@ function(i){
     });
   }
   window.__lumenEls = els;
-  var body = document.body ? (document.body.innerText || '') : '';
+  var body = document.body
+      ? (document.body.innerText || document.body.textContent || '')
+      : '';
   body = body.replace(/\s+/g,' ').trim();
   return JSON.stringify({
     u: location.href,
