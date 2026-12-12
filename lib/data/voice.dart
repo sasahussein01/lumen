@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'bundled_voice.dart';
+
 /// Speaking replies out loud, on the device, offline, with no key and no
 /// limits. The Egyptian character comes from two places: the words the model
 /// writes (the prompt asks for Cairene) and a rate slower than the engine's
@@ -21,6 +23,7 @@ class Voice {
   bool _ready = false;
   String? _language;
   bool _speaking = false;
+  bool _bundled = false;
 
   bool get speaking => _speaking;
 
@@ -30,8 +33,18 @@ class Voice {
 
   bool get egyptian => language.toLowerCase().startsWith('ar-eg');
 
+  /// True when the downloaded voice is the one speaking.
+  bool get bundled => _bundled;
+
+  /// What the settings row shows: the voice that is actually in use.
+  String get label => _bundled ? 'Lumen · kareem' : language;
+
   Future<void> init() async {
     if (_ready) return;
+    // The downloaded voice comes first when it is there; the phone voice stays
+    // initialised underneath it, because a silent app is worse than a
+    // different voice.
+    _bundled = await BundledVoice.instance.ensure();
     try {
       String chosen = 'ar';
       try {
@@ -75,9 +88,19 @@ class Voice {
     final String clean = speakable(text);
     if (clean.isEmpty) return;
     await init();
+    if (_bundled) {
+      final bool spoke = await BundledVoice.instance.speak(clean);
+      if (spoke) return;
+    }
     await _tts.stop();
     _speaking = true;
     await _tts.speak(clean);
+  }
+
+  /// Picks up a model that was just downloaded, without restarting the app.
+  Future<void> reload() async {
+    BundledVoice.instance.reset();
+    _bundled = await BundledVoice.instance.ensure();
   }
 
   /// Runs the whole path the way a reply does and reports what happened in
@@ -87,6 +110,9 @@ class Voice {
     final VoiceReport report = VoiceReport();
     await init();
     report.chosen = language;
+    report.bundled = _bundled;
+    report.engine = label;
+    report.bundledError = BundledVoice.instance.error;
     try {
       final Object? engines = await _tts.getEngines;
       if (engines is List) {
@@ -121,13 +147,25 @@ class Voice {
     } catch (e) {
       report.availabilityError = e.toString();
     }
-    // Speak first: this is the part that must never be silent.
+    // Speak first: this is the part that must never be silent. It goes through
+    // the same path a reply takes, so it tests the voice that is really in use.
     try {
-      await _tts.stop();
-      await _tts.speak('أهلاً يا مصطفى، الصوت شغال.');
+      await speak('أهلاً يا مصطفى، الصوت شغال.');
       report.spoke = true;
     } catch (e) {
       report.speakError = e.toString();
+    }
+    if (_bundled) {
+      try {
+        final String? direct =
+            await BundledVoice.instance.render('ده اختبار الصوت المدمج.');
+        report.bundledPath = direct;
+        if (direct == null) {
+          report.bundledError = BundledVoice.instance.error;
+        }
+      } catch (e) {
+        report.bundledError = e.toString();
+      }
     }
     // Then the file route the voice notes use.
     try {
@@ -175,6 +213,10 @@ class Voice {
     final String clean = speakable(text);
     if (clean.isEmpty) return null;
     await init();
+    if (_bundled) {
+      final String? path = await BundledVoice.instance.render(clean);
+      if (path != null) return path;
+    }
     final Directory dir = await getApplicationDocumentsDirectory();
     final Directory notes = Directory('${dir.path}/voice')
       ..createSync(recursive: true);
@@ -222,6 +264,7 @@ class Voice {
 
   Future<void> stop() async {
     _speaking = false;
+    await BundledVoice.instance.stop();
     await _tts.stop();
   }
 
@@ -255,6 +298,10 @@ class VoiceReport {
   final List<String> engines = <String>[];
   final List<String> arabicVoices = <String>[];
   String chosen = 'ar';
+  bool bundled = false;
+  String engine = 'ar';
+  String? bundledPath;
+  String? bundledError;
   bool? arAvailable;
   bool? arEgAvailable;
   bool spoke = false;
@@ -266,6 +313,7 @@ class VoiceReport {
   String? renderError;
 
   bool get renderWorks => renderPath != null;
+  bool get bundledWorks => bundled && bundledPath != null;
   bool get anyArabic => arabicVoices.isNotEmpty ||
       arAvailable == true ||
       arEgAvailable == true;

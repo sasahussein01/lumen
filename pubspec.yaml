@@ -31,6 +31,8 @@ dependencies:
   flutter_timezone: ^5.1.1
   record: ^7.2.0
   just_audio: ^0.10.6
+  sherpa_onnx: ^2.0.4
+  archive: ^4.7.1
 
 dev_dependencies:
   flutter_test:

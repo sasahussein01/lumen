@@ -129,6 +129,15 @@ class _VoiceTestSheetState extends State<VoiceTestSheet> {
                         : r.arabicVoices.take(4).join(' · '),
                   ),
                   _Line(
+                    ok: r.bundledWorks || !r.bundled,
+                    title: l.voiceTestBundled,
+                    detail: r.bundled
+                        ? (r.bundledWorks
+                              ? l.voiceTestBundledOk
+                              : humanErrorText(r.bundledError))
+                        : l.voiceTestBundledOff,
+                  ),
+                  _Line(
                     ok: r.engines.isNotEmpty,
                     title: l.voiceTestEngine,
                     detail: r.engines.isEmpty

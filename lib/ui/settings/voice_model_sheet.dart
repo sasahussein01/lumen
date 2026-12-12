@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_settings.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
+import '../../data/voice.dart';
 import '../../data/voice_model.dart';
 
 /// The model download: one row that explains itself, a real progress bar, and
@@ -48,7 +49,8 @@ class _VoiceModelSheetState extends State<VoiceModelSheet> {
     _poll = Timer.periodic(const Duration(milliseconds: 250), (Timer _) {
       if (mounted) setState(() {});
     });
-    await VoiceModel.instance.download();
+    final bool ok = await VoiceModel.instance.download();
+    if (ok) await Voice.instance.reload();
     _poll?.cancel();
     if (!mounted) return;
     setState(() => _busy = false);
@@ -155,6 +157,7 @@ class _VoiceModelSheetState extends State<VoiceModelSheet> {
                       TextButton(
                         onPressed: () async {
                           await VoiceModel.instance.delete();
+                          await Voice.instance.reload();
                           await _refresh();
                           if (mounted) setState(() {});
                         },

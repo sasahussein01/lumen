@@ -461,6 +461,15 @@ class L10n {
     'مفيش صوت عربي متسطّب. نزّله من إعدادات الجهاز ← تحويل النص لكلام.',
     'No Arabic voice installed. Add one in the device text-to-speech settings.',
   );
+  String get voiceTestBundled => _s('الصوت المدمج', 'Built-in voice');
+  String get voiceTestBundledOk => _s(
+    'شغال، التطبيق بينطق بالصوت اللي نزّلته',
+    'Running: the app speaks with the downloaded voice',
+  );
+  String get voiceTestBundledOff => _s(
+    'مش متحمّل، فالتطبيق بينطق بصوت الموبايل',
+    'Not downloaded, so the phone voice speaks',
+  );
   String get voiceTestEngine => _s('المحرك', 'Engine');
   String voiceTestChosen(String code) =>
       _s('اللغة المستخدمة $code', 'using $code');

@@ -212,9 +212,7 @@ class SettingsPage extends StatelessWidget {
                 AppRow(
                   icon: Icons.graphic_eq_rounded,
                   label: l.voiceRow,
-                  value: Voice.instance.egyptian
-                      ? 'ar-EG'
-                      : Voice.instance.language,
+                  value: Voice.instance.label,
                   showChevron: true,
                   onTap: () => Voice.instance.speak(l.voiceTest),
                 ),

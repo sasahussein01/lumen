@@ -2,17 +2,18 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Where the voice model is kept, how it arrives, and how it is removed.
 ///
-/// The model is not in the APK: it is 60 MB or more, and the phone that has to
-/// download it is on a slow connection. It is fetched once from settings, with
-/// real progress, verified against a known hash, and then used offline for
-/// good. Until it is there the app keeps using what it has, and it never asks
-/// him to install anything on the phone itself.
+/// The model is not in the APK: it is tens of megabytes, and the phone that
+/// has to download it may be on a slow connection. It is fetched once from
+/// settings, with real progress, checked against a known hash, unpacked on the
+/// phone, and then used offline for good. Until it is there the app keeps
+/// using the phone's own voice, and it never asks him to install anything.
 class VoiceModel {
   VoiceModel._();
 
@@ -21,17 +22,22 @@ class VoiceModel {
   static const String _prefsKey = 'lumen.voice.model.ready';
   static const String _dirName = 'voice_model';
 
-  /// Set when a model is chosen and published. Empty means there is nothing to
-  /// download yet, and the settings row says so instead of failing later.
-  static const String modelUrl = '';
-  static const String tokensUrl = '';
-  static const String configUrl = '';
+  /// The published archive: the low tier of the kareem voice, quantised, with
+  /// its token table and the pronunciation data the engine reads from.
+  static const String archiveUrl =
+      'https://github.com/sasahussein01/lumen/releases/download/'
+      'voice-kareem-low-int8/lumen-voice-kareem-low-int8.zip';
 
-  /// Expected sha256 of the model file, lowercase hex. Empty skips the check.
-  static const String modelSha256 = '';
+  /// Expected sha256 of the archive, lowercase hex. Empty skips the check.
+  static const String archiveSha256 =
+      '1d35c45ebcdd9549f38450043c0d88c45c503acdb527e44377c87ded1dd6fe91';
 
-  /// Rough size for the progress label before the server answers.
-  static const int expectedBytes = 0;
+  /// Size of the archive, for the label before the server answers.
+  static const int expectedBytes = 22536290;
+
+  static const String modelName = 'ar_JO-kareem-low.onnx';
+  static const String tokensName = 'tokens.txt';
+  static const String dataDirName = 'espeak-ng-data';
 
   double _progress = 0;
   bool _downloading = false;
@@ -43,16 +49,17 @@ class VoiceModel {
   bool get downloading => _downloading;
   bool get ready => _ready;
   String? get error => _error;
-  bool get configured => modelUrl.isNotEmpty;
+  bool get configured => archiveUrl.isNotEmpty;
 
   Future<Directory> _dir() async {
     final Directory docs = await getApplicationDocumentsDirectory();
     return Directory('${docs.path}/$_dirName');
   }
 
-  Future<File> modelFile() async => File('${(await _dir()).path}/model.onnx');
-  Future<File> tokensFile() async => File('${(await _dir()).path}/tokens.txt');
-  Future<File> configFile() async => File('${(await _dir()).path}/config.json');
+  Future<File> modelFile() async => File('${(await _dir()).path}/$modelName');
+  Future<File> tokensFile() async => File('${(await _dir()).path}/$tokensName');
+  Future<Directory> dataDir() async =>
+      Directory('${(await _dir()).path}/$dataDirName');
 
   Future<void> load() async {
     if (_loaded) return;
@@ -60,23 +67,37 @@ class VoiceModel {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     final bool flag = prefs.getBool(_prefsKey) ?? false;
     if (!flag) return;
+    _ready = await _installed();
+  }
+
+  /// True only when every piece the engine needs is on the phone.
+  Future<bool> _installed() async {
     final File model = await modelFile();
     final File tokens = await tokensFile();
-    _ready = model.existsSync() &&
+    final Directory data = await dataDir();
+    return model.existsSync() &&
+        model.lengthSync() > 1000000 &&
         tokens.existsSync() &&
-        model.lengthSync() > 1000000;
+        tokens.lengthSync() > 1000 &&
+        data.existsSync();
   }
 
   Future<int> sizeOnDisk() async {
-    final File model = await modelFile();
-    if (!model.existsSync()) return 0;
-    return model.lengthSync();
+    final Directory dir = await _dir();
+    if (!dir.existsSync()) return 0;
+    int total = 0;
+    try {
+      await for (final FileSystemEntity e in dir.list(recursive: true)) {
+        if (e is File) total += e.lengthSync();
+      }
+    } catch (_) {}
+    return total;
   }
 
-  /// Downloads the model with progress. Returns true when it is ready to use.
+  /// Downloads and unpacks the model with progress. True when it is usable.
   Future<bool> download() async {
     if (!configured) {
-      _error = 'مفيش موديل متاح للتحميل دلوقتي.';
+      _error = 'مفيش صوت متاح للتحميل دلوقتي.';
       return false;
     }
     if (_downloading) return false;
@@ -86,27 +107,28 @@ class VoiceModel {
     try {
       final Directory dir = await _dir();
       dir.createSync(recursive: true);
-      final File target = File('${dir.path}/model.onnx');
-      final File part = File('${target.path}.part');
-      await _fetch(modelUrl, part, (int got, int total) {
+      final File part = File('${dir.path}/voice.zip.part');
+      if (part.existsSync()) part.deleteSync();
+      await _fetch(archiveUrl, part, (int got, int total) {
         if (total > 0) _progress = got / total;
       });
-      if (modelSha256.isNotEmpty) {
-        final String digest = sha256.convert(await part.readAsBytes()).toString();
-        if (digest.toLowerCase() != modelSha256.toLowerCase()) {
-          await part.delete();
+      if (archiveSha256.isNotEmpty) {
+        final String digest =
+            sha256.convert(await part.readAsBytes()).toString();
+        if (digest.toLowerCase() != archiveSha256.toLowerCase()) {
+          part.deleteSync();
           _error = 'الملف اللي نزل مش مطابق. جرّب تاني.';
           _downloading = false;
           return false;
         }
       }
-      if (target.existsSync()) await target.delete();
-      await part.rename(target.path);
-      if (tokensUrl.isNotEmpty) {
-        await _fetch(tokensUrl, await tokensFile(), null);
-      }
-      if (configUrl.isNotEmpty) {
-        await _fetch(configUrl, await configFile(), null);
+      final Archive archive = ZipDecoder().decodeBytes(await part.readAsBytes());
+      extractArchiveToDiskSync(archive, dir.path);
+      part.deleteSync();
+      if (!await _installed()) {
+        _error = 'الملف نزل بس مش كامل. جرّب تاني.';
+        _downloading = false;
+        return false;
       }
       final SharedPreferences prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_prefsKey, true);
@@ -149,6 +171,7 @@ class VoiceModel {
     try {
       final HttpClientRequest req = await client.getUrl(Uri.parse(url));
       req.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
+      req.followRedirects = true;
       final HttpClientResponse res = await req.close();
       if (res.statusCode != 200) {
         throw HttpException('HTTP ${res.statusCode}');
@@ -171,14 +194,14 @@ class VoiceModel {
     }
   }
 
-  /// The three files the runtime needs, or null when the model is not there.
+  /// What the engine needs to start, or null when the model is not there.
   Future<Map<String, String>?> paths() async {
     await load();
     if (!_ready) return null;
     return <String, String>{
       'model': (await modelFile()).path,
       'tokens': (await tokensFile()).path,
-      'config': (await configFile()).path,
+      'data': (await dataDir()).path,
     };
   }
 
@@ -213,6 +236,6 @@ class VoiceModel {
     'downloading': _downloading,
     'progress': _progress,
     'error': _error,
-    'url': modelUrl,
+    'url': archiveUrl,
   });
 }
