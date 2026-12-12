@@ -398,6 +398,42 @@ class _ChatPageState extends State<ChatPage> {
                   ),
                   ListTile(
                     leading: Icon(
+                      Icons.text_increase_rounded,
+                      color: scheme.onSurface,
+                    ),
+                    title: Text(
+                      l.textLarge,
+                      style: appText(color: scheme.onSurface),
+                    ),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      final double next = (widget.state.settings.fontScale + 0.1)
+                          .clamp(0.85, 1.35);
+                      widget.state.updateSettings(
+                        widget.state.settings.copyWith(fontScale: next),
+                      );
+                    },
+                  ),
+                  ListTile(
+                    leading: Icon(
+                      Icons.text_decrease_rounded,
+                      color: scheme.onSurface,
+                    ),
+                    title: Text(
+                      l.textSmall,
+                      style: appText(color: scheme.onSurface),
+                    ),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      final double next = (widget.state.settings.fontScale - 0.1)
+                          .clamp(0.85, 1.35);
+                      widget.state.updateSettings(
+                        widget.state.settings.copyWith(fontScale: next),
+                      );
+                    },
+                  ),
+                  ListTile(
+                    leading: Icon(
                       _think
                           ? Icons.lightbulb_rounded
                           : Icons.lightbulb_outline_rounded,
@@ -559,6 +595,26 @@ class _ChatPageState extends State<ChatPage> {
                       onTap: () {
                         Navigator.of(sheetContext).pop();
                         Clipboard.setData(ClipboardData(text: message.text));
+                        HapticFeedback.selectionClick();
+                      },
+                    ),
+                    ListTile(
+                      leading: Icon(
+                        Icons.format_quote_rounded,
+                        color: scheme.onSurface,
+                      ),
+                      title: Text(
+                        l.copyQuote,
+                        style: appText(color: scheme.onSurface),
+                      ),
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        final String quoted = message.text
+                            .trim()
+                            .split('\n')
+                            .map((String line) => '> $line')
+                            .join('\n');
+                        Clipboard.setData(ClipboardData(text: quoted));
                         HapticFeedback.selectionClick();
                       },
                     ),

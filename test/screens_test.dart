@@ -1999,6 +1999,20 @@ void _motionTests() {
     );
   });
 
+  testWidgets('chat at a larger reading size', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    state.settings = state.settings.copyWith(fontScale: 1.25);
+    await _shoot(
+      tester,
+      state,
+      ChatPage(state: state, conversationId: conv.id),
+      '107_chat_text_size',
+      light: true,
+      textScale: 1.25,
+    );
+  });
+
   testWidgets('archive page', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     state.conversations.last.archived = true;

@@ -263,6 +263,10 @@ class L10n {
   String get starMessage => _s('احفظ الرسالة', 'Star message');
   String get unstarMessage => _s('شيل النجمة', 'Unstar');
   String get newest => _s('الأحدث', 'Latest');
+  String get textSize => _s('حجم الخط', 'Text size');
+  String get textSmall => _s('أصغر', 'Smaller');
+  String get textLarge => _s('أكبر', 'Bigger');
+  String get copyQuote => _s('انسخ كاقتباس', 'Copy as quote');
   String get archivedNote =>
       _s('المحادثات المؤرشفة مخفية من القايمة', 'Archived chats are hidden from the list');
   String get suggestionExplain => _s('اشرحلي فكرة', 'Explain an idea');
