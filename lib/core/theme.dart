@@ -29,12 +29,12 @@ class Palette {
   static const Color textDim = Color(0xFFB6B0A6);
   static const Color textFaint = Color(0xFF8D877E);
 
-  static const Color bgLight = Color(0xFFF1F3F8);
-  static const Color surfaceLight = Color(0xFFFFFFFF);
-  static const Color surfaceAltLight = Color(0xFFEAEDF3);
-  static const Color textLight = Color(0xFF0F172A);
-  static const Color textDimLight = Color(0xFF4B5468);
-  static const Color textFaintLight = Color(0xFF8089A0);
+  static const Color bgLight = Color(0xFFF4F0E7);
+  static const Color surfaceLight = Color(0xFFFCFAF5);
+  static const Color surfaceAltLight = Color(0xFFEDE6D9);
+  static const Color textLight = Color(0xFF1B1815);
+  static const Color textDimLight = Color(0xFF57504A);
+  static const Color textFaintLight = Color(0xFF8B8378);
 }
 
 /// Accent seeds from the design system's A2 table. Frost Gray is the default and
@@ -247,7 +247,7 @@ class AppBackground extends StatelessWidget {
             end: Alignment.bottomCenter,
             colors: dark
                 ? const <Color>[Color(0xFF1A1917), Palette.bgDeep]
-                : const <Color>[Color(0xFFF6F7FA), Palette.bgLight],
+                : const <Color>[Color(0xFFFBF7EE), Palette.bgLight],
           ),
         ),
         child: Align(

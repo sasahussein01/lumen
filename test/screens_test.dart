@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lumen/core/app_settings.dart';
 import 'package:lumen/core/l10n.dart';
 import 'package:lumen/core/theme.dart';
+import 'package:lumen/data/link_preview.dart';
 import 'package:lumen/data/models.dart';
 import 'package:lumen/data/repository.dart';
 import 'package:lumen/state/app_state.dart';
@@ -580,6 +581,36 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/40_home_light.png'),
+    );
+  });
+
+  testWidgets('tour chat code rtl', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(
+        state,
+        ChatPage(state: state, conversationId: state.conversations.first.id),
+      ),
+    );
+    await tester.runAsync(() async {
+      for (final String path in kFileIconAssets.values) {
+        final ByteData data = await rootBundle.load(path);
+        await precacheImage(
+          MemoryImage(data.buffer.asUint8List()),
+          tester.element(find.byType(MaterialApp)),
+        );
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    });
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.drag(find.byType(ListView), const Offset(0, 300));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/42_chat_code.png'),
     );
   });
 }

@@ -439,9 +439,11 @@ class MarkdownView extends StatelessWidget {
   }
 }
 
-/// Code block: quiet language logo on the left of the header, copy and save on
-/// the right, a hairline under the header, and a fixed line-number gutter next
-/// to monospace code that always lays out left to right.
+/// Code block: the full width of the message column, a quiet header carrying
+/// the language mark and its name with copy and save as small icons, and the
+/// code itself laid out left to right without wrapping. A line longer than the
+/// card scrolls instead of breaking mid-identifier, and the trailing edge fades
+/// so it is clear there is more.
 class CodeBlock extends StatefulWidget {
   const CodeBlock({
     super.key,
@@ -461,6 +463,7 @@ class CodeBlock extends StatefulWidget {
 }
 
 class _CodeBlockState extends State<CodeBlock> {
+  static const double _padH = 14;
   bool _copied = false;
   bool _saved = false;
 
@@ -486,11 +489,29 @@ class _CodeBlockState extends State<CodeBlock> {
     final L10n l = L10nScope.of(context);
     final bool dark = Theme.of(context).brightness == Brightness.dark;
     final Color dim = dark ? Palette.textDim : Palette.textDimLight;
+    final Color card = dark ? Palette.surface : Palette.surfaceLight;
     final Color hairline = dark ? Palette.stroke : const Color(0x14000000);
+    final Color codeColor = dark ? Palette.text : Palette.textLight;
+    final String language = widget.language.trim();
+
+    final TextStyle mono = TextStyle(
+      fontFamily: 'JetBrainsMono',
+      fontSize: 12.5,
+      height: 1.7,
+      letterSpacing: 0.1,
+      color: codeColor,
+    );
+    final List<InlineSpan> spans = highlightCode(
+      widget.code,
+      widget.language,
+      dark ? CodePalette.dark : CodePalette.light,
+      12.5,
+    );
+
     return Container(
       decoration: BoxDecoration(
-        color: dark ? Palette.surface : Palette.surfaceLight,
-        borderRadius: BorderRadius.circular(16),
+        color: card,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: hairline),
       ),
       clipBehavior: Clip.antiAlias,
@@ -498,18 +519,26 @@ class _CodeBlockState extends State<CodeBlock> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 6, 6),
             child: Row(
               children: <Widget>[
                 FileTypeIcon(
-                  name: widget.language.isEmpty ? 'txt' : widget.language,
-                  size: 17,
-                  semanticLabel: widget.language.isEmpty
-                      ? 'code'
-                      : widget.language,
+                  name: language.isEmpty ? 'txt' : language,
+                  size: 16,
+                  semanticLabel: language.isEmpty ? 'code' : language,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  language.isEmpty ? 'code' : language,
+                  style: appText(
+                    size: 11.5,
+                    weight: FontWeight.w500,
+                    color: dim,
+                    letterSpacing: 0.2,
+                  ),
                 ),
                 const Spacer(),
-                _MiniAction(
+                _IconAction(
                   icon: _copied
                       ? Icons.check_rounded
                       : Icons.content_copy_rounded,
@@ -518,7 +547,7 @@ class _CodeBlockState extends State<CodeBlock> {
                   onTap: _copy,
                 ),
                 if (widget.onSave != null)
-                  _MiniAction(
+                  _IconAction(
                     icon: _saved
                         ? Icons.check_rounded
                         : Icons.bookmark_add_outlined,
@@ -530,31 +559,53 @@ class _CodeBlockState extends State<CodeBlock> {
             ),
           ),
           Divider(height: 1, thickness: 1, color: hairline),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-            child: Directionality(
-              textDirection: TextDirection.ltr,
-              child: SelectableText.rich(
-                TextSpan(
-                  children: highlightCode(
-                    widget.code,
-                    widget.language,
-                    dark ? CodePalette.dark : CodePalette.light,
-                    13,
+          LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final double room = constraints.maxWidth - _padH * 2;
+              final TextPainter painter = TextPainter(
+                text: TextSpan(children: spans, style: mono),
+                textDirection: TextDirection.ltr,
+              )..layout();
+              final bool overflow = painter.width > room + 0.5;
+              return Stack(
+                children: <Widget>[
+                  // The card lives in an RTL page, but code reads left to
+                  // right: without this the scroll view would open at the end
+                  // of every line instead of its start.
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.fromLTRB(_padH, 10, _padH, 12),
+                      child: Text.rich(
+                        TextSpan(children: spans),
+                        style: mono,
+                        textAlign: TextAlign.left,
+                        textDirection: TextDirection.ltr,
+                      ),
+                    ),
                   ),
-                ),
-                textAlign: TextAlign.left,
-                // Wraps at the card width. Nothing is ever cut off mid-token,
-                // and no line can hide outside the card.
-                style: TextStyle(
-                  fontFamily: 'JetBrainsMono',
-                  fontSize: 13,
-                  height: 1.65,
-                  letterSpacing: 0.1,
-                  color: dark ? Palette.text : Palette.textLight,
-                ),
-              ),
-            ),
+                  if (overflow)
+                    Positioned(
+                      top: 0,
+                      bottom: 0,
+                      right: 0,
+                      width: 30,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                              colors: <Color>[card.withValues(alpha: 0), card],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -562,8 +613,10 @@ class _CodeBlockState extends State<CodeBlock> {
   }
 }
 
-class _MiniAction extends StatelessWidget {
-  const _MiniAction({
+/// A single quiet icon action, with the wording kept for screen readers and
+/// hover tooltips rather than taking a line of the card.
+class _IconAction extends StatelessWidget {
+  const _IconAction({
     required this.icon,
     required this.label,
     required this.color,
@@ -577,21 +630,14 @@ class _MiniAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(icon, size: 15, color: color),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: appText(size: 11.5, weight: FontWeight.w500, color: color),
-            ),
-          ],
+    return Tooltip(
+      message: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Icon(icon, size: 16, color: color),
         ),
       ),
     );

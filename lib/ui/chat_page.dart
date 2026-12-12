@@ -316,16 +316,24 @@ class _ChatPageState extends State<ChatPage> {
                     ? _EmptyChat(accent: _accent, text: l.newChatHint)
                     : ListView.builder(
                         controller: _scroll,
-                        padding: const EdgeInsets.fromLTRB(18, 92, 18, 16),
+                        padding: const EdgeInsets.fromLTRB(20, 92, 20, 20),
                         itemCount: messages.length,
                         itemBuilder: (BuildContext context, int index) {
                           final ChatMessage message = messages[index];
-                          return MessageTile(
-                            message: message,
-                            accent: _accent,
-                            onRetry: () => widget.state.retryLast(conv),
-                            onSaveCode: _saveCode,
-                            onOpenStep: _openStep,
+                          final bool firstOfReply =
+                              message.role == Role.assistant &&
+                              (index == 0 ||
+                                  messages[index - 1].role != Role.assistant);
+                          return FadeSlideIn(
+                            key: ValueKey<String>(message.id),
+                            child: MessageTile(
+                              message: message,
+                              accent: _accent,
+                              showAuthor: firstOfReply,
+                              onRetry: () => widget.state.retryLast(conv),
+                              onSaveCode: _saveCode,
+                              onOpenStep: _openStep,
+                            ),
                           );
                         },
                       ),
@@ -382,6 +390,9 @@ class _EmptyChat extends StatelessWidget {
   }
 }
 
+/// One message. The assistant speaks full width with a small mark and its name
+/// once per reply, the user gets a warm bubble, and the actions under a reply
+/// are two quiet icons so they never take a line of their own.
 class MessageTile extends StatelessWidget {
   const MessageTile({
     super.key,
@@ -390,6 +401,7 @@ class MessageTile extends StatelessWidget {
     required this.onRetry,
     required this.onSaveCode,
     this.onOpenStep,
+    this.showAuthor = false,
   });
 
   final ChatMessage message;
@@ -397,16 +409,18 @@ class MessageTile extends StatelessWidget {
   final VoidCallback onRetry;
   final void Function(String code, String language) onSaveCode;
   final void Function(ToolStep step)? onOpenStep;
+  final bool showAuthor;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final L10n l = L10nScope.of(context);
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
     final bool isUser = message.role == Role.user;
 
     if (isUser) {
       return Padding(
-        padding: const EdgeInsets.only(bottom: 26, left: 44),
+        padding: const EdgeInsetsDirectional.only(bottom: 22, start: 52),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: <Widget>[
@@ -440,25 +454,29 @@ class MessageTile extends StatelessWidget {
             if (message.text.trim().isNotEmpty)
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
+                  horizontal: 15,
+                  vertical: 11,
                 ),
                 decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.18),
+                  color: dark ? Palette.surfaceAlt : Palette.surfaceAltLight,
                   borderRadius: const BorderRadiusDirectional.only(
                     topStart: Radius.circular(20),
                     topEnd: Radius.circular(20),
                     bottomStart: Radius.circular(20),
-                    bottomEnd: Radius.circular(6),
+                    bottomEnd: Radius.circular(7),
                   ),
-                  border: Border.all(color: accent.withValues(alpha: 0.25)),
+                  border: Border.all(
+                    color: dark
+                        ? const Color(0x14FFFFFF)
+                        : const Color(0x0F000000),
+                  ),
                 ),
                 child: Text(
                   message.text,
                   style: appText(
                     size: 15,
                     color: scheme.onSurface,
-                    height: 1.55,
+                    height: 1.6,
                   ),
                 ),
               ),
@@ -468,87 +486,102 @@ class MessageTile extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 28, right: 2),
-      child: Row(
+      padding: const EdgeInsets.only(bottom: 26),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(top: 3, right: 12),
-            child: AppMark(size: 28, accent: accent),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                if (message.steps.isNotEmpty)
-                  StepGroup(
-                    steps: message.steps,
-                    accent: accent,
-                    onOpenStep: onOpenStep,
-                  ),
-                if (message.text.isEmpty && message.streaming)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: StreamingDots(color: accent),
-                  )
-                else
-                  MarkdownView(
-                    text: message.text,
-                    baseStyle: appText(
-                      size: 15,
-                      color: scheme.onSurface,
-                      height: 1.62,
-                    ),
-                    accent: accent,
-                    onSaveCode: onSaveCode,
-                  ),
-                if (message.streaming && message.text.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        BlinkingCursor(color: accent),
-                        const SizedBox(width: 8),
-                        Text(
-                          l.thinking,
-                          style: appText(
-                            size: 11,
-                            color: scheme.onSurface.withValues(alpha: 0.35),
-                          ),
-                        ),
-                      ],
+          if (showAuthor)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                children: <Widget>[
+                  AppMark(size: 19, accent: accent),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Lumen',
+                    style: appText(
+                      size: 11,
+                      weight: FontWeight.w600,
+                      color: scheme.onSurface.withValues(alpha: 0.42),
+                      letterSpacing: 0.8,
                     ),
                   ),
-                if (message.error != null)
-                  ErrorNote(message: message.error!, onRetry: onRetry),
-                if (!message.streaming && message.text.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Row(
-                      children: <Widget>[
-                        _MessageAction(
-                          icon: Icons.content_copy_rounded,
-                          label: l.copy,
-                          color: scheme.onSurface.withValues(alpha: 0.4),
-                          onTap: () => Clipboard.setData(
-                            ClipboardData(text: message.text),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
+          if (message.steps.isNotEmpty)
+            StepGroup(
+              steps: message.steps,
+              accent: accent,
+              onOpenStep: onOpenStep,
+            ),
+          if (message.text.isEmpty && message.streaming)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: StreamingDots(color: accent),
+            )
+          else
+            MarkdownView(
+              text: message.text,
+              baseStyle: appText(
+                size: 15,
+                color: scheme.onSurface,
+                height: 1.68,
+              ),
+              accent: accent,
+              onSaveCode: onSaveCode,
+            ),
+          if (message.streaming && message.text.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  BlinkingCursor(color: accent),
+                  const SizedBox(width: 8),
+                  Text(
+                    l.thinking,
+                    style: appText(
+                      size: 11,
+                      color: scheme.onSurface.withValues(alpha: 0.35),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (message.error != null)
+            ErrorNote(message: message.error!, onRetry: onRetry),
+          if (!message.streaming && message.text.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                children: <Widget>[
+                  _MiniIcon(
+                    icon: Icons.content_copy_rounded,
+                    label: l.copy,
+                    color: scheme.onSurface.withValues(alpha: 0.38),
+                    onTap: () => Clipboard.setData(
+                      ClipboardData(text: message.text),
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  _MiniIcon(
+                    icon: Icons.bookmark_add_outlined,
+                    label: l.saveToWorkspace,
+                    color: scheme.onSurface.withValues(alpha: 0.38),
+                    onTap: () => onSaveCode(message.text, 'md'),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
   }
 }
 
-class _MessageAction extends StatelessWidget {
-  const _MessageAction({
+class _MiniIcon extends StatelessWidget {
+  const _MiniIcon({
     required this.icon,
     required this.label,
     required this.color,
@@ -562,18 +595,14 @@ class _MessageAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(icon, size: 14, color: color),
-            const SizedBox(width: 5),
-            Text(label, style: appText(size: 11.5, color: color)),
-          ],
+    return Tooltip(
+      message: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Icon(icon, size: 15, color: color),
         ),
       ),
     );
