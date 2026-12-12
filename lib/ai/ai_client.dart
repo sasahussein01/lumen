@@ -1,0 +1,213 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import '../data/models.dart';
+
+class AiMessage {
+  const AiMessage({required this.role, required this.text, this.imagePaths = const <String>[]});
+
+  final String role; // system | user | assistant
+  final String text;
+  final List<String> imagePaths;
+}
+
+class AiException implements Exception {
+  AiException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// Plain HTTP client for the two keyless providers plus any OpenAI-compatible API.
+class HttpAiClient {
+  HttpClient? _client;
+  bool _cancelled = false;
+
+  bool get isCancelled => _cancelled;
+
+  void cancel() {
+    _cancelled = true;
+    _client?.close(force: true);
+    _client = null;
+  }
+
+  static const String _mobileUa =
+      'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+
+  static String _join(String base, String path) {
+    String b = base.trim();
+    while (b.endsWith('/')) {
+      b = b.substring(0, b.length - 1);
+    }
+    return '$b$path';
+  }
+
+  Future<List<String>> listModels(ProviderConfig provider) async {
+    final HttpClient client = HttpClient()..connectionTimeout = const Duration(seconds: 25);
+    try {
+      final Uri uri = provider.isFreeAi
+          ? Uri.parse('https://api.free.ai/v1/models')
+          : Uri.parse(_join(provider.baseUrl, '/models'));
+      final HttpClientRequest req = await client.getUrl(uri);
+      req.headers.set('accept', 'application/json');
+      if (provider.isFreeAi) {
+        req.headers.set('origin', 'https://free.ai');
+        req.headers.set('user-agent', _mobileUa);
+      } else if (provider.apiKey.isNotEmpty) {
+        req.headers.set('authorization', 'Bearer ${provider.apiKey}');
+      }
+      final HttpClientResponse resp = await req.close();
+      final String body = await resp.transform(utf8.decoder).join();
+      if (resp.statusCode >= 400) {
+        throw AiException('HTTP ${resp.statusCode}');
+      }
+      final dynamic obj = jsonDecode(body);
+      final List<String> out = <String>[];
+      if (obj is Map && obj['models'] is List) {
+        for (final dynamic m in obj['models'] as List<dynamic>) {
+          if (m is Map) {
+            final String? type = m['type']?.toString();
+            if (type != null && type != 'chat' && type != 'code') continue;
+            final String? id = m['id']?.toString();
+            if (id != null && id.isNotEmpty) out.add(id);
+          }
+        }
+      } else if (obj is Map && obj['data'] is List) {
+        for (final dynamic m in obj['data'] as List<dynamic>) {
+          if (m is Map && m['id'] != null) out.add(m['id'].toString());
+        }
+      }
+      return out;
+    } on AiException {
+      rethrow;
+    } catch (e) {
+      throw AiException('$e');
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Stream<String> stream({
+    required ProviderConfig provider,
+    required List<AiMessage> messages,
+    required double temperature,
+    required int maxTokens,
+  }) async* {
+    _cancelled = false;
+    final HttpClient client = HttpClient()..connectionTimeout = const Duration(seconds: 30);
+    _client = client;
+    try {
+      final Uri uri = provider.isFreeAi
+          ? Uri.parse('https://api.free.ai/v1/chat/')
+          : Uri.parse(_join(provider.baseUrl, '/chat/completions'));
+      final HttpClientRequest req = await client.postUrl(uri);
+      req.headers.set('content-type', 'application/json');
+      req.headers.set('accept', '*/*');
+      if (provider.isFreeAi) {
+        req.headers.set('origin', 'https://free.ai');
+        req.headers.set('referer', 'https://free.ai/');
+        req.headers.set('user-agent', _mobileUa);
+      } else if (provider.apiKey.isNotEmpty) {
+        req.headers.set('authorization', 'Bearer ${provider.apiKey}');
+      }
+
+      final List<Map<String, dynamic>> wire = <Map<String, dynamic>>[];
+      for (final AiMessage m in messages) {
+        wire.add(_encodeMessage(m, provider));
+      }
+      final Map<String, dynamic> body = provider.isFreeAi
+          ? <String, dynamic>{'messages': wire, 'model': provider.model, 'stream': true}
+          : <String, dynamic>{
+              'model': provider.model,
+              'messages': wire,
+              'stream': true,
+              'temperature': temperature,
+              'max_tokens': maxTokens,
+            };
+      req.add(utf8.encode(jsonEncode(body)));
+      final HttpClientResponse resp = await req.close();
+      if (resp.statusCode >= 400) {
+        final String err = await resp.transform(utf8.decoder).join();
+        throw AiException('HTTP ${resp.statusCode}: ${_trim(err)}');
+      }
+      final Stream<String> lines = resp.transform(utf8.decoder).transform(const LineSplitter());
+      await for (final String raw in lines) {
+        if (_cancelled) break;
+        String line = raw.trim();
+        if (line.isEmpty) continue;
+        if (line.startsWith('data:')) line = line.substring(5).trim();
+        if (line == '[DONE]') break;
+        if (!line.startsWith('{')) continue;
+        try {
+          final dynamic obj = jsonDecode(line);
+          if (obj is! Map) continue;
+          final String? piece = _extractDelta(obj);
+          if (piece != null && piece.isNotEmpty) yield piece;
+        } catch (_) {
+          // Ignore keep-alive or partial frames.
+        }
+      }
+    } on AiException {
+      rethrow;
+    } catch (e) {
+      if (!_cancelled) throw AiException('$e');
+    } finally {
+      client.close(force: true);
+      if (identical(_client, client)) _client = null;
+    }
+  }
+
+  Map<String, dynamic> _encodeMessage(AiMessage m, ProviderConfig provider) {
+    if (m.imagePaths.isEmpty) {
+      return <String, dynamic>{'role': m.role, 'content': m.text};
+    }
+    final List<Map<String, dynamic>> parts = <Map<String, dynamic>>[
+      if (m.text.isNotEmpty) <String, dynamic>{'type': 'text', 'text': m.text},
+    ];
+    for (final String path in m.imagePaths) {
+      try {
+        final File f = File(path);
+        if (!f.existsSync()) continue;
+        final String b64 = base64Encode(f.readAsBytesSync());
+        final String ext = path.toLowerCase().endsWith('.png') ? 'png' : 'jpeg';
+        parts.add(<String, dynamic>{
+          'type': 'image_url',
+          'image_url': <String, dynamic>{'url': 'data:image/$ext;base64,$b64'},
+        });
+      } catch (_) {}
+    }
+    if (provider.isFreeAi) {
+      // The free.ai endpoint is text-only; fall back to a plain string.
+      return <String, dynamic>{'role': m.role, 'content': m.text};
+    }
+    return <String, dynamic>{'role': m.role, 'content': parts};
+  }
+
+  String? _extractDelta(Map<dynamic, dynamic> obj) {
+    final dynamic choices = obj['choices'];
+    if (choices is List && choices.isNotEmpty) {
+      final dynamic first = choices.first;
+      if (first is Map) {
+        final dynamic delta = first['delta'];
+        if (delta is Map && delta['content'] is String) return delta['content'] as String;
+        final dynamic message = first['message'];
+        if (message is Map && message['content'] is String) return message['content'] as String;
+        final dynamic text = first['text'];
+        if (text is String) return text;
+      }
+    }
+    final dynamic content = obj['content'];
+    if (content is String) return content;
+    final dynamic delta = obj['delta'];
+    if (delta is String) return delta;
+    return null;
+  }
+
+  String _trim(String s) {
+    final String t = s.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return t.length <= 200 ? t : '${t.substring(0, 200)}...';
+  }
+}

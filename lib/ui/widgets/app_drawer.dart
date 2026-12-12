@@ -1,0 +1,328 @@
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+
+import '../../core/l10n.dart';
+import '../../core/theme.dart';
+import '../../data/models.dart';
+import '../../state/app_state.dart';
+import '../profile_page.dart';
+import '../settings/models_page.dart';
+import '../settings/settings_page.dart';
+import '../workspace_page.dart';
+import 'common.dart';
+
+class AppDrawerOverlay extends StatefulWidget {
+  const AppDrawerOverlay({
+    super.key,
+    required this.open,
+    required this.accent,
+    required this.state,
+    required this.onClose,
+    required this.onNewChat,
+    required this.onOpenChat,
+  });
+
+  final bool open;
+  final Color accent;
+  final AppState state;
+  final VoidCallback onClose;
+  final VoidCallback onNewChat;
+  final void Function(Conversation conversation) onOpenChat;
+
+  @override
+  State<AppDrawerOverlay> createState() => _AppDrawerOverlayState();
+}
+
+class _AppDrawerOverlayState extends State<AppDrawerOverlay> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 340),
+  );
+  late final Animation<double> _curve = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.open) _controller.value = 1;
+  }
+
+  @override
+  void didUpdateWidget(covariant AppDrawerOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.open && !oldWidget.open) _controller.forward();
+    if (!widget.open && oldWidget.open) _controller.reverse();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool visible = widget.open || _controller.value > 0.001;
+    if (!visible) return const SizedBox.shrink();
+    final L10n l = L10nScope.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final double width = MediaQuery.sizeOf(context).width * 0.86;
+
+    return Stack(
+      children: <Widget>[
+        FadeTransition(
+          opacity: _curve,
+          child: GestureDetector(
+            onTap: widget.onClose,
+            child: Container(color: Colors.black.withValues(alpha: 0.38)),
+          ),
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: SlideTransition(
+            position: Tween<Offset>(begin: const Offset(-1, 0), end: Offset.zero).animate(_curve),
+            child: SizedBox(
+              width: width > 380 ? 380 : width,
+              child: ClipRRect(
+                borderRadius: const BorderRadiusDirectional.only(
+                  topEnd: Radius.circular(34),
+                  bottomEnd: Radius.circular(34),
+                ),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: scheme.surface.withValues(alpha: 0.72),
+                      border: Border(
+                        right: BorderSide(color: scheme.onSurface.withValues(alpha: 0.06)),
+                      ),
+                    ),
+                    child: SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: Text(
+                                    'Lumen',
+                                    style: appText(
+                                      size: 28,
+                                      weight: FontWeight.w600,
+                                      color: scheme.onSurface,
+                                      letterSpacing: -0.6,
+                                    ),
+                                  ),
+                                ),
+                                GlassCloseButton(onPressed: widget.onClose, color: scheme.onSurface),
+                              ],
+                            ),
+                            const SizedBox(height: 26),
+                            _DrawerRow(
+                              icon: Icons.forum_outlined,
+                              label: l.recentChats,
+                              accent: widget.accent,
+                              onTap: widget.onClose,
+                            ),
+                            _DrawerRow(
+                              icon: Icons.folder_open_rounded,
+                              label: l.workspace,
+                              accent: widget.accent,
+                              onTap: () {
+                                widget.onClose();
+                                Navigator.of(context).push<void>(GlassPageRoute(
+                                  builder: (BuildContext context) => WorkspacePage(state: widget.state),
+                                ));
+                              },
+                            ),
+                            _DrawerRow(
+                              icon: Icons.memory_rounded,
+                              label: l.models,
+                              accent: widget.accent,
+                              onTap: () {
+                                widget.onClose();
+                                Navigator.of(context).push<void>(GlassPageRoute(
+                                  builder: (BuildContext context) => ModelsPage(state: widget.state),
+                                ));
+                              },
+                            ),
+                            _DrawerRow(
+                              icon: Icons.settings_outlined,
+                              label: l.settings,
+                              accent: widget.accent,
+                              onTap: () {
+                                widget.onClose();
+                                Navigator.of(context).push<void>(GlassPageRoute(
+                                  builder: (BuildContext context) => SettingsPage(state: widget.state),
+                                ));
+                              },
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              child: Divider(color: scheme.onSurface.withValues(alpha: 0.08), height: 1),
+                            ),
+                            Text(
+                              l.recentChats,
+                              style: appText(
+                                size: 13,
+                                weight: FontWeight.w600,
+                                color: scheme.onSurface.withValues(alpha: 0.45),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Expanded(child: _RecentsList(state: widget.state, onOpenChat: widget.onOpenChat)),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: GestureDetector(
+                                    onTap: widget.onNewChat,
+                                    child: Container(
+                                      height: 50,
+                                      decoration: BoxDecoration(
+                                        color: scheme.onSurface,
+                                        borderRadius: BorderRadius.circular(25),
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: <Widget>[
+                                          Text(
+                                            l.newChat,
+                                            style: appText(
+                                              size: 15,
+                                              weight: FontWeight.w600,
+                                              color: scheme.surface,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Icon(Icons.add_rounded, size: 18, color: scheme.surface),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                GestureDetector(
+                                  onTap: () {
+                                    widget.onClose();
+                                    Navigator.of(context).push<void>(GlassPageRoute(
+                                      builder: (BuildContext context) => ProfilePage(state: widget.state),
+                                    ));
+                                  },
+                                  child: AvatarCircle(
+                                    settings: widget.state.settings,
+                                    accent: widget.accent,
+                                    size: 50,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DrawerRow extends StatelessWidget {
+  const _DrawerRow({
+    required this.icon,
+    required this.label,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 4),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                label,
+                style: appText(size: 21, weight: FontWeight.w500, color: scheme.onSurface),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Icon(icon, size: 23, color: scheme.onSurface.withValues(alpha: 0.75)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RecentsList extends StatelessWidget {
+  const _RecentsList({required this.state, required this.onOpenChat});
+
+  final AppState state;
+  final void Function(Conversation conversation) onOpenChat;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final List<Conversation> chats = state.conversations.take(9).toList();
+    if (chats.isEmpty) {
+      return Align(
+        alignment: AlignmentDirectional.topStart,
+        child: Text(
+          L10nScope.of(context).noChatsTitle,
+          style: appText(size: 13, color: scheme.onSurface.withValues(alpha: 0.4)),
+        ),
+      );
+    }
+    return ListView.builder(
+      padding: EdgeInsets.zero,
+      itemCount: chats.length,
+      itemBuilder: (BuildContext context, int index) {
+        final Conversation conv = chats[index];
+        return InkWell(
+          onTap: () => onOpenChat(conv),
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    conv.title.isEmpty ? L10nScope.of(context).newChat : conv.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: appText(size: 14, color: scheme.onSurface.withValues(alpha: 0.8)),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Icon(
+                  Icons.chat_bubble_outline_rounded,
+                  size: 17,
+                  color: scheme.onSurface.withValues(alpha: 0.35),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

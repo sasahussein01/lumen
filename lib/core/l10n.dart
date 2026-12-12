@@ -1,0 +1,143 @@
+import 'package:flutter/widgets.dart';
+
+/// Tiny two-language string table. Arabic is the default; English is complete.
+class L10n {
+  const L10n(this.arabic);
+
+  final bool arabic;
+
+  String _s(String ar, String en) => arabic ? ar : en;
+
+  String get appName => 'Lumen';
+  String get tagline => _s('مساعدك الشخصي على جهازك', 'Your personal assistant on this device');
+  String get newChat => _s('محادثة جديدة', 'New chat');
+  String get workspace => _s('مساحة العمل', 'Workspace');
+  String get settings => _s('الإعدادات', 'Settings');
+  String get profile => _s('الملف الشخصي', 'Profile');
+  String get editProfile => _s('تعديل الملف', 'Edit profile');
+  String get recentChats => _s('المحادثات', 'Chats');
+  String get noChatsTitle => _s('مفيش محادثات لسه', 'No chats yet');
+  String get noChatsBody => _s('ابدأ محادثة جديدة و اسأل أي حاجة', 'Start a new chat and ask anything');
+  String get delete => _s('حذف', 'Delete');
+  String get rename => _s('إعادة تسمية', 'Rename');
+  String get cancel => _s('إلغاء', 'Cancel');
+  String get save => _s('حفظ', 'Save');
+  String get done => _s('تم', 'Done');
+  String get confirm => _s('تأكيد', 'Confirm');
+  String get send => _s('إرسال', 'Send');
+  String get stop => _s('إيقاف', 'Stop');
+  String get attachImage => _s('إرفاق صورة', 'Attach image');
+  String get attachFile => _s('إرفاق ملف', 'Attach file');
+  String get typeMessage => _s('اكتب رسالة', 'Message');
+  String get systemPrompt => _s('برومبت المحادثة', 'Chat prompt');
+  String get systemPromptHint =>
+      _s('تعليمات بتتطبق على كل رسالة في المحادثة دي', 'Instructions applied to every message in this chat');
+  String get defaultSystemPrompt => _s('البرومبت الافتراضي', 'Default prompt');
+  String get defaultSystemPromptHint =>
+      _s('بيتطبق تلقائياً على كل محادثة جديدة', 'Applied automatically to every new chat');
+  String get appearance => _s('المظهر', 'Appearance');
+  String get themeMode => _s('وضع العرض', 'Appearance mode');
+  String get systemMode => _s('حسب النظام', 'System');
+  String get lightMode => _s('فاتح', 'Light');
+  String get darkMode => _s('غامق', 'Dark');
+  String get accent => _s('لون التمييز', 'Accent color');
+  String get language => _s('اللغة', 'Language');
+  String get arabicLabel => _s('العربية', 'Arabic');
+  String get englishLabel => _s('الإنجليزية', 'English');
+  String get systemLanguage => _s('حسب النظام', 'System');
+  String get fontSize => _s('حجم الخط', 'Text size');
+  String get animations => _s('الحركات', 'Animations');
+  String get glassQuality => _s('جودة الزجاج', 'Glass quality');
+  String get qualityPremium => _s('بريميوم', 'Premium');
+  String get qualityStandard => _s('متوازن', 'Balanced');
+  String get qualityMinimal => _s('خفيف', 'Light');
+  String get models => _s('النماذج', 'Models');
+  String get provider => _s('المزوّد', 'Provider');
+  String get providers => _s('المزوّدون', 'Providers');
+  String get addProvider => _s('إضافة مزوّد', 'Add provider');
+  String get editProvider => _s('تعديل المزوّد', 'Edit provider');
+  String get providerName => _s('الاسم', 'Name');
+  String get baseUrl => _s('رابط الـ API', 'API base URL');
+  String get apiKey => _s('مفتاح الـ API', 'API key');
+  String get apiKeyHint => _s('سيبها فاضية لو مش محتاجة مفتاح', 'Leave empty if no key is needed');
+  String get model => _s('النموذج', 'Model');
+  String get fetchModels => _s('تحميل قائمة النماذج', 'Load model list');
+  String get testConnection => _s('اختبار الاتصال', 'Test connection');
+  String get testOk => _s('الاتصال شغال', 'Connected');
+  String get testFailed => _s('فشل الاتصال', 'Connection failed');
+  String get chatBehavior => _s('سلوك المحادثة', 'Chat behavior');
+  String get streaming => _s('الرد المباشر كلمة بكلمة', 'Stream replies');
+  String get temperature => _s('درجة الإبداع', 'Temperature');
+  String get maxTokens => _s('أقصى طول للرد', 'Max reply length');
+  String get autoTitle => _s('عنوان تلقائي للمحادثة', 'Automatic chat titles');
+  String get haptics => _s('اهتزاز خفيف', 'Haptics');
+  String get attachments => _s('المرفقات', 'Attachments');
+  String get imageQuality => _s('جودة الصور المرفقة', 'Attached image quality');
+  String get data => _s('البيانات', 'Data');
+  String get exportChats => _s('تصدير المحادثات', 'Export chats');
+  String get clearChats => _s('مسح كل المحادثات', 'Delete all chats');
+  String get clearWorkspace => _s('مسح مساحة العمل', 'Clear workspace');
+  String get storageUsed => _s('المساحة المستخدمة', 'Storage used');
+  String get about => _s('حول التطبيق', 'About');
+  String get version => _s('الإصدار', 'Version');
+  String get licenses => _s('التراخيص', 'Licenses');
+  String get advanced => _s('متقدم', 'Advanced');
+  String get retry => _s('إعادة المحاولة', 'Retry');
+  String get copy => _s('نسخ', 'Copy');
+  String get copied => _s('اتنسخ', 'Copied');
+  String get saveToWorkspace => _s('حفظ في مساحة العمل', 'Save to workspace');
+  String get savedToWorkspace => _s('اتحفظ في مساحة العمل', 'Saved to workspace');
+  String get emptyWorkspace => _s('مساحة العمل فاضية', 'Workspace is empty');
+  String get emptyWorkspaceBody => _s('الملفات اللي تحفظها من الردود أو تضيفها من جهازك هتظهر هنا',
+      'Files you save from replies or add from your device appear here');
+  String get addFile => _s('إضافة ملف', 'Add file');
+  String get deleteFile => _s('حذف الملف', 'Delete file');
+  String get thinking => _s('بيفكر', 'Thinking');
+  String get you => _s('أنت', 'You');
+  String get errorOccurred => _s('حصل خطأ', 'Something went wrong');
+  String get noModelSelected => _s('اختار نموذج من الإعدادات الأول', 'Pick a model in settings first');
+  String get today => _s('النهاردة', 'Today');
+  String get yesterday => _s('امبارح', 'Yesterday');
+  String get clearChat => _s('مسح المحادثة', 'Clear chat');
+  String get chatDetails => _s('تفاصيل المحادثة', 'Chat details');
+  String get chatTitle => _s('العنوان', 'Title');
+  String get deleteChat => _s('حذف المحادثة', 'Delete chat');
+  String get confirmDeleteChat => _s('هتتمسح المحادثة بكل رسائلها. متأكد؟', 'This chat and all its messages will be deleted. Sure?');
+  String get confirmClearAll => _s('هيتم مسح كل المحادثات. متأكد؟', 'All chats will be deleted. Are you sure?');
+  String get confirmClearWorkspace => _s('هيتم مسح كل ملفات مساحة العمل. متأكد؟', 'All workspace files will be deleted. Are you sure?');
+  String get remove => _s('إزالة', 'Remove');
+  String get profileName => _s('الاسم', 'Name');
+  String get profileBio => _s('الوصف', 'Subtitle');
+  String get changePhoto => _s('تغيير الصورة', 'Change photo');
+  String get providersEmpty => _s('مفيش مزوّدين. ضيف واحد.', 'No providers yet. Add one.');
+  String get builtinFree => _s('Free.ai (من غير مفتاح)', 'Free.ai (no key)');
+  String get openAiCompatible => _s('متوافق مع OpenAI', 'OpenAI compatible');
+  String get selectModel => _s('اختيار النموذج', 'Choose model');
+  String get promptSaved => _s('البرومبت اتحفظ', 'Prompt saved');
+  String get builtIn => _s('افتراضي', 'Default');
+  String get pinned => _s('مثبتة', 'Pinned');
+  String get exportDone => _s('التصدير اتحفظ في مساحة العمل', 'Export saved to the workspace');
+  String get noProvider => _s('ضيف مزوّد من الإعدادات', 'Add a provider in settings');
+  String get replyLanguageNote =>
+      _s('الردود بتجيلك بنفس لغة سؤالك', 'Replies follow the language you write in');
+  String get showMore => _s('المزيد', 'More');
+  String get newChatHint => _s('اسأل أي حاجة', 'Ask anything');
+
+  String chatsCount(int n) => arabic ? '$n محادثة' : (n == 1 ? '1 chat' : '$n chats');
+  String messagesCount(int n) => arabic ? '$n رسالة' : (n == 1 ? '1 message' : '$n messages');
+  String get pinnedLabel => _s('مثبتة', 'Pinned');
+}
+
+class L10nScope extends InheritedWidget {
+  const L10nScope({super.key, required this.l10n, required super.child});
+
+  final L10n l10n;
+
+  static L10n of(BuildContext context) {
+    final L10nScope? scope = context.dependOnInheritedWidgetOfExactType<L10nScope>();
+    return scope?.l10n ?? const L10n(false);
+  }
+
+  @override
+  bool updateShouldNotify(L10nScope oldWidget) => oldWidget.l10n.arabic != l10n.arabic;
+}
