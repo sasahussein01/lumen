@@ -233,6 +233,8 @@ class L10n {
   String get webSearchOff => _s('يدور على الإنترنت', 'Looks things up online');
   String get voiceMode => _s('كلام مباشر', 'Voice mode');
   String get dictate => _s('إملاء', 'Dictate');
+  String get listeningNow => _s('بتكلم...', 'Listening...');
+  String get replying => _s('Lumen بيرد', 'Lumen is replying');
   String get attachVideo => _s('فيديو', 'Video');
   String get micUnavailable => _s(
     'مفيش صلاحية للمايك على الجهاز ده',

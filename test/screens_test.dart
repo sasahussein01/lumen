@@ -26,6 +26,7 @@ import 'package:lumen/ui/widgets/file_icons.dart';
 import 'package:lumen/ui/widgets/lumen_avatar.dart';
 import 'package:lumen/ui/widgets/steps.dart';
 import 'package:lumen/ui/home_page.dart';
+import 'package:lumen/ui/widgets/home_composer.dart';
 import 'package:lumen/ui/profile_page.dart';
 import 'package:lumen/ui/settings/models_page.dart';
 import 'package:lumen/ui/settings/settings_page.dart';
@@ -296,6 +297,89 @@ Future<void> _shootHome(
     await Future<void>.delayed(const Duration(milliseconds: 80));
   });
   await tester.pump(const Duration(milliseconds: 800));
+  await expectLater(
+    find.byType(MaterialApp),
+    matchesGoldenFile('goldens/$name.png'),
+  );
+}
+
+/// One state of the home screen, at the reference's shape (360x800 logical,
+/// captured at 2x).
+Future<void> _homeState(
+  WidgetTester tester,
+  AppState state,
+  String name, {
+  bool light = true,
+  bool arabic = true,
+  String? text,
+  bool focused = false,
+  double keyboard = 0,
+  bool streaming = false,
+  bool listening = false,
+  int? drawerMs,
+  int settleMs = 900,
+  Size physical = const Size(720, 1600),
+}) async {
+  tester.view.physicalSize = physical;
+  tester.view.devicePixelRatio = 2.0;
+  addTearDown(tester.view.reset);
+  state.streaming = streaming;
+  final AppSettings s = state.settings.copyWith(
+    themeMode: light ? ThemeMode.light : ThemeMode.dark,
+  );
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildAppTheme(s, light ? Brightness.light : Brightness.dark),
+      locale: Locale(arabic ? 'ar' : 'en'),
+      supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      builder: (BuildContext context, Widget? child) => L10nScope(
+        l10n: L10n(arabic),
+        child: child ?? const SizedBox.shrink(),
+      ),
+      home: HomePage(state: state),
+    ),
+  );
+  await tester.runAsync(() async {
+    final ByteData mark = await rootBundle.load('assets/brand/app-mark.png');
+    await precacheImage(
+      MemoryImage(mark.buffer.asUint8List()),
+      tester.element(find.byType(MaterialApp)),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+  });
+  await tester.pump(Duration(milliseconds: settleMs));
+  if (listening) {
+    tester.state<HomePageState>(find.byType(HomePage)).debugSetListening(true);
+    await tester.pump(const Duration(milliseconds: 240));
+  }
+  if (text != null) {
+    await tester.enterText(find.byType(TextField), text);
+    await tester.pump(const Duration(milliseconds: 220));
+  }
+  if (keyboard > 0) {
+    tester.view.viewInsets = FakeViewPadding(bottom: keyboard * 2);
+    await tester.pump(const Duration(milliseconds: 60));
+  }
+  if (focused) {
+    await tester.tap(find.byType(TextField));
+    await tester.pump(const Duration(milliseconds: 300));
+  } else {
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 320));
+  }
+  if (drawerMs != null) {
+    await tester.tap(find.byIcon(Icons.menu_rounded));
+    // One frame to start the drawer's clock, then the frame we want: a single
+    // pump would capture the panel before it has moved.
+    await tester.pump();
+    await tester.pump(Duration(milliseconds: drawerMs));
+  }
   await expectLater(
     find.byType(MaterialApp),
     matchesGoldenFile('goldens/$name.png'),
@@ -1279,5 +1363,249 @@ void main() {
       password: 'lumen12345',
     );
     await _shootLight(tester, state, AccountPage(auth: auth), '65_account');
+  });
+
+  // ── The home screen, state by state ───────────────────────────────────
+  //
+  // One frame for each thing a person meets in the first minute: the screen
+  // on open, the field focused with the keys up, a line being written, four
+  // lines, recording, a reply streaming, the drawer mid-slide and open, and
+  // the dark theme of each. Arabic where he uses it, English for the literal
+  // comparison with the reference.
+
+  testWidgets('home state open ar', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _homeState(tester, state, '80_home_open_ar');
+  });
+
+  testWidgets('home state open en', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    state.settings = state.settings.copyWith(userName: 'Mostafa');
+    await _homeState(tester, state, '81_home_open_en', arabic: false);
+  });
+
+  testWidgets('home state focus ar', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _homeState(
+      tester,
+      state,
+      '82_home_focus_ar',
+      focused: true,
+      keyboard: 300,
+    );
+  });
+
+  testWidgets('home state typing ar', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _homeState(
+      tester,
+      state,
+      '83_home_typing_ar',
+      text: 'عايز أفكار لمشروع صغير أبدأ بيه الأسبوع الجاي',
+      focused: true,
+      keyboard: 300,
+    );
+  });
+
+  testWidgets('home state four lines ar', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _homeState(
+      tester,
+      state,
+      '84_home_four_lines_ar',
+      text:
+          'عايز أعمل تطبيق صغير يساعدني أنظم يومي، و يكون فيه تذكيرات بسيطة '
+          'و ملاحظات سريعة، و يشتغل على الموبايل من غير إنترنت خالص، و كل '
+          'حاجة تتحفظ لوحدها أول ما أكتبها.',
+    );
+  });
+
+  testWidgets('home state listening ar', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _homeState(tester, state, '85_home_listening_ar', listening: true);
+  });
+
+  testWidgets('home state replying ar', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _homeState(tester, state, '86_home_replying_ar', streaming: true);
+  });
+
+  testWidgets('home state drawer mid ar', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _homeState(tester, state, '87_home_drawer_mid_ar', drawerMs: 130);
+  });
+
+  testWidgets('home state drawer open ar', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _homeState(tester, state, '88_home_drawer_open_ar', drawerMs: 560);
+  });
+
+  testWidgets('home state dark open ar', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _homeState(tester, state, '89_home_dark_open_ar', light: false);
+  });
+
+  testWidgets('home state dark typing ar', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _homeState(
+      tester,
+      state,
+      '90_home_dark_typing_ar',
+      light: false,
+      text: 'عايز أفكار لمشروع صغير أبدأ بيه الأسبوع الجاي',
+      focused: true,
+      keyboard: 300,
+    );
+  });
+
+  testWidgets('home state dark four lines ar', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _homeState(
+      tester,
+      state,
+      '91_home_dark_four_lines_ar',
+      light: false,
+      text:
+          'عايز أعمل تطبيق صغير يساعدني أنظم يومي، و يكون فيه تذكيرات بسيطة '
+          'و ملاحظات سريعة، و يشتغل على الموبايل من غير إنترنت خالص.',
+    );
+  });
+
+  testWidgets('home state entrance ar', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _homeState(tester, state, '92_home_entrance_ar', settleMs: 190);
+  });
+
+  testWidgets('home state small phone ar', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _homeState(
+      tester,
+      state,
+      '93_home_small_phone_ar',
+      physical: const Size(720, 1280),
+    );
+  });
+
+  testWidgets('home composer states strip', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    tester.view.physicalSize = const Size(2745, 540);
+    tester.view.devicePixelRatio = 1.5;
+    addTearDown(tester.view.reset);
+    final AppSettings s = state.settings;
+    final TextEditingController empty = TextEditingController();
+    final TextEditingController dark = TextEditingController();
+    final TextEditingController one = TextEditingController(
+      text: 'عايز أفكار لمشروع صغير',
+    );
+    final TextEditingController four = TextEditingController(
+      text:
+          'عايز أعمل تطبيق صغير يساعدني أنظم يومي، و يكون فيه تذكيرات بسيطة '
+          'و ملاحظات سريعة، و يشتغل على الموبايل من غير إنترنت خالص.',
+    );
+    addTearDown(empty.dispose);
+    addTearDown(dark.dispose);
+    addTearDown(one.dispose);
+    addTearDown(four.dispose);
+
+    Widget bar(
+      TextEditingController controller, {
+      bool listening = false,
+      bool streaming = false,
+    }) => HomeComposer(
+      controller: controller,
+      modelName: 'qwen7b',
+      onSend: () {},
+      onStop: () {},
+      onAttach: () {},
+      onPickModel: () {},
+      onVoice: () {},
+      onDictate: () {},
+      listening: listening,
+      streaming: streaming,
+    );
+
+    Widget cell(String caption, Widget child, {bool dark = false}) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Container(
+        width: 280,
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
+        decoration: BoxDecoration(
+          color: dark ? const Color(0xFF141413) : const Color(0xFFF9F9F7),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0x1A000000)),
+        ),
+        child: Theme(
+          data: buildAppTheme(
+            s.copyWith(themeMode: dark ? ThemeMode.dark : ThemeMode.light),
+            dark ? Brightness.dark : Brightness.light,
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  caption,
+                  style: appText(
+                    size: 11,
+                    weight: FontWeight.w600,
+                    color: dark
+                        ? const Color(0xFF9A948A)
+                        : const Color(0xFF8A8880),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                child,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildAppTheme(s, Brightness.light),
+        locale: const Locale('ar'),
+        supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
+        localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        builder: (BuildContext context, Widget? child) => L10nScope(
+          l10n: const L10n(true),
+          child: child ?? const SizedBox.shrink(),
+        ),
+        home: ColoredBox(
+          color: const Color(0xFFE9E7E1),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 20, 12, 20),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  cell('فاضي', bar(empty)),
+                  cell('بيكتب', bar(one)),
+                  cell('٤ سطور', bar(four)),
+                  cell('بيسمع', bar(empty, listening: true)),
+                  cell('بيرد', bar(empty, streaming: true)),
+                  cell('ليلي', bar(dark), dark: true),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 900));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/94_home_composer_strip.png'),
+    );
   });
 }

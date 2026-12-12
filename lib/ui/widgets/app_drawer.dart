@@ -45,6 +45,9 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
     curve: Curves.easeOutCubic,
   );
 
+  /// How far the panel has been dragged toward its closed edge.
+  double _drag = 0;
+
   @override
   void initState() {
     super.initState();
@@ -55,7 +58,10 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
   void didUpdateWidget(covariant AppDrawerOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.open && !oldWidget.open) _controller.forward();
-    if (!widget.open && oldWidget.open) _controller.reverse();
+    if (!widget.open && oldWidget.open) {
+      _drag = 0;
+      _controller.reverse();
+    }
   }
 
   @override
@@ -71,14 +77,21 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
     final L10n l = L10nScope.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final double width = MediaQuery.sizeOf(context).width * 0.86;
+    // Which way the panel leaves the screen: toward the start edge.
+    final double away = Directionality.of(context) == TextDirection.rtl ? 1 : -1;
 
     return Stack(
       children: <Widget>[
         FadeTransition(
-          opacity: _curve,
+          // A scrim that dims, not a black wall: at 0.42 the page behind still
+          // reads, so the drawer feels laid over the app rather than replacing
+          // it. Warm near-black, never pure black.
+          opacity: _curve.drive(
+            Tween<double>(begin: 0, end: 0.42),
+          ),
           child: GestureDetector(
             onTap: widget.onClose,
-            child: Container(color: Colors.black),
+            child: Container(color: const Color(0xFF1B1917)),
           ),
         ),
         Align(
@@ -88,7 +101,21 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
               begin: const Offset(-1, 0),
               end: Offset.zero,
             ).animate(_curve),
-            child: SizedBox(
+            child: GestureDetector(
+              onHorizontalDragUpdate: (DragUpdateDetails d) => setState(
+                () => _drag = (_drag + d.delta.dx * away).clamp(0.0, width),
+              ),
+              onHorizontalDragEnd: (DragEndDetails d) {
+                if (_drag > width * 0.28) {
+                  setState(() => _drag = 0);
+                  widget.onClose();
+                } else {
+                  setState(() => _drag = 0);
+                }
+              },
+              child: Transform.translate(
+                offset: Offset(_drag * away, 0),
+                child: SizedBox(
               width: width > 380 ? 380 : width,
               child: ClipRRect(
                 borderRadius: const BorderRadiusDirectional.only(
@@ -335,6 +362,8 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                     ),
                   ),
                 ),
+              ),
+            ),
               ),
             ),
           ),

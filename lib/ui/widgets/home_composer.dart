@@ -1,9 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import 'composer.dart' show AttachmentTile;
+import 'motion.dart' show StreamingDots;
 
 /// The home screen's composer, built to the Claude mobile reference: one white
 /// card with a soft edge, a pale pill row across the top of it, the field under
@@ -12,6 +16,11 @@ import 'composer.dart' show AttachmentTile;
 /// Sizes are the reference's own, measured off the 1080x2400 screenshot at 3x:
 /// card 24 radius and 16 margins, pill row 38 high, black voice circle 34,
 /// outlined circles 29, model pill 29 high.
+///
+/// The controls keep those drawn sizes, but each one sits inside a taller box:
+/// a 29px circle is a 29px target, and a thumb misses it. The boxes are 44 high
+/// and 38-40 wide, which leaves the drawing where the reference puts it and
+/// gives the touch somewhere to land.
 class HomeComposer extends StatefulWidget {
   const HomeComposer({
     super.key,
@@ -29,9 +38,11 @@ class HomeComposer extends StatefulWidget {
     this.searchOn = false,
     this.onToggleSearch,
     this.listening = false,
+    this.focusNode,
   });
 
   final TextEditingController controller;
+  final FocusNode? focusNode;
   final String modelName;
   final VoidCallback onSend;
   final VoidCallback onStop;
@@ -74,54 +85,80 @@ class _HomeComposerState extends State<HomeComposer> {
     final L10n l = L10nScope.of(context);
     final HomeColors h = HomeColors.of(Theme.of(context).brightness);
     final bool action = widget.streaming || _hasText;
+    final bool listening = widget.listening;
 
-    return Container(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: h.card,
         borderRadius: BorderRadius.circular(24),
+        // The hairline is always there, transparent until the mic is open, so
+        // the card never shifts a pixel when the ring appears.
+        border: Border.all(
+          color: listening
+              ? h.burst.withValues(alpha: 0.34)
+              : Colors.transparent,
+        ),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: h.shadow,
-            blurRadius: 24,
+            color: listening ? h.burst.withValues(alpha: 0.12) : h.shadow,
+            blurRadius: listening ? 30 : 24,
             offset: const Offset(0, 6),
           ),
         ],
       ),
-      padding: const EdgeInsets.all(8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           // The pale row across the top of the card: a live control, not a
-          // banner. Tapping it turns web search on for the next message.
-          GestureDetector(
-            onTap: widget.onToggleSearch,
-            behavior: HitTestBehavior.opaque,
-            child: Container(
-              height: 38,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                color: h.pale,
-                borderRadius: BorderRadius.circular(19),
-              ),
-              child: Row(
-                children: <Widget>[
-                  Text(
-                    l.webSearchPill,
-                    style: appText(
-                      size: 12.5,
-                      weight: FontWeight.w600,
-                      color: h.signal,
-                    ),
+          // banner. Tapping it turns web search on for the next message. While
+          // a reply is streaming it turns into the reply's own status line, in
+          // the same 38 pixels, so nothing jumps.
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: widget.streaming
+                ? _PillRow(
+                    key: const ValueKey<String>('replying'),
+                    colors: h,
+                    children: <Widget>[
+                      StreamingDots(color: h.signal, size: 5),
+                      const SizedBox(width: 9),
+                      Text(
+                        l.replying,
+                        style: appText(size: 12.5, color: h.ink),
+                      ),
+                    ],
+                  )
+                : _PillRow(
+                    key: const ValueKey<String>('search'),
+                    colors: h,
+                    onTap: widget.onToggleSearch,
+                    children: <Widget>[
+                      Text(
+                        l.webSearchPill,
+                        style: appText(
+                          size: 12.5,
+                          weight: FontWeight.w600,
+                          color: h.signal,
+                        ),
+                      ),
+                      const Spacer(),
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 180),
+                        child: Text(
+                          widget.searchOn ? l.webSearchOn : l.webSearchOff,
+                          key: ValueKey<bool>(widget.searchOn),
+                          style: appText(
+                            size: 12,
+                            color: widget.searchOn ? h.signal : h.ink,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const Spacer(),
-                  Text(
-                    widget.searchOn ? l.webSearchOn : l.webSearchOff,
-                    style: appText(size: 12, color: h.ink),
-                  ),
-                ],
-              ),
-            ),
           ),
           if (widget.attachments.isNotEmpty)
             Padding(
@@ -139,78 +176,116 @@ class _HomeComposerState extends State<HomeComposer> {
               ),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(9, 14, 9, 0),
+            padding: const EdgeInsets.fromLTRB(9, 11, 9, 4),
             child: TextField(
               controller: widget.controller,
+              focusNode: widget.focusNode,
               minLines: 1,
               maxLines: 4,
+              keyboardType: TextInputType.multiline,
               textInputAction: TextInputAction.newline,
-              style: appText(size: 16.5, color: h.ink, height: 1.3),
+              style: appText(size: 16.5, color: h.ink, height: 1.32),
               cursorColor: h.burst,
+              cursorWidth: 1.6,
+              cursorRadius: const Radius.circular(2),
+              scrollPadding: const EdgeInsets.only(bottom: 140),
               decoration: InputDecoration.collapsed(
-                hintText: l.homeComposerHint,
-                hintStyle: appText(size: 16.5, color: h.grey, height: 1.3),
+                hintText: listening ? l.listeningNow : l.homeComposerHint,
+                hintStyle: appText(size: 16.5, color: h.grey, height: 1.32),
               ),
             ),
           ),
-          const SizedBox(height: 14),
-          Row(
-            children: <Widget>[
-              // Voice: hands-free. Tap, speak, tap again and it sends.
-              _Circle(
-                size: 34,
-                color: widget.listening ? h.burst : h.ink,
-                onTap: widget.onVoice,
-                semanticLabel: l.voiceMode,
-                child: Icon(
-                  widget.listening ? Icons.stop_rounded : Icons.graphic_eq,
-                  size: 18,
-                  color: h.card,
-                ),
-              ),
-              const SizedBox(width: 10),
-              // Dictation: the words land in the field for editing.
-              _Circle(
-                size: 29,
-                color: h.pale,
-                onTap: widget.onDictate,
-                semanticLabel: l.dictate,
-                child: Icon(
-                  Icons.mic_none_rounded,
-                  size: 17,
-                  color: h.ink,
-                ),
-              ),
-              const Spacer(),
-              _ModelPill(
-                label: widget.modelName,
-                colors: h,
-                onTap: widget.onPickModel,
-              ),
-              const SizedBox(width: 13),
-              if (action)
-                _Circle(
-                  size: 29,
-                  color: h.burst,
-                  onTap: widget.streaming ? widget.onStop : widget.onSend,
-                  semanticLabel: widget.streaming ? l.stop : l.send,
-                  child: Icon(
-                    widget.streaming
-                        ? Icons.stop_rounded
-                        : Icons.arrow_upward_rounded,
-                    size: 18,
-                    color: Colors.white,
+          // One 44-high row: the drawing is the reference's, the targets are a
+          // thumb's. A 44 row plus 8 of padding either side keeps the card at
+          // the reference's 140.
+          SizedBox(
+            height: 44,
+            child: Row(
+              children: <Widget>[
+                // Voice: hands-free. Tap, speak, tap again and it sends.
+                _RoundButton(
+                  size: 34,
+                  box: 40,
+                  color: listening ? h.burst : h.ink,
+                  onTap: widget.onVoice,
+                  label: l.voiceMode,
+                  pulse: listening,
+                  haptic: HapticFeedback.mediumImpact,
+                  child: _WaveBars(
+                    active: listening,
+                    color: h.card,
                   ),
-                )
-              else
-                _Circle(
-                  size: 29,
-                  color: h.pale,
-                  onTap: widget.onAttach,
-                  semanticLabel: l.attachFile,
-                  child: Icon(Icons.add_rounded, size: 20, color: h.ink),
                 ),
-            ],
+                const SizedBox(width: 2),
+                // Dictation: the words land in the field for editing.
+                _RoundButton(
+                  size: 29,
+                  box: 38,
+                  color: h.pale,
+                  onTap: widget.onDictate,
+                  label: l.dictate,
+                  child: Icon(
+                    Icons.mic_none_rounded,
+                    size: 17,
+                    color: listening ? h.burst : h.ink,
+                  ),
+                ),
+                const Spacer(),
+                _ModelPill(
+                  label: widget.modelName,
+                  colors: h,
+                  onTap: widget.onPickModel,
+                ),
+                const SizedBox(width: 5),
+                // Empty: attach. Written: send. Streaming: stop. The circle
+                // changes colour and the glyph scales in from under the last
+                // one, so the button never blinks out of existence.
+                _RoundButton(
+                  size: 29,
+                  box: 40,
+                  color: action ? h.burst : h.pale,
+                  onTap: widget.streaming
+                      ? widget.onStop
+                      : (action ? widget.onSend : widget.onAttach),
+                  label: widget.streaming
+                      ? l.stop
+                      : (action ? l.send : l.attachFile),
+                  haptic: action
+                      ? HapticFeedback.lightImpact
+                      : HapticFeedback.selectionClick,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 170),
+                    transitionBuilder: (Widget child, Animation<double> a) =>
+                        FadeTransition(
+                          opacity: a,
+                          child: ScaleTransition(
+                            scale: Tween<double>(begin: 0.72, end: 1).animate(
+                              CurvedAnimation(
+                                parent: a,
+                                curve: Curves.easeOutBack,
+                              ),
+                            ),
+                            child: child,
+                          ),
+                        ),
+                    child: Icon(
+                      widget.streaming
+                          ? Icons.stop_rounded
+                          : (action
+                                ? Icons.arrow_upward_rounded
+                                : Icons.add_rounded),
+                      key: ValueKey<String>(
+                        widget.streaming
+                            ? 'stop'
+                            : (action ? 'send' : 'add'),
+                      ),
+                      size: action ? 18 : 20,
+                      color: action ? Colors.white : h.ink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -218,39 +293,278 @@ class _HomeComposerState extends State<HomeComposer> {
   }
 }
 
-class _Circle extends StatelessWidget {
-  const _Circle({
+/// The 38-high pale row inside the card. Tappable when it is a control, still
+/// when it is a status line.
+class _PillRow extends StatefulWidget {
+  const _PillRow({
+    super.key,
+    required this.colors,
+    required this.children,
+    this.onTap,
+  });
+
+  final HomeColors colors;
+  final List<Widget> children;
+  final VoidCallback? onTap;
+
+  @override
+  State<_PillRow> createState() => _PillRowState();
+}
+
+class _PillRowState extends State<_PillRow> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget row = AnimatedContainer(
+      duration: const Duration(milliseconds: 140),
+      height: 38,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: _down
+            ? Color.alphaBlend(
+                widget.colors.ink.withValues(alpha: 0.04),
+                widget.colors.pale,
+              )
+            : widget.colors.pale,
+        borderRadius: BorderRadius.circular(19),
+      ),
+      child: Row(children: widget.children),
+    );
+    if (widget.onTap == null) return row;
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) => setState(() => _down = false),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          widget.onTap!.call();
+        },
+        child: row,
+      ),
+    );
+  }
+}
+
+/// A round control drawn at the reference's size inside a bigger target, with
+/// a press dip and an optional listening pulse behind it.
+class _RoundButton extends StatefulWidget {
+  const _RoundButton({
     required this.size,
+    required this.box,
     required this.color,
     required this.onTap,
     required this.child,
-    this.semanticLabel,
+    this.label,
+    this.pulse = false,
+    this.haptic,
   });
 
   final double size;
+  final double box;
   final Color color;
   final VoidCallback onTap;
   final Widget child;
-  final String? semanticLabel;
+  final String? label;
+  final bool pulse;
+  final Future<void> Function()? haptic;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: semanticLabel,
-    child: GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        child: Center(child: child),
+  State<_RoundButton> createState() => _RoundButtonState();
+}
+
+class _RoundButtonState extends State<_RoundButton> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: widget.label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) => setState(() => _down = false),
+        onTap: () {
+          widget.haptic?.call();
+          widget.onTap();
+        },
+        child: SizedBox(
+          width: widget.box,
+          height: 44,
+          child: Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: <Widget>[
+              if (widget.pulse)
+                _Pulse(color: widget.color, size: widget.box),
+              AnimatedScale(
+                scale: _down ? 0.9 : 1,
+                duration: const Duration(milliseconds: 120),
+                curve: Curves.easeOut,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
+                  width: widget.size,
+                  height: widget.size,
+                  decoration: BoxDecoration(
+                    color: widget.color,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(child: widget.child),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
+    );
+  }
+}
+
+/// Two rings leaving the voice circle while it records.
+class _Pulse extends StatefulWidget {
+  const _Pulse({required this.color, required this.size});
+
+  final Color color;
+  final double size;
+
+  @override
+  State<_Pulse> createState() => _PulseState();
+}
+
+class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    builder: (BuildContext context, Widget? child) => CustomPaint(
+      size: Size.square(widget.size),
+      painter: _PulsePainter(_c.value, widget.color),
     ),
   );
 }
 
-class _ModelPill extends StatelessWidget {
+class _PulsePainter extends CustomPainter {
+  _PulsePainter(this.t, this.color);
+
+  final double t;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset c = Offset(size.width / 2, size.height / 2);
+    for (int i = 0; i < 2; i++) {
+      final double phase = (t + i * 0.5) % 1.0;
+      final double r = 15 + 9 * phase;
+      final double alpha = (1 - phase) * 0.34;
+      canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4
+          ..color = color.withValues(alpha: alpha),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PulsePainter old) => old.t != t || old.color != color;
+}
+
+/// The five-bar waveform in the black circle: still when idle, moving while it
+/// records.
+class _WaveBars extends StatefulWidget {
+  const _WaveBars({required this.active, required this.color});
+
+  final bool active;
+  final Color color;
+
+  @override
+  State<_WaveBars> createState() => _WaveBarsState();
+}
+
+class _WaveBarsState extends State<_WaveBars>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+  static const List<double> _idle = <double>[6, 11, 16, 11, 6];
+  static const List<double> _phase = <double>[0, .35, .7, .2, .55];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) _c.repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant _WaveBars old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !old.active) _c.repeat();
+    if (!widget.active && old.active) {
+      _c.stop();
+      _c.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (BuildContext context, Widget? child) => Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: <Widget>[
+          for (int i = 0; i < 5; i++)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 1.1),
+              child: Container(
+                width: 2.2,
+                height: widget.active
+                    ? 5 +
+                          11 *
+                              (0.5 +
+                                  0.5 *
+                                      math.sin(
+                                        (_c.value + _phase[i]) * 2 * math.pi,
+                                      ))
+                    : _idle[i],
+                decoration: BoxDecoration(
+                  color: widget.color,
+                  borderRadius: BorderRadius.circular(1.6),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ModelPill extends StatefulWidget {
   const _ModelPill({
     required this.label,
     required this.colors,
@@ -262,22 +576,48 @@ class _ModelPill extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    behavior: HitTestBehavior.opaque,
-    child: Container(
-      height: 29,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: colors.pale,
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Center(
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: appText(size: 13.5, color: colors.ink),
+  State<_ModelPill> createState() => _ModelPillState();
+}
+
+class _ModelPillState extends State<_ModelPill> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => setState(() => _down = true),
+      onTapCancel: () => setState(() => _down = false),
+      onTapUp: (_) => setState(() => _down = false),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        widget.onTap();
+      },
+      child: SizedBox(
+        height: 44,
+        child: Center(
+          child: AnimatedScale(
+            scale: _down ? 0.96 : 1,
+            duration: const Duration(milliseconds: 120),
+            curve: Curves.easeOut,
+            child: Container(
+              height: 29,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: widget.colors.pale,
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: Center(
+                child: Text(
+                  widget.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: appText(size: 13.5, color: widget.colors.ink),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     ),

@@ -15,6 +15,7 @@ class AppScaffold extends StatelessWidget {
     this.bottomBar,
     this.showTopBar = true,
     this.resizeToAvoidBottomInset = true,
+    this.safeBottom = true,
     this.background,
   });
 
@@ -25,6 +26,11 @@ class AppScaffold extends StatelessWidget {
   final Widget? bottomBar;
   final bool showTopBar;
   final bool resizeToAvoidBottomInset;
+
+  /// Screens that sit above the keyboard pass false: the keys already cover
+  /// the gesture bar, so the extra bottom inset would only float the content
+  /// higher than the keys.
+  final bool safeBottom;
 
   /// Overrides the theme's page colour for screens that carry their own canvas
   /// (the home screen uses the reference's near-white, not the palette cream).
@@ -38,7 +44,7 @@ class AppScaffold extends StatelessWidget {
       backgroundColor: background ?? bg,
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
       body: SafeArea(
-        bottom: true,
+        bottom: safeBottom,
         child: Center(
           // Tablets and desktop windows get the same column, centred at a
           // readable measure instead of stretched edge to edge. On a phone the

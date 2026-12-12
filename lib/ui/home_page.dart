@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
@@ -25,6 +27,13 @@ import 'widgets/starburst.dart';
 ///
 /// The reference has no bottom bar, so everything the old bar carried (chats,
 /// workspace, models, settings) lives in the drawer behind the menu.
+///
+/// Motion here is small and slow on purpose. On arrival the four things that
+/// make up the screen rise in order, the burst blooms, and then the page is
+/// still: the only thing that keeps moving is the burst, and only while the
+/// field is empty and quiet. With the keyboard up the middle of the page steps
+/// aside, so the card sits directly above the keys instead of being squeezed
+/// between them and the burst.
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.state});
 
@@ -34,8 +43,9 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => HomePageState();
 }
 
-class HomePageState extends State<HomePage> {
+class HomePageState extends State<HomePage> with SingleTickerProviderStateMixin {
   final TextEditingController _controller = TextEditingController();
+  final FocusNode _focus = FocusNode();
   final List<Attachment> _attachments = <Attachment>[];
   final SpeechToText _speech = SpeechToText();
   bool _drawerOpen = false;
@@ -43,9 +53,39 @@ class HomePageState extends State<HomePage> {
   bool _sendWhenVoiceStops = false;
   bool _search = false;
 
+  /// One clock for the whole entrance. Each piece of the screen rides its own
+  /// slice of it, so the order is fixed and the total stays under 800ms.
+  late final AnimationController _intro = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 780),
+  );
+  late final CurvedAnimation _aBar = _slice(0, .30);
+  late final CurvedAnimation _aBurst = _slice(.06, .48);
+  late final CurvedAnimation _aHead = _slice(.16, .60);
+  late final CurvedAnimation _aLine = _slice(.34, .72);
+  late final CurvedAnimation _aCard = _slice(.20, .82);
+
+  CurvedAnimation _slice(double begin, double end) => CurvedAnimation(
+    parent: _intro,
+    curve: Interval(begin, end, curve: Curves.easeOutCubic),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _intro.forward();
+  }
+
   @override
   void dispose() {
     _controller.dispose();
+    _focus.dispose();
+    _intro.dispose();
+    _aBar.dispose();
+    _aBurst.dispose();
+    _aHead.dispose();
+    _aLine.dispose();
+    _aCard.dispose();
     _speech.stop();
     super.dispose();
   }
@@ -57,12 +97,10 @@ class HomePageState extends State<HomePage> {
     final List<Attachment> attachments = List<Attachment>.of(_attachments);
     _controller.clear();
     setState(_attachments.clear);
+    _focus.unfocus();
+    HapticFeedback.lightImpact();
     if (!mounted) return;
-    widget.state.send(
-      message,
-      attachments: attachments,
-      webSearch: _search,
-    );
+    widget.state.send(message, attachments: attachments, webSearch: _search);
     await Navigator.of(context).push<void>(
       GlassPageRoute(
         builder: (BuildContext context) =>
@@ -117,6 +155,7 @@ class HomePageState extends State<HomePage> {
   Future<void> _showAttachSheet() async {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final L10n l = L10nScope.of(context);
+    HapticFeedback.selectionClick();
     final String? choice = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -211,6 +250,39 @@ class HomePageState extends State<HomePage> {
     );
   }
 
+  /// Screenshot harness seam: a headless test cannot open a microphone, so the
+  /// recording state is set here. Everything drawn in that state is the real
+  /// widget path the mic drives on the phone.
+  @visibleForTesting
+  void debugSetListening(bool value) {
+    setState(() {
+      _listening = value;
+      _sendWhenVoiceStops = value;
+    });
+  }
+
+  void _openDrawer() {
+    _focus.unfocus();
+    HapticFeedback.selectionClick();
+    setState(() => _drawerOpen = true);
+  }
+
+  /// Fade plus a short rise, driven by the entrance clock.
+  Widget _rise(CurvedAnimation a, Widget child, {double dy = 10}) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
+    return FadeTransition(
+      opacity: a,
+      child: AnimatedBuilder(
+        animation: a,
+        builder: (BuildContext context, Widget? c) => Transform.translate(
+          offset: Offset(0, (1 - a.value) * dy),
+          child: c,
+        ),
+        child: child,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
@@ -222,90 +294,134 @@ class HomePageState extends State<HomePage> {
     // way instead of overflowing.
     final double screenHeight = MediaQuery.sizeOf(context).height;
     final bool tight = screenHeight < 520;
-    final double panelTop = tight ? 10 : 44;
-    final double panelBottom = tight ? 10 : 30;
+    // The keyboard takes the middle of the page with it: the hero steps out of
+    // the way and the card drops its generous margins so it sits right above
+    // the keys.
+    final bool typing = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final bool calm =
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false) || typing;
+    final double panelTop = typing ? 12 : (tight ? 10 : 44);
+    final double panelBottom = typing ? 10 : (tight ? 10 : 30);
 
     return Stack(
       children: <Widget>[
         AppScaffold(
           showTopBar: false,
+          safeBottom: !typing,
           background: h.page,
           body: Column(
             children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 12, 0),
-                child: Row(
-                  // Menu first, mark last: in RTL the row starts at the right,
-                  // so the drawer button lands on the right edge the way an
-                  // Arabic app puts it, and on the left in English.
-                  children: <Widget>[
-                    IconButton(
-                      onPressed: () => setState(() => _drawerOpen = true),
-                      icon: Icon(Icons.menu_rounded, size: 24, color: h.ink),
-                      padding: const EdgeInsets.all(6),
-                      constraints: const BoxConstraints.tightFor(
-                        width: 40,
-                        height: 40,
+              _rise(
+                _aBar,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 12, 0),
+                  child: Row(
+                    // Menu first, mark last: in RTL the row starts at the
+                    // right, so the drawer button lands on the right edge the
+                    // way an Arabic app puts it, and on the left in English.
+                    children: <Widget>[
+                      IconButton(
+                        onPressed: _openDrawer,
+                        icon: Icon(Icons.menu_rounded, size: 24, color: h.ink),
+                        padding: const EdgeInsets.all(6),
+                        constraints: const BoxConstraints.tightFor(
+                          width: 44,
+                          height: 44,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                        splashRadius: 22,
+                        tooltip: l.recentChats,
                       ),
-                      visualDensity: VisualDensity.compact,
-                      splashRadius: 20,
-                      tooltip: l.recentChats,
-                    ),
-                    const Spacer(),
-                    AppMark(size: 26, accent: h.burst),
-                  ],
+                      const Spacer(),
+                      AppMark(size: 26, accent: h.burst),
+                    ],
+                  ),
                 ),
+                dy: 6,
               ),
               Expanded(
-                child: Center(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Starburst(size: 39, color: h.burst),
-                          const SizedBox(height: 17),
-                          Text(
-                            welcome,
-                            textAlign: TextAlign.center,
-                            style: appSerif(
-                              // Amiri needs a little more size than the Latin
-                              // serif to carry the same weight on the page.
-                              size: l.arabic ? 24 : 21,
-                              weight: FontWeight.w500,
-                              color: h.ink,
-                              height: 1.2,
-                            ),
+                child: IgnorePointer(
+                  ignoring: typing,
+                  child: AnimatedOpacity(
+                    opacity: typing ? 0 : 1,
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOut,
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              _rise(
+                                _aBurst,
+                                BreathingBurst(
+                                  size: 39,
+                                  color: h.burst,
+                                  alive: !calm && !_focus.hasFocus,
+                                ),
+                                dy: 8,
+                              ),
+                              const SizedBox(height: 17),
+                              _rise(
+                                _aHead,
+                                Text(
+                                  welcome,
+                                  textAlign: TextAlign.center,
+                                  style: appSerif(
+                                    // Amiri needs a little more size than the
+                                    // Latin serif to carry the same weight on
+                                    // the page.
+                                    size: l.arabic ? 24 : 21,
+                                    weight: FontWeight.w500,
+                                    color: h.ink,
+                                    height: 1.22,
+                                    // Letterspacing would break the joins in
+                                    // Arabic, so it is Latin-only.
+                                    letterSpacing: l.arabic ? null : -0.2,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-              Container(height: 1, color: h.hairline),
-              Padding(
-                padding: EdgeInsets.fromLTRB(16, panelTop, 16, panelBottom),
-                child: HomeComposer(
-                  controller: _controller,
-                  modelName: widget.state.activeProvider.model,
-                  streaming: widget.state.streaming,
-                  searchOn: _search,
-                  listening: _listening,
-                  onToggleSearch: () =>
-                      setState(() => _search = !_search),
-                  onSend: _startChat,
-                  onStop: widget.state.stopStreaming,
-                  onAttach: _showAttachSheet,
-                  onPickModel: () => openModelPicker(context, widget.state),
-                  onVoice: () => _voice(sendWhenDone: true),
-                  onDictate: () => _voice(sendWhenDone: false),
-                  attachments: _attachments,
-                  onRemoveAttachment: (Attachment a) =>
-                      setState(() => _attachments.remove(a)),
+              AnimatedOpacity(
+                opacity: typing ? 0 : 1,
+                duration: const Duration(milliseconds: 180),
+                child: Container(height: 1, color: h.hairline),
+              ),
+              _rise(
+                _aCard,
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  padding: EdgeInsets.fromLTRB(16, panelTop, 16, panelBottom),
+                  child: HomeComposer(
+                    controller: _controller,
+                    focusNode: _focus,
+                    modelName: widget.state.activeProvider.model,
+                    streaming: widget.state.streaming,
+                    searchOn: _search,
+                    listening: _listening,
+                    onToggleSearch: () => setState(() => _search = !_search),
+                    onSend: _startChat,
+                    onStop: widget.state.stopStreaming,
+                    onAttach: _showAttachSheet,
+                    onPickModel: () => openModelPicker(context, widget.state),
+                    onVoice: () => _voice(sendWhenDone: true),
+                    onDictate: () => _voice(sendWhenDone: false),
+                    attachments: _attachments,
+                    onRemoveAttachment: (Attachment a) =>
+                        setState(() => _attachments.remove(a)),
+                  ),
                 ),
+                dy: 18,
               ),
             ],
           ),
@@ -314,7 +430,10 @@ class HomePageState extends State<HomePage> {
           open: _drawerOpen,
           accent: h.burst,
           state: widget.state,
-          onClose: () => setState(() => _drawerOpen = false),
+          onClose: () {
+            HapticFeedback.selectionClick();
+            setState(() => _drawerOpen = false);
+          },
           onNewChat: () {
             setState(() => _drawerOpen = false);
             _controller.clear();
@@ -328,4 +447,75 @@ class HomePageState extends State<HomePage> {
       ],
     );
   }
+}
+
+/// The burst, breathing. It draws one slow breath every ten seconds, and only
+/// while the page is idle: no field focus, no keyboard, no reduced-motion
+/// setting. The breath is 3.5% of the mark's size, which reads as alive at
+/// arm's length and never as a spinner.
+class BreathingBurst extends StatefulWidget {
+  const BreathingBurst({
+    super.key,
+    required this.size,
+    required this.color,
+    required this.alive,
+  });
+
+  final double size;
+  final Color color;
+  final bool alive;
+
+  @override
+  State<BreathingBurst> createState() => _BreathingBurstState();
+}
+
+class _BreathingBurstState extends State<BreathingBurst>
+    with SingleTickerProviderStateMixin {
+  static const Duration _rest = Duration(milliseconds: 6200);
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2600),
+  );
+  Timer? _wait;
+
+  @override
+  void initState() {
+    super.initState();
+    _later(const Duration(milliseconds: 3400));
+  }
+
+  void _later(Duration d) {
+    _wait?.cancel();
+    _wait = Timer(d, _breath);
+  }
+
+  Future<void> _breath() async {
+    if (!mounted) return;
+    if (!widget.alive) {
+      _later(_rest);
+      return;
+    }
+    await _c.forward(from: 0);
+    if (!mounted) return;
+    await _c.reverse();
+    if (!mounted) return;
+    _later(_rest);
+  }
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    builder: (BuildContext context, Widget? child) => Transform.scale(
+      scale: 1 + 0.035 * Curves.easeInOut.transform(_c.value),
+      child: child,
+    ),
+    child: Starburst(size: widget.size, color: widget.color),
+  );
 }
