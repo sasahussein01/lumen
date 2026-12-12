@@ -13,21 +13,21 @@ const List<String> kFontFallback = <String>['Rubik'];
 const String kSerifFamily = 'Newsreader';
 const List<String> kSerifFallback = <String>['Amiri', 'Rubik'];
 
-/// Neutral, cool near-black and off-white. The palette follows the app icon
-/// (a monochrome black, white and silver mark) inside the design system's
-/// midnight / mist moods: never pure black, never pure white.
+/// Warm near-black and warm off-white (the design system's palette B). The
+/// palette follows the app icon: a monochrome black, white and silver mark.
+/// Never pure black, never pure white, and never cool.
 class Palette {
   const Palette._();
 
-  static const Color bg = Color(0xFF0A0C10);
-  static const Color bgDeep = Color(0xFF07080B);
-  static const Color surface = Color(0xFF12151B);
-  static const Color surfaceAlt = Color(0xFF181C24);
-  static const Color surfaceHigh = Color(0xFF212631);
-  static const Color stroke = Color(0x14FFFFFF);
-  static const Color text = Color(0xFFE8EAF0);
-  static const Color textDim = Color(0xFF9AA1B0);
-  static const Color textFaint = Color(0xFF646B7A);
+  static const Color bg = Color(0xFF141413);
+  static const Color bgDeep = Color(0xFF0E0E0D);
+  static const Color surface = Color(0xFF1C1B1A);
+  static const Color surfaceAlt = Color(0xFF262422);
+  static const Color surfaceHigh = Color(0xFF33302C);
+  static const Color stroke = Color(0x1FFFFFFF);
+  static const Color text = Color(0xFFF4F0E8);
+  static const Color textDim = Color(0xFFB6B0A6);
+  static const Color textFaint = Color(0xFF8D877E);
 
   static const Color bgLight = Color(0xFFF1F3F8);
   static const Color surfaceLight = Color(0xFFFFFFFF);
@@ -55,7 +55,7 @@ Color accentColorOf(AccentChoice choice, {bool dark = true}) {
   final Color seed = Color(
     kAccentSeeds[choice] ?? kAccentSeeds[AccentChoice.sand]!,
   );
-  return dark ? _lift(seed, .68) : seed;
+  return dark ? _lift(seed, .82) : seed;
 }
 
 Color _lift(Color c, double amount) => Color.fromARGB(
@@ -117,7 +117,7 @@ ThemeData buildAppTheme(AppSettings settings, Brightness brightness) {
   final AppColors c = AppColors.make(
     brightness: brightness,
     accent: accent,
-    warm: false,
+    warm: true,
   );
 
   final ColorScheme scheme =
@@ -246,7 +246,7 @@ class AppBackground extends StatelessWidget {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: dark
-                ? const <Color>[Color(0xFF0D1016), Palette.bgDeep]
+                ? const <Color>[Color(0xFF1A1917), Palette.bgDeep]
                 : const <Color>[Color(0xFFF6F7FA), Palette.bgLight],
           ),
         ),

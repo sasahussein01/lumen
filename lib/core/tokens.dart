@@ -96,13 +96,13 @@ class AppColors extends ThemeExtension<AppColors> {
     final List<int> p = dark
         ? (warm
               ? const <int>[
-                  0xFF1F1F1E,
-                  0xFF262624,
-                  0xFF2F2E2B,
-                  0xFF3A3935,
-                  0xFFECE9E1,
-                  0xFFA9A59C,
-                  0xFF77736B,
+                  0xFF141413,
+                  0xFF262422,
+                  0xFF33302C,
+                  0xFF3E3A35,
+                  0xFFF4F0E8,
+                  0xFFB6B0A6,
+                  0xFF8D877E,
                 ]
               : const <int>[
                   0xFF0A0C10,

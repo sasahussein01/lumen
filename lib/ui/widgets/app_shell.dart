@@ -36,9 +36,14 @@ class AppScaffold extends StatelessWidget {
         bottom: false,
         child: Center(
           // Tablets and desktop windows get the same column, centred at a
-          // readable measure instead of stretched edge to edge.
+          // readable measure instead of stretched edge to edge. On a phone the
+          // column is the full width: no cap, no side margins.
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width >= 720
+                  ? 640
+                  : double.infinity,
+            ),
             child: Column(
               children: <Widget>[
                 if (showTopBar)

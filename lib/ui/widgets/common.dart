@@ -11,21 +11,29 @@ class AppMark extends StatelessWidget {
   final double size;
 
   /// Kept for call sites that pass the current accent; the mark itself is the
-  /// icon file, which carries its own black and silver.
+  /// artwork, which carries its own black and silver.
   final Color accent;
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(size * 0.225),
+    // The artwork is luminance-keyed to transparency, so it sits in its own
+    // dark tile with padding: no crop edge, no rectangle, nothing clipped. The
+    // full artwork, wordmark included, is used once it is large enough for the
+    // wordmark to read; below that the mark alone is used.
+    final String asset = size >= 96
+        ? 'assets/brand/app-mark-full.png'
+        : 'assets/brand/app-mark.png';
+    return Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.all(size * 0.13),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0E0E0D),
+        borderRadius: BorderRadius.circular(size * 0.225),
+      ),
       child: Image.asset(
-        // One asset at every size: the mark inside its own padded tile, so the
-        // orbit never touches the container edge. The full lockup with the
-        // wordmark is only used where the wordmark can actually read.
-        size >= 140 ? 'assets/brand/app-icon.png' : 'assets/brand/app-mark.png',
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
+        asset,
+        fit: BoxFit.contain,
         filterQuality: FilterQuality.medium,
       ),
     );

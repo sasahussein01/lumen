@@ -487,8 +487,6 @@ class _CodeBlockState extends State<CodeBlock> {
     final bool dark = Theme.of(context).brightness == Brightness.dark;
     final Color dim = dark ? Palette.textDim : Palette.textDimLight;
     final Color hairline = dark ? Palette.stroke : const Color(0x14000000);
-    final List<String> lines = widget.code.split('\n');
-
     return Container(
       decoration: BoxDecoration(
         color: dark ? Palette.surface : Palette.surfaceLight,
@@ -536,59 +534,25 @@ class _CodeBlockState extends State<CodeBlock> {
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
             child: Directionality(
               textDirection: TextDirection.ltr,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  // The gutter stays put; only the code scrolls, and the code
-                  // viewport is inset so nothing ever touches the card border.
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: List<Widget>.generate(lines.length, (int i) {
-                      return Text(
-                        '${i + 1}',
-                        textAlign: TextAlign.right,
-                        style: TextStyle(
-                          fontFamily: 'JetBrainsMono',
-                          fontSize: 12,
-                          height: 1.65,
-                          color: dim.withValues(alpha: 0.55),
-                        ),
-                      );
-                    }),
+              child: SelectableText.rich(
+                TextSpan(
+                  children: highlightCode(
+                    widget.code,
+                    widget.language,
+                    dark ? CodePalette.dark : CodePalette.light,
+                    13,
                   ),
-                  Container(
-                    width: 1,
-                    margin: const EdgeInsetsDirectional.only(
-                      start: 10,
-                      end: 12,
-                    ),
-                    color: hairline,
-                  ),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsetsDirectional.only(end: 12),
-                      child: SelectableText.rich(
-                        TextSpan(
-                          children: highlightCode(
-                            widget.code,
-                            widget.language,
-                            dark ? CodePalette.dark : CodePalette.light,
-                            13,
-                          ),
-                        ),
-                        textAlign: TextAlign.left,
-                        style: TextStyle(
-                          fontFamily: 'JetBrainsMono',
-                          fontSize: 13,
-                          height: 1.65,
-                          letterSpacing: 0.1,
-                          color: dark ? Palette.text : Palette.textLight,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
+                textAlign: TextAlign.left,
+                // Wraps at the card width. Nothing is ever cut off mid-token,
+                // and no line can hide outside the card.
+                style: TextStyle(
+                  fontFamily: 'JetBrainsMono',
+                  fontSize: 13,
+                  height: 1.65,
+                  letterSpacing: 0.1,
+                  color: dark ? Palette.text : Palette.textLight,
+                ),
               ),
             ),
           ),
