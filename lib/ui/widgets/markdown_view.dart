@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
+import '../../data/web_image.dart';
 import 'file_icons.dart';
 import 'html_preview.dart';
 import 'syntax.dart';
@@ -967,7 +968,10 @@ class _TableView extends StatelessWidget {
 
 /// A picture inside a reply, with the site it came from named underneath so a
 /// generated answer never shows an unexplained image.
-class _ImageView extends StatelessWidget {
+///
+/// The bytes come through [WebImages.fetch], the app's own client, so the same
+/// user agent, cache and failure behaviour apply here as everywhere else.
+class _ImageView extends StatefulWidget {
   const _ImageView({
     required this.url,
     required this.caption,
@@ -978,9 +982,38 @@ class _ImageView extends StatelessWidget {
   final String caption;
   final Color accent;
 
+  @override
+  State<_ImageView> createState() => _ImageViewState();
+}
+
+class _ImageViewState extends State<_ImageView> {
+  Uint8List? _bytes;
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final Uint8List? data = await WebImages.fetch(widget.url);
+    if (!mounted) return;
+    if (data != null) {
+      // Decode before the frame that shows it, so the picture appears whole
+      // instead of flashing an empty card first.
+      await precacheImage(MemoryImage(data), context);
+      if (!mounted) return;
+    }
+    setState(() {
+      _bytes = data;
+      _done = true;
+    });
+  }
+
   String get _domain {
     try {
-      return Uri.parse(url).host.replaceFirst('www.', '');
+      return Uri.parse(widget.url).host.replaceFirst('www.', '');
     } catch (_) {
       return '';
     }
@@ -989,7 +1022,7 @@ class _ImageView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final String label = caption.isNotEmpty ? caption : _domain;
+    final String label = widget.caption.isNotEmpty ? widget.caption : _domain;
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: Container(
@@ -1002,40 +1035,33 @@ class _ImageView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 260),
-              child: Image.network(
-                url,
-                fit: BoxFit.cover,
-                loadingBuilder: (
-                  BuildContext context,
-                  Widget child,
-                  ImageChunkEvent? progress,
-                ) {
-                  if (progress == null) return child;
-                  return const SizedBox(
-                    height: 150,
-                    child: Center(
-                      child: SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
+              constraints: const BoxConstraints(maxHeight: 280, minHeight: 120),
+              child: _bytes != null
+                  ? Image.memory(
+                      _bytes!,
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true,
+                    )
+                  : Center(
+                      child: _done
+                          ? Text(
+                              _domain,
+                              textDirection: TextDirection.ltr,
+                              style: TextStyle(
+                                fontFamily: 'SFPro',
+                                fontSize: 12,
+                                color: scheme.onSurface.withValues(alpha: 0.5),
+                              ),
+                            )
+                          : SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: widget.accent.withValues(alpha: 0.6),
+                              ),
+                            ),
                     ),
-                  );
-                },
-                errorBuilder:
-                    (BuildContext context, Object error, StackTrace? stack) {
-                      return SizedBox(
-                        height: 90,
-                        child: Center(
-                          child: Text(
-                            _domain,
-                            style: baseTextStyle(scheme),
-                          ),
-                        ),
-                      );
-                    },
-              ),
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -1051,7 +1077,7 @@ class _ImageView extends StatelessWidget {
                   Icon(
                     Icons.public_rounded,
                     size: 12,
-                    color: accent.withValues(alpha: 0.8),
+                    color: widget.accent.withValues(alpha: 0.8),
                   ),
                   const SizedBox(width: 6),
                   Expanded(
@@ -1074,10 +1100,4 @@ class _ImageView extends StatelessWidget {
       ),
     );
   }
-
-  TextStyle baseTextStyle(ColorScheme scheme) => TextStyle(
-    fontFamily: 'SFPro',
-    fontSize: 12,
-    color: scheme.onSurface.withValues(alpha: 0.5),
-  );
 }

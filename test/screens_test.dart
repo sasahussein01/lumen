@@ -12,6 +12,7 @@ import 'package:lumen/core/l10n.dart';
 import 'package:lumen/core/theme.dart';
 import 'package:lumen/data/link_preview.dart';
 import 'package:lumen/data/models.dart';
+import 'package:lumen/data/web_image.dart';
 import 'package:lumen/data/repository.dart';
 import 'package:lumen/state/app_state.dart';
 import 'package:lumen/ui/chat_page.dart';
@@ -83,95 +84,6 @@ Future<void> _loadFonts() async {
   await mono.load();
   await serif.load();
   await amiri.load();
-}
-
-/// Serves a real PNG for any network image the frames ask for, so a reply that
-/// includes a picture is captured as a picture.
-class _ImageHttpOverrides extends HttpOverrides {
-  _ImageHttpOverrides(this.bytes);
-
-  final List<int> bytes;
-
-  @override
-  HttpClient createHttpClient(SecurityContext? context) => _FakeClient(bytes);
-}
-
-class _FakeClient implements HttpClient {
-  _FakeClient(this.bytes);
-
-  final List<int> bytes;
-
-  @override
-  Future<HttpClientRequest> getUrl(Uri url) async => _FakeRequest(bytes);
-
-  @override
-  noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _FakeHeaders implements HttpHeaders {
-  @override
-  void add(String name, Object value, {bool preserveHeaderCase = false}) {}
-
-  @override
-  void set(String name, Object value, {bool preserveHeaderCase = false}) {}
-
-  @override
-  void removeAll(String name) {}
-
-  @override
-  void forEach(void Function(String name, List<String> values) action) {}
-
-  @override
-  noSuchMethod(Invocation invocation) => null;
-}
-
-class _FakeRequest implements HttpClientRequest {
-  _FakeRequest(this.bytes);
-
-  final List<int> bytes;
-
-  @override
-  final HttpHeaders headers = _FakeHeaders();
-
-  @override
-  Future<HttpClientResponse> close() async => _FakeResponse(bytes);
-
-  @override
-  noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _FakeResponse extends Stream<List<int>> implements HttpClientResponse {
-  _FakeResponse(this.bytes);
-
-  final List<int> bytes;
-
-  @override
-  int get statusCode => 200;
-
-  @override
-  int get contentLength => bytes.length;
-
-  @override
-  HttpClientResponseCompressionState get compressionState =>
-      HttpClientResponseCompressionState.notCompressed;
-
-  @override
-  StreamSubscription<List<int>> listen(
-    void Function(List<int> event)? onData, {
-    Function? onError,
-    void Function()? onDone,
-    bool? cancelOnError,
-  }) {
-    return Stream<List<int>>.fromIterable(<List<int>>[bytes]).listen(
-      onData,
-      onError: onError,
-      onDone: onDone,
-      cancelOnError: cancelOnError,
-    );
-  }
-
-  @override
-  noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 Future<AppState> _state(WidgetTester tester) async {
@@ -1157,6 +1069,22 @@ void main() {
 
   testWidgets('tour formatted reply', (WidgetTester tester) async {
     final AppState state = await _state(tester);
+    const String photo =
+        'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800';
+    // Fetched over the real network through the app's own image path, with the
+    // test harness's stub out of the way, so the frame shows bytes that came
+    // off the wire and not a fixture.
+    final Uint8List? bytes = await tester.runAsync<Uint8List?>(() async {
+      final HttpOverrides? saved = HttpOverrides.current;
+      HttpOverrides.global = null;
+      try {
+        return await WebImages.fetch(photo);
+      } finally {
+        HttpOverrides.global = saved;
+      }
+    });
+    expect(bytes, isNotNull, reason: 'live image fetch failed');
+    WebImages.put(photo, bytes!);
     final Conversation conv = state.conversations.first;
     conv.messages
       ..clear()
@@ -1176,8 +1104,8 @@ void main() {
             '### الخلاصة\n'
             '1. لو التصميم مهم و عايز نفس الشكل على كل جهاز، اختار `Flutter`.\n'
             '2. لو الفريق JavaScript و عندك كود ويب، اختار React Native.\n\n'
-            '![شاشة من تطبيق Flutter](https://images.example.com/flutter.png)\n\n'
-            '> الصورة من موقع Flutter الرسمي.',
+            '![جهاز عليه شاشة تطبيق]($photo)\n\n'
+            '> الصورة من Unsplash.',
         sources: <SourceRef>[
           const SourceRef(
             title: 'Flutter docs',
@@ -1186,24 +1114,22 @@ void main() {
         ],
       )..doneAt = DateTime.now(),
     );
-    final List<int> png = await tester.runAsync(() async {
-      final ByteData data = await rootBundle.load('assets/brand/app-mark.png');
-      return data.buffer.asUint8List().toList();
-    }) ??
-        <int>[];
-    HttpOverrides.global = _ImageHttpOverrides(png);
-    addTearDown(() => HttpOverrides.global = null);
     tester.view.physicalSize = const Size(720, 1900);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       _host(state, ChatPage(state: state, conversationId: conv.id)),
     );
+    // Image decoding needs real time, so the frames are pumped inside
+    // runAsync until the picture is actually on screen.
     await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      for (int i = 0; i < 8; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        await tester.pump();
+      }
     });
     await tester.pump(const Duration(milliseconds: 900));
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 300));
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/57_formatted_reply.png'),

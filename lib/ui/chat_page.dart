@@ -582,7 +582,7 @@ class _ChatTopBar extends StatelessWidget {
     final Color fg = dark ? Palette.text : Palette.textLight;
     final Color bg = dark ? Palette.bg : Palette.bgLight;
     return SizedBox(
-      height: 92,
+      height: 104,
       child: Stack(
         alignment: Alignment.topCenter,
         children: <Widget>[
@@ -595,12 +595,17 @@ class _ChatTopBar extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
+                    // Solid at the very top and clear by the bottom of the
+                    // bar: content passes behind the bar but is never
+                    // readable through it, which is what made a heading look
+                    // like it was colliding with the buttons.
                     colors: <Color>[
                       bg,
-                      bg.withValues(alpha: 0.92),
+                      bg,
+                      bg.withValues(alpha: 0.86),
                       bg.withValues(alpha: 0.0),
                     ],
-                    stops: const <double>[0.0, 0.58, 1.0],
+                    stops: const <double>[0.0, 0.42, 0.66, 1.0],
                   ),
                 ),
               ),
