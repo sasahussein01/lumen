@@ -45,7 +45,9 @@ class _LumenAvatarState extends State<LumenAvatar>
   void initState() {
     super.initState();
     if (widget.working) {
-      _morph.value = 1;
+      // Start at the mark and morph in, even when the reply is already
+      // streaming on the first frame: the change should always be visible.
+      _morph.forward();
       _loop.repeat();
     }
   }
@@ -142,50 +144,59 @@ class _AvatarPainter extends CustomPainter {
     final double s = size.width;
     final Paint ring = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = s * 0.10
+      ..strokeWidth = s * 0.085
       ..strokeCap = StrokeCap.round
       ..color = tint;
     final Rect rect = Rect.fromCircle(
       center: Offset(s / 2, s / 2),
-      radius: s * 0.34,
+      radius: s * 0.29,
     );
-    canvas.drawArc(rect, math.pi * 0.30, math.pi * 1.42, false, ring);
-
-    final Paint core = Paint()
-      ..style = PaintingStyle.fill
-      ..color = tint;
-    canvas.drawCircle(Offset(s / 2, s / 2), s * 0.10, core);
+    canvas.drawArc(rect, math.pi * 0.32, math.pi * 1.36, false, ring);
 
     final Paint slash = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = s * 0.10
+      ..strokeWidth = s * 0.085
       ..strokeCap = StrokeCap.round
       ..color = tint;
     canvas.drawLine(
-      Offset(s * 0.60, s * 0.24),
-      Offset(s * 0.40, s * 0.76),
+      Offset(s * 0.58, s * 0.32),
+      Offset(s * 0.42, s * 0.68),
       slash,
     );
   }
 
-  /// The pencil: body, ferrule and tip, tilted across the tile.
+  /// The pencil: a tapered body with a tip and a ferrule line, tilted the same
+  /// way as the mark's stroke so the morph reads as the stroke growing a body.
   void _paintPencil(Canvas canvas, Size size, Color tint) {
     final double s = size.width;
+    final Offset tail = Offset(s * 0.63, s * 0.30);
+    final Offset neck = Offset(s * 0.40, s * 0.55);
+    final Offset tip = Offset(s * 0.30, s * 0.68);
+
     final Paint body = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = s * 0.10
+      ..strokeWidth = s * 0.13
       ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
       ..color = tint;
-    final Path path = Path()
-      ..moveTo(s * 0.26, s * 0.74)
-      ..lineTo(s * 0.68, s * 0.32);
-    canvas.drawPath(path, body);
-    // The tip.
-    final Paint tip = Paint()
-      ..style = PaintingStyle.fill
-      ..color = tint;
-    canvas.drawCircle(Offset(s * 0.24, s * 0.76), s * 0.075, tip);
+    canvas.drawLine(tail, neck, body);
+
+    final Path wedge = Path()
+      ..moveTo(neck.dx + s * 0.06, neck.dy - s * 0.06)
+      ..lineTo(neck.dx - s * 0.06, neck.dy + s * 0.06)
+      ..lineTo(tip.dx, tip.dy)
+      ..close();
+    canvas.drawPath(wedge, Paint()..color = tint);
+
+    final Paint ferrule = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = s * 0.05
+      ..strokeCap = StrokeCap.round
+      ..color = tint.withValues(alpha: 0.55);
+    canvas.drawLine(
+      Offset(s * 0.585, s * 0.345),
+      Offset(s * 0.655, s * 0.415),
+      ferrule,
+    );
   }
 
   /// The stroke the pencil draws and then erases: a shallow arc that grows from

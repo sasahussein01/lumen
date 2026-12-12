@@ -18,6 +18,7 @@ import 'package:lumen/ui/onboarding.dart';
 import 'package:lumen/ui/widgets/app_shell.dart';
 import 'package:lumen/ui/widgets/composer.dart';
 import 'package:lumen/ui/widgets/file_icons.dart';
+import 'package:lumen/ui/widgets/lumen_avatar.dart';
 import 'package:lumen/ui/widgets/steps.dart';
 import 'package:lumen/ui/home_page.dart';
 import 'package:lumen/ui/profile_page.dart';
@@ -801,5 +802,97 @@ void main() {
     );
     addTearDown(typed.dispose);
     await shoot(typed, '48_composer_text');
+  });
+
+  // Six frames along the real animation timeline: the widget is built once and
+  // the clock is advanced, so these are the frames the animation actually
+  // produces, not hand-set states.
+  testWidgets('tour avatar filmstrip', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    tester.view.physicalSize = const Size(720, 200);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    final ChatMessage streaming = ChatMessage(
+      role: Role.assistant,
+      text: '',
+      streaming: true,
+    );
+    await tester.pumpWidget(
+      _host(
+        state,
+        Scaffold(
+          backgroundColor: Palette.bg,
+          body: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              children: <Widget>[
+                LumenAvatar(
+                  color: const Color(0xFFF4F0E8),
+                  size: 64,
+                  working: streaming.streaming,
+                ),
+                const SizedBox(width: 14),
+                Text(
+                  'Lumen',
+                  style: appText(
+                    size: 13,
+                    weight: FontWeight.w600,
+                    color: const Color(0xFFF4F0E8),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    int elapsed = 0;
+    Future<void> grab(int at, String name) async {
+      await tester.pump(Duration(milliseconds: at - elapsed));
+      elapsed = at;
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/avatar_$name.png'),
+      );
+    }
+
+    await grab(0, '00');
+    await grab(200, '200');
+    await grab(430, '430');
+    await grab(1000, '1000');
+    await grab(1700, '1700');
+    // Streaming ends: the stroke erases and the mark comes back.
+    streaming.streaming = false;
+    await tester.pumpWidget(
+      _host(
+        state,
+        Scaffold(
+          backgroundColor: Palette.bg,
+          body: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              children: <Widget>[
+                LumenAvatar(
+                  color: const Color(0xFFF4F0E8),
+                  size: 64,
+                  working: false,
+                ),
+                const SizedBox(width: 14),
+                Text(
+                  'Lumen',
+                  style: appText(
+                    size: 13,
+                    weight: FontWeight.w600,
+                    color: const Color(0xFFF4F0E8),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    elapsed = 0;
+    await grab(430, 'done430');
   });
 }
