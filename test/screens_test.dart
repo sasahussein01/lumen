@@ -48,6 +48,7 @@ import 'package:lumen/ui/settings/capabilities_page.dart';
 import 'package:lumen/ui/settings/logins_page.dart';
 import 'package:lumen/ui/widgets/agent_card.dart';
 import 'package:lumen/ui/settings/memory_page.dart';
+import 'package:lumen/data/weather.dart';
 import 'package:lumen/data/web_reader.dart';
 import 'package:lumen/ui/quran_page.dart';
 import 'package:lumen/data/prayer_times.dart';
@@ -782,6 +783,13 @@ void main() {
 
     await _shoot(tester, state, HomePage(state: state), 'look_home_prayer', light: true);
     PrayerTimes.instance.debugClear();
+  });
+
+  testWidgets('the home line with the sky and today', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    Weather.instance.debugSet(temp: 19, weatherCode: 1);
+    await _shoot(tester, state, HomePage(state: state), 'look_home_today', light: true);
+    Weather.instance.debugSet(temp: null, weatherCode: null);
   });
 
   testWidgets('the quran list', (WidgetTester tester) async {

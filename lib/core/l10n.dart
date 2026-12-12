@@ -231,6 +231,10 @@ class L10n {
   String get browserUser => _s('اسم المستخدم', 'Username');
   String get browserPass => _s('الباسورد', 'Password');
   String get browserSaved => _s('اتحفظ في تخزين آمن على الموبايل', 'Saved in encrypted storage on the phone');
+  String todayReminders(int n) => _s(
+    n == 1 ? 'عندك تذكير النهاردة' : 'عندك $n تذكيرات النهاردة',
+    n == 1 ? 'one reminder today' : '$n reminders today',
+  );
   String get capTitle => _s('قدرات Lumen', 'What Lumen can do');
   String get capBody => _s(
     'مش شات بس. دوس على أي واحدة و هو يمشيها لوحده على الموقع و يرجعلك بالنتيجة.',
