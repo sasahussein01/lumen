@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:just_audio/just_audio.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -11,6 +14,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../data/voice.dart';
+import '../data/voice_notes.dart';
 import '../data/models.dart';
 import '../state/app_state.dart';
 import 'widgets/forward_sheet.dart';
@@ -20,6 +24,7 @@ import 'workspace_page.dart';
 import 'settings/models_page.dart';
 import 'widgets/home_composer.dart';
 import 'widgets/add_to_chat_sheet.dart';
+import 'widgets/voice_note_sheet.dart';
 import 'widgets/model_sheet.dart';
 import 'widgets/markdown_view.dart';
 import 'widgets/steps.dart';
@@ -197,6 +202,16 @@ class _ChatPageState extends State<ChatPage> {
     await Voice.instance.speak(text);
   }
 
+  /// Records a voice note and puts it in this message's attachments.
+  Future<void> _recordVoiceNote() async {
+    final String? path = await VoiceNoteSheet.show(context);
+    if (path == null || !mounted) return;
+    final String name = path.split('/').last;
+    setState(() {
+      _attachments.add(Attachment(path: path, name: name, isImage: false));
+    });
+  }
+
   /// The + in the chat's field: the same sheet as home, wired to the same
   /// real pickers and to this chat's web-search switch.
   Future<void> _showAddSheet() async {
@@ -209,6 +224,7 @@ class _ChatPageState extends State<ChatPage> {
       onFiles: _pickFile,
       onPhotos: _pickImage,
       onCamera: _pickCamera,
+      onVoice: _recordVoiceNote,
       onProject: () => Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
           builder: (BuildContext context) =>
@@ -1478,6 +1494,9 @@ class MessageTile extends StatelessWidget {
                   runSpacing: 8,
                   alignment: WrapAlignment.end,
                   children: message.attachments.map((Attachment a) {
+                    if (VoiceNotes.isNote(a.name)) {
+                      return VoiceNoteChip(path: a.path, accent: accent);
+                    }
                     return ClipRRect(
                       borderRadius: BorderRadius.circular(14),
                       child: SizedBox(
@@ -2288,4 +2307,97 @@ String _reminderLineOf(ToolStep step) {
   line = line.replaceAll(RegExp(r'\s*\(?رقم التذكير\s*\d+\)?'), '');
   if (line.length > 140) line = '${line.substring(0, 140)}…';
   return line;
+}
+
+/// A recorded voice note in a message: tap to play it back from the phone.
+class VoiceNoteChip extends StatefulWidget {
+  const VoiceNoteChip({super.key, required this.path, required this.accent});
+
+  final String path;
+  final Color accent;
+
+  @override
+  State<VoiceNoteChip> createState() => _VoiceNoteChipState();
+}
+
+class _VoiceNoteChipState extends State<VoiceNoteChip> {
+  bool _playing = false;
+  StreamSubscription<PlayerState>? _sub;
+
+  @override
+  void initState() {
+    super.initState();
+    _sub = VoiceNotes.instance.playerState.listen((PlayerState state) {
+      if (!mounted) return;
+      final bool playing =
+          state.playing && state.processingState != ProcessingState.completed;
+      if (playing != _playing) setState(() => _playing = playing);
+    });
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final Color fg = dark ? Palette.text : Palette.textLight;
+    final Color dim = dark ? Palette.textDim : Palette.textDimLight;
+    return GestureDetector(
+      onTap: () => VoiceNotes.instance.play(widget.path),
+      child: Container(
+        width: 190,
+        padding: const EdgeInsets.fromLTRB(10, 9, 14, 9),
+        decoration: BoxDecoration(
+          color: dark ? Palette.surface : Palette.surfaceLight,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: dark ? Palette.stroke : const Color(0x14000000),
+          ),
+        ),
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: widget.accent.withValues(alpha: 0.16),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                size: 18,
+                color: widget.accent,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    L10nScope.of(context).voiceNoteTitle,
+                    style: appText(
+                      size: 13,
+                      weight: FontWeight.w600,
+                      color: fg,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    L10nScope.of(context).voiceNotePlayHint,
+                    style: appText(size: 11.5, color: dim),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

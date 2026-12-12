@@ -16,6 +16,7 @@ class AddToChatSheet extends StatefulWidget {
     required this.onFiles,
     required this.onPhotos,
     required this.onCamera,
+    required this.onVoice,
     required this.onProject,
     required this.onConnectors,
     this.projectName = '',
@@ -26,6 +27,7 @@ class AddToChatSheet extends StatefulWidget {
   final VoidCallback onFiles;
   final VoidCallback onPhotos;
   final VoidCallback onCamera;
+  final VoidCallback onVoice;
   final VoidCallback onProject;
   final VoidCallback onConnectors;
   final String projectName;
@@ -37,6 +39,7 @@ class AddToChatSheet extends StatefulWidget {
     required VoidCallback onFiles,
     required VoidCallback onPhotos,
     required VoidCallback onCamera,
+    required VoidCallback onVoice,
     required VoidCallback onProject,
     required VoidCallback onConnectors,
     String projectName = '',
@@ -54,6 +57,7 @@ class AddToChatSheet extends StatefulWidget {
         onFiles: onFiles,
         onPhotos: onPhotos,
         onCamera: onCamera,
+        onVoice: onVoice,
         onProject: onProject,
         onConnectors: onConnectors,
         projectName: projectName,
@@ -177,6 +181,21 @@ class _AddToChatSheetState extends State<AddToChatSheet> {
                         onTap: () {
                           Navigator.of(context).pop();
                           widget.onCamera();
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _SquareCard(
+                        icon: Icons.mic_none_rounded,
+                        label: l.voiceRecordLabel,
+                        card: card,
+                        ink: ink,
+                        dim: dim,
+                        accent: accent,
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          widget.onVoice();
                         },
                       ),
                     ),

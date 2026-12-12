@@ -21,6 +21,7 @@ import 'workspace_page.dart';
 import 'settings/models_page.dart';
 import 'widgets/home_composer.dart';
 import 'widgets/add_to_chat_sheet.dart';
+import 'widgets/voice_note_sheet.dart';
 import 'widgets/model_sheet.dart';
 import 'widgets/starburst.dart';
 
@@ -156,9 +157,21 @@ class HomePageState extends State<HomePage> with SingleTickerProviderStateMixin 
       onFiles: _attachFile,
       onPhotos: _attachImage,
       onCamera: _attachCamera,
+      onVoice: _attachVoiceNote,
       onProject: _openWorkspace,
       onConnectors: _openModels,
     );
+  }
+
+  /// A voice note goes into the message as an audio attachment: recorded on
+  /// the phone, played back from the phone, nothing uploaded anywhere.
+  Future<void> _attachVoiceNote() async {
+    final String? path = await VoiceNoteSheet.show(context);
+    if (path == null || !mounted) return;
+    final String name = path.split('/').last;
+    setState(() {
+      _attachments.add(Attachment(path: path, name: name, isImage: false));
+    });
   }
 
   Future<void> _attachCamera() async {

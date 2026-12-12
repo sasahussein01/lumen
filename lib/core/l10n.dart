@@ -419,6 +419,23 @@ class L10n {
     'نماذج جاهزة من غير مفاتيح، و أي مزوّد متوافق مع OpenAI.',
     'Ready models with no keys, plus any OpenAI-compatible provider.',
   );
+  String get voiceNoteTitle => _s('تسجيل صوتي', 'Voice note');
+  String get voiceNoteRecording => _s('بسجّل دلوقتي', 'Recording');
+  String get voiceNoteHint => _s(
+    'اتكلم عادي، وأول ما تخلص دوس إرسال. التسجيل بيتم على تليفونك.',
+    'Just talk, then send. The recording stays on your phone.',
+  );
+  String get voiceNoteSend => _s('إرسال', 'Send');
+  String get voiceNoteDenied => _s(
+    'محتاج إذن الميكروفون عشان أسجل',
+    'Microphone permission is needed',
+  );
+  String get voiceNoteSettingsHint => _s(
+    'افتح إعدادات التليفون واسمح للميكروفون لتطبيق Lumen، وبعدها جرّب تاني.',
+    'Allow the microphone for Lumen in the phone settings, then try again.',
+  );
+  String get voiceNotePlayHint => _s('دوس تسمعها', 'Tap to play');
+  String get voiceRecordLabel => _s('ريكورد', 'Record');
   String get reminderCardTitle => _s('التذكير اتضبط', 'Reminder set');
   String get reminderCardOk => _s('تمام', 'Got it');
   String get reminderCardCancel => _s('شيله', 'Remove');
