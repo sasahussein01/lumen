@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -82,6 +83,95 @@ Future<void> _loadFonts() async {
   await mono.load();
   await serif.load();
   await amiri.load();
+}
+
+/// Serves a real PNG for any network image the frames ask for, so a reply that
+/// includes a picture is captured as a picture.
+class _ImageHttpOverrides extends HttpOverrides {
+  _ImageHttpOverrides(this.bytes);
+
+  final List<int> bytes;
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) => _FakeClient(bytes);
+}
+
+class _FakeClient implements HttpClient {
+  _FakeClient(this.bytes);
+
+  final List<int> bytes;
+
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async => _FakeRequest(bytes);
+
+  @override
+  noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeHeaders implements HttpHeaders {
+  @override
+  void add(String name, Object value, {bool preserveHeaderCase = false}) {}
+
+  @override
+  void set(String name, Object value, {bool preserveHeaderCase = false}) {}
+
+  @override
+  void removeAll(String name) {}
+
+  @override
+  void forEach(void Function(String name, List<String> values) action) {}
+
+  @override
+  noSuchMethod(Invocation invocation) => null;
+}
+
+class _FakeRequest implements HttpClientRequest {
+  _FakeRequest(this.bytes);
+
+  final List<int> bytes;
+
+  @override
+  final HttpHeaders headers = _FakeHeaders();
+
+  @override
+  Future<HttpClientResponse> close() async => _FakeResponse(bytes);
+
+  @override
+  noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeResponse extends Stream<List<int>> implements HttpClientResponse {
+  _FakeResponse(this.bytes);
+
+  final List<int> bytes;
+
+  @override
+  int get statusCode => 200;
+
+  @override
+  int get contentLength => bytes.length;
+
+  @override
+  HttpClientResponseCompressionState get compressionState =>
+      HttpClientResponseCompressionState.notCompressed;
+
+  @override
+  StreamSubscription<List<int>> listen(
+    void Function(List<int> event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) {
+    return Stream<List<int>>.fromIterable(<List<int>>[bytes]).listen(
+      onData,
+      onError: onError,
+      onDone: onDone,
+      cancelOnError: cancelOnError,
+    );
+  }
+
+  @override
+  noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 Future<AppState> _state(WidgetTester tester) async {
@@ -1063,5 +1153,60 @@ void main() {
     });
     state.bumpWorkspace();
     await _shoot(tester, state, WorkspacePage(state: state), '56_workspace_files');
+  });
+
+  testWidgets('tour formatted reply', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    conv.messages
+      ..clear()
+      ..add(ChatMessage(role: Role.user, text: 'قارن لي بين Flutter و React Native'));
+    conv.messages.add(
+      ChatMessage(
+        role: Role.assistant,
+        text: '## المقارنة باختصار\n'
+            'الاتنين بيبنوا تطبيقات من كود واحد، والفرق الحقيقي في **الأداء** '
+            'و حجم فريق العمل.\n\n'
+            '| المعيار | Flutter | React Native |\n'
+            '| --- | --- | --- |\n'
+            '| اللغة | Dart | JavaScript |\n'
+            '| الأداء | قريب من الأصلي | جيد مع جسر |\n'
+            '| حجم التطبيق | أكبر شوية | أصغر |\n'
+            '| التصميم | ثابت على كل جهاز | بيعتمد على النظام |\n\n'
+            '### الخلاصة\n'
+            '1. لو التصميم مهم و عايز نفس الشكل على كل جهاز، اختار `Flutter`.\n'
+            '2. لو الفريق JavaScript و عندك كود ويب، اختار React Native.\n\n'
+            '![شاشة من تطبيق Flutter](https://images.example.com/flutter.png)\n\n'
+            '> الصورة من موقع Flutter الرسمي.',
+        sources: <SourceRef>[
+          const SourceRef(
+            title: 'Flutter docs',
+            url: 'https://docs.flutter.dev/',
+          ),
+        ],
+      )..doneAt = DateTime.now(),
+    );
+    final List<int> png = await tester.runAsync(() async {
+      final ByteData data = await rootBundle.load('assets/brand/app-mark.png');
+      return data.buffer.asUint8List().toList();
+    }) ??
+        <int>[];
+    HttpOverrides.global = _ImageHttpOverrides(png);
+    addTearDown(() => HttpOverrides.global = null);
+    tester.view.physicalSize = const Size(720, 1900);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(state, ChatPage(state: state, conversationId: conv.id)),
+    );
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pump(const Duration(milliseconds: 400));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/57_formatted_reply.png'),
+    );
   });
 }

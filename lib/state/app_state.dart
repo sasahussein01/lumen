@@ -337,7 +337,19 @@ class AppState extends ChangeNotifier {
       'To create or overwrite a file in the user workspace, include one block per file in exactly this shape: '
       'a line with three backticks followed by write-file: and the file name, then the full file content, '
       'then a closing line of three backticks. '
-      'Never describe the file without including it in that block.';
+      'Never describe the file without including it in that block. '
+      'Format every answer the way a good product team writes: a short markdown '
+      'heading when the answer has parts, short paragraphs, bold for the thing '
+      'that matters, numbered steps for a procedure, and a fenced code block '
+      'with its language for any code. '
+      'When you compare two or more things, always use a markdown table with a '
+      'header row and one row per option, and keep the cells short: the app '
+      'draws real tables and a table beats a paragraph of comparisons. '
+      'When a picture genuinely helps, include it as a markdown image on its '
+      'own line with a real address and a short description, like '
+      '![وصف](https://example.com/picture.jpg), and name where it came from in '
+      'the text around it. Never invent an image address and never write a bare '
+      'address where a picture belongs.';
 
   /// Parses write-file blocks out of a reply, writes each one into the
   /// workspace and records a step with its measured duration.

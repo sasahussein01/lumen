@@ -139,7 +139,7 @@ final Path _strokePath = Path()
 /// middle, the way a real pen behaves.
 double _strokeWidth(double t) {
   final double bell = math.pow(math.sin(math.pi * t.clamp(0.0, 1.0)), 0.55).toDouble();
-  return 0.090 * (0.42 + 0.58 * bell);
+  return 0.092 * (0.62 + 0.38 * bell);
 }
 
 /// A filled polygon that follows [source] with a varying thickness. Flutter

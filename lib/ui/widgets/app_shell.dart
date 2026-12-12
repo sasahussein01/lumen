@@ -311,9 +311,9 @@ class AppNavBar extends StatelessWidget {
     final AppColors c = context.c;
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      minimum: const EdgeInsets.fromLTRB(16, 0, 16, 10),
       child: Container(
-        padding: const EdgeInsets.all(6),
+        padding: const EdgeInsets.all(5),
         decoration: BoxDecoration(
           color: c.surface1.withValues(alpha: .96),
           borderRadius: BorderRadius.circular(40),
@@ -329,7 +329,7 @@ class AppNavBar extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: Dur.med,
                   curve: Curves.easeOutCubic,
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  padding: const EdgeInsets.symmetric(vertical: 7),
                   decoration: BoxDecoration(
                     color: active ? c.surface3 : Colors.transparent,
                     borderRadius: BorderRadius.circular(32),
@@ -339,18 +339,21 @@ class AppNavBar extends StatelessWidget {
                     children: <Widget>[
                       Icon(
                         active ? (item.activeIcon ?? item.icon) : item.icon,
-                        size: 24,
-                        color: active ? c.text : c.textDim,
+                        size: 22,
+                        color: active
+                            ? Theme.of(context).colorScheme.primary
+                            : c.textDim,
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 3),
                       Text(
                         item.label,
                         maxLines: 1,
                         overflow: TextOverflow.clip,
                         softWrap: false,
                         style: context.t.bodySmall?.copyWith(
+                          fontSize: 10.5,
                           color: active ? c.text : c.textDim,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                         ),
                       ),
                     ],

@@ -163,7 +163,9 @@ class HomePageState extends State<HomePage> {
                 child: Stack(
                   children: <Widget>[
                     ListView(
-                      padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
+                      // Room under the last row so the composer never sits on
+                      // top of a chat he is trying to tap.
+                      padding: const EdgeInsets.fromLTRB(18, 0, 18, 108),
                       children: <Widget>[
                         const SizedBox(height: 22),
                         Center(child: AppMark(size: 52, accent: _accent)),

@@ -7,43 +7,72 @@ import 'file_icons.dart';
 import 'html_preview.dart';
 import 'syntax.dart';
 
-enum BlockKind { paragraph, heading, code, bullets, numbered, quote, divider }
+enum BlockKind { paragraph, heading, code, bullets, numbered, quote, divider, table, image }
 
 class Block {
   Block.paragraph(this.text)
     : kind = BlockKind.paragraph,
       lines = const <String>[],
       language = '',
-      level = 0;
+      level = 0,
+      rows = const <List<String>>[],
+      header = false;
   Block.heading(this.text, this.level)
     : kind = BlockKind.heading,
       lines = const <String>[],
-      language = '';
+      language = '',
+      rows = const <List<String>>[],
+      header = false;
   Block.code(this.text, this.language)
     : kind = BlockKind.code,
       lines = const <String>[],
-      level = 0;
+      level = 0,
+      rows = const <List<String>>[],
+      header = false;
   Block.list(this.lines, {required this.kind})
     : text = '',
       language = '',
-      level = 0;
+      level = 0,
+      rows = const <List<String>>[],
+      header = false;
   Block.quote(this.text)
     : kind = BlockKind.quote,
       lines = const <String>[],
       language = '',
+      level = 0,
+      rows = const <List<String>>[],
+      header = false;
+  Block.table(this.rows, {required this.header})
+    : kind = BlockKind.table,
+      text = '',
+      lines = const <String>[],
+      language = '',
+      level = 0;
+  Block.image(this.text, this.language)
+    : kind = BlockKind.image,
+      rows = const <List<String>>[],
+      header = false,
+      lines = const <String>[],
       level = 0;
   Block.divider()
     : kind = BlockKind.divider,
       text = '',
       lines = const <String>[],
       language = '',
-      level = 0;
+      level = 0,
+      rows = const <List<String>>[],
+      header = false;
 
   final BlockKind kind;
   final String text;
   final List<String> lines;
   final String language;
   final int level;
+
+  /// Cells for a table block: the first row is the header when [header] is
+  /// set, and every row has the same number of cells.
+  final List<List<String>> rows;
+  final bool header;
 }
 
 List<Block> parseMarkdown(String source) {
@@ -113,6 +142,49 @@ List<Block> parseMarkdown(String source) {
       continue;
     }
 
+    // A table: a row of cells, then a separator row of dashes and pipes.
+    if (line.contains('|') &&
+        i + 1 < lines.length &&
+        RegExp(r'^\s*\|?[\s:-]*-[-\s:|]*\|?\s*$').hasMatch(lines[i + 1]) &&
+        lines[i + 1].contains('-')) {
+      final List<List<String>> rows = <List<String>>[
+        _cells(lines[i]),
+      ];
+      i += 2;
+      while (i < lines.length && lines[i].contains('|')) {
+        rows.add(_cells(lines[i]));
+        i++;
+      }
+      final int width = rows
+          .map((List<String> r) => r.length)
+          .reduce((int a, int b) => a > b ? a : b);
+      for (final List<String> row in rows) {
+        while (row.length < width) {
+          row.add('');
+        }
+      }
+      blocks.add(Block.table(rows, header: true));
+      continue;
+    }
+
+    // A picture the reply points at, on its own line.
+    final RegExpMatch? image =
+        RegExp(r'^\s*!\[([^\]]*)\]\(([^)\s]+)\)\s*$').firstMatch(line);
+    if (image != null) {
+      blocks.add(Block.image(image.group(2)!, image.group(1) ?? ''));
+      i++;
+      continue;
+    }
+    final String bare = line.trim();
+    if (RegExp(
+      r'^https?://\S+\.(png|jpe?g|webp|gif)(\?\S*)?$',
+      caseSensitive: false,
+    ).hasMatch(bare)) {
+      blocks.add(Block.image(bare, ''));
+      i++;
+      continue;
+    }
+
     if (isBullet(line)) {
       final List<String> items = <String>[];
       while (i < lines.length && isBullet(lines[i])) {
@@ -159,6 +231,15 @@ List<Block> parseMarkdown(String source) {
     blocks.add(Block.paragraph(buf.join('\n')));
   }
   return blocks;
+}
+
+/// Cells of one table row, tolerating the leading and trailing pipes models
+/// write and the ones they leave off.
+List<String> _cells(String line) {
+  String t = line.trim();
+  if (t.startsWith('|')) t = t.substring(1);
+  if (t.endsWith('|')) t = t.substring(0, t.length - 1);
+  return t.split('|').map((String c) => c.trim()).toList();
 }
 
 List<InlineSpan> inlineSpans(String text, TextStyle base, Color accent) {
@@ -414,6 +495,31 @@ class MarkdownView extends StatelessWidget {
               child: Divider(
                 color: baseStyle.color?.withValues(alpha: 0.15),
                 height: 1,
+              ),
+            ),
+          );
+          break;
+        case BlockKind.table:
+          children.add(
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: _TableView(
+                rows: block.rows,
+                header: block.header,
+                accent: accent,
+                baseStyle: baseStyle,
+              ),
+            ),
+          );
+          break;
+        case BlockKind.image:
+          children.add(
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: _ImageView(
+                url: block.text,
+                caption: block.language,
+                accent: accent,
               ),
             ),
           );
@@ -758,4 +864,220 @@ class _Segment extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A comparison table from a reply.
+///
+/// On a phone a three-column table does not fit, and squeezing it turns every
+/// cell into three lines of broken text. So the table keeps its natural width
+/// and scrolls sideways when it has to, with the first column pinned as the row
+/// label and the header row held at the top of the card. Numeric and Latin
+/// cells are laid out left to right inside an Arabic page so prices and model
+/// names read correctly.
+class _TableView extends StatelessWidget {
+  const _TableView({
+    required this.rows,
+    required this.header,
+    required this.accent,
+    required this.baseStyle,
+  });
+
+  final List<List<String>> rows;
+  final bool header;
+  final Color accent;
+  final TextStyle baseStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    if (rows.isEmpty) return const SizedBox.shrink();
+    final List<List<String>> body = header ? rows.skip(1).toList() : rows;
+    final List<String> head = header ? rows.first : <String>[];
+
+    Widget cell(String text, {required bool isHead, required int column}) {
+      final bool ltr = RegExp(r'^[\s\d.,:%$+\-/()A-Za-z]+$').hasMatch(text) &&
+          RegExp('[A-Za-z0-9]').hasMatch(text);
+      return Container(
+        constraints: BoxConstraints(minWidth: column == 0 ? 96 : 84),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          text,
+          textDirection: ltr ? TextDirection.ltr : null,
+          style: baseStyle.copyWith(
+            fontSize: (baseStyle.fontSize ?? 15) - 2.4,
+            height: 1.35,
+            fontWeight: isHead ? FontWeight.w700 : FontWeight.w400,
+            color: isHead
+                ? scheme.onSurface
+                : scheme.onSurface.withValues(alpha: 0.82),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: scheme.onSurface.withValues(alpha: 0.12)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (header)
+              Container(
+                color: scheme.onSurface.withValues(alpha: 0.05),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: List<Widget>.generate(
+                    head.length,
+                    (int c) => cell(head[c], isHead: true, column: c),
+                  ),
+                ),
+              ),
+            ...List<Widget>.generate(body.length, (int r) {
+              final List<String> row = body[r];
+              return Container(
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(
+                      color: scheme.onSurface.withValues(alpha: 0.08),
+                    ),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: List<Widget>.generate(
+                    row.length,
+                    (int c) => cell(row[c], isHead: false, column: c),
+                  ),
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A picture inside a reply, with the site it came from named underneath so a
+/// generated answer never shows an unexplained image.
+class _ImageView extends StatelessWidget {
+  const _ImageView({
+    required this.url,
+    required this.caption,
+    required this.accent,
+  });
+
+  final String url;
+  final String caption;
+  final Color accent;
+
+  String get _domain {
+    try {
+      return Uri.parse(url).host.replaceFirst('www.', '');
+    } catch (_) {
+      return '';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final String label = caption.isNotEmpty ? caption : _domain;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        decoration: BoxDecoration(
+          color: scheme.onSurface.withValues(alpha: 0.04),
+          border: Border.all(color: scheme.onSurface.withValues(alpha: 0.1)),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 260),
+              child: Image.network(
+                url,
+                fit: BoxFit.cover,
+                loadingBuilder: (
+                  BuildContext context,
+                  Widget child,
+                  ImageChunkEvent? progress,
+                ) {
+                  if (progress == null) return child;
+                  return const SizedBox(
+                    height: 150,
+                    child: Center(
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  );
+                },
+                errorBuilder:
+                    (BuildContext context, Object error, StackTrace? stack) {
+                      return SizedBox(
+                        height: 90,
+                        child: Center(
+                          child: Text(
+                            _domain,
+                            style: baseTextStyle(scheme),
+                          ),
+                        ),
+                      );
+                    },
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(
+                    color: scheme.onSurface.withValues(alpha: 0.08),
+                  ),
+                ),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    Icons.public_rounded,
+                    size: 12,
+                    color: accent.withValues(alpha: 0.8),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'SFPro',
+                        fontSize: 11.5,
+                        color: scheme.onSurface.withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  TextStyle baseTextStyle(ColorScheme scheme) => TextStyle(
+    fontFamily: 'SFPro',
+    fontSize: 12,
+    color: scheme.onSurface.withValues(alpha: 0.5),
+  );
 }
