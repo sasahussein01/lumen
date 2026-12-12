@@ -83,6 +83,8 @@ class ToolProtocol {
     if (gmail) {
       out.writeln();
       out.writeln('Gmail:');
+      out.writeln('(كود تأكيد من موقع: gmail_search بـ from: أو subject:verify،');
+      out.writeln('و بعدها gmail_read_message تقرا الكود.)');
       for (final Map<String, dynamic> fn in GmailTools.schemas) {
         final Map<String, dynamic> f = fn['function'] as Map<String, dynamic>;
         out.writeln('- ${f['name']}: ${f['description']}');
@@ -121,9 +123,9 @@ class ToolProtocol {
     out.writeln('لو عملت حساب جديد، آخر سطر في ردك لازم يقول: اسم الموقع،');
     out.writeln('الإيميل اللي استعملته، و إن الباسورد محفوظ في «المواقع المحفوظة»');
     out.writeln('جوه التطبيق. متكتبش الباسورد نفسه في الشات أبدًا.');
-    out.writeln('لو الموقع بعت كود تأكيد على الإيميل و جوجل مربوط، دوّر عليه');
-    out.writeln('بـ gmail_search (مثلًا from:الموقع أو subject:verify) و اقراه');
-    out.writeln('بـ gmail_read_message. لو جوجل مش مربوط، سيب التطبيق يسأله.');
+    out.writeln('لو الموقع بعت كود تأكيد على الإيميل، دوّر عليه في صندوقه لو');
+    out.writeln('الصندوق مربوط (شوف قسمه تحت) و اقراه. لو مش مربوط، سيب');
+    out.writeln('التطبيق يسأله عن الكود.');
     out.writeln();
     out.writeln('Voice:');
     out.writeln(
