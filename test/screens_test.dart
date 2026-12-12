@@ -407,6 +407,33 @@ Future<void> _homeState(
   );
 }
 
+Future<void> _pumpChatLight(
+  WidgetTester tester,
+  AppState state,
+  Conversation conv,
+) async {
+  tester.view.physicalSize = const Size(720, 1560);
+  tester.view.devicePixelRatio = 2.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    _host(
+      state,
+      ChatPage(state: state, conversationId: conv.id),
+      light: true,
+      still: true,
+    ),
+  );
+  await tester.runAsync(() async {
+    final ByteData data = await rootBundle.load('assets/brand/app-mark.png');
+    await precacheImage(
+      MemoryImage(data.buffer.asUint8List()),
+      tester.element(find.byType(MaterialApp)),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+  });
+  await tester.pump(const Duration(milliseconds: 900));
+}
+
 void main() {
   setUpAll(() async {
     await _loadFonts();
@@ -1876,6 +1903,84 @@ void _motionTests() {
       state,
       LockPage(lock: lock),
       '98_lock',
+      light: true,
+    );
+  });
+
+  testWidgets('find inside a chat', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    await _pumpChatLight(tester, state, conv);
+    final AppIconButton menu = tester.widget<AppIconButton>(
+      find
+          .ancestor(
+            of: find.byIcon(Icons.more_horiz_rounded),
+            matching: find.byType(AppIconButton),
+          )
+          .first,
+    );
+    menu.onPressed?.call();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text(const L10n(true).findInChat));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.enterText(find.byKey(const Key('chat-find')), 'خطة');
+    await tester.pump(const Duration(milliseconds: 300));
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 200));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/100_chat_find.png'),
+    );
+  });
+
+  testWidgets('long press a message', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    await _pumpChatLight(tester, state, conv);
+    // Tap-free: the message text lives inside a selectable markdown view, so
+    // walk up to the detector the page itself put there and fire its callback.
+    final Iterable<GestureDetector> presses = tester
+        .widgetList<GestureDetector>(find.byType(GestureDetector))
+        .where((GestureDetector g) => g.onLongPress != null);
+    expect(presses, isNotEmpty);
+    presses.first.onLongPress!.call();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/101_message_sheet.png'),
+    );
+  });
+
+  testWidgets('chatbox provider in the field', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    state.providers = <ProviderConfig>[kFlorateProvider, kFreeAiProvider];
+    state.settings = state.settings.copyWith(
+      providerId: 'florate',
+      model: kFlorateProvider.model,
+    );
+    await _shoot(
+      tester,
+      state,
+      HomePage(state: state),
+      '103_provider_home',
+      light: true,
+    );
+  });
+
+  testWidgets('chatbox provider in the chat', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    state.providers = <ProviderConfig>[kFlorateProvider, kFreeAiProvider];
+    state.settings = state.settings.copyWith(
+      providerId: 'florate',
+      model: kFlorateProvider.model,
+    );
+    await _shoot(
+      tester,
+      state,
+      ModelsPage(state: state),
+      '104_provider_models',
       light: true,
     );
   });

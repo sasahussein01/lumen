@@ -331,7 +331,10 @@ class _ChatPageState extends State<ChatPage> {
             child: GlassContainer(
               shape: const LiquidRoundedSuperellipse(borderRadius: 26),
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Column(
+              // The menu grew past the sheet's half-screen limit; it scrolls
+              // instead of clipping the last rows off.
+              child: SingleChildScrollView(
+                child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   ListTile(
@@ -487,6 +490,7 @@ class _ChatPageState extends State<ChatPage> {
                     },
                   ),
                 ],
+              ),
               ),
             ),
           ),
