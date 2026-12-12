@@ -610,503 +610,132 @@ class _KitComposerState extends State<KitComposer> {
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.c;
-    final Color sendBg = widget.busy ? c.text : (_can ? c.accent : c.surface3);
-    final Color sendFg = widget.busy ? c.bg : (_can ? c.onAccent : c.textFaint);
-    return AnimatedContainer(
-      duration: Dur.med,
-      curve: Curves.easeOut,
-      margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-      padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-      decoration: BoxDecoration(
-        color: c.surface1,
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(
-          color: _focus.hasFocus ? c.accent.withValues(alpha: .5) : c.border,
-          width: _focus.hasFocus ? 1.5 : 1,
-        ),
-        boxShadow: c.dark
-            ? null
-            : const <BoxShadow>[
-                BoxShadow(
-                  color: Color(0x14141408),
-                  blurRadius: 28,
-                  offset: Offset(0, 10),
+    final bool multi = _ctrl.text.contains('\n') || _ctrl.text.length > 46;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (widget.onSearch != null || widget.onThink != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+            child: Row(
+              children: <Widget>[
+                _TogglePill(
+                  icon: Icons.public_rounded,
+                  label: L10nScope.of(context).searchLabel,
+                  on: widget.searchOn,
+                  onTap: widget.onSearch,
+                ),
+                const SizedBox(width: 6),
+                _TogglePill(
+                  icon: Icons.psychology_alt_outlined,
+                  label: L10nScope.of(context).thinkLabel,
+                  on: widget.thinkOn,
+                  onTap: widget.onThink,
                 ),
               ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          if (widget.banner != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: S.x3),
-              child: widget.banner,
-            ),
-          if (widget.chips.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8, top: 2),
-              child: Wrap(spacing: 8, runSpacing: 8, children: widget.chips),
-            ),
-          TextField(
-            controller: _ctrl,
-            focusNode: _focus,
-            minLines: 1,
-            maxLines: 6,
-            autofocus: widget.autofocus,
-            textInputAction: TextInputAction.newline,
-            style: context.t.bodyLarge,
-            decoration: InputDecoration.collapsed(
-              hintText: widget.hint,
-              hintStyle: context.t.bodyLarge?.copyWith(color: c.textFaint),
             ),
           ),
-          const SizedBox(height: 8),
-          Row(
+        if (widget.banner != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+            child: widget.banner,
+          ),
+        if (widget.chips.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+            child: Wrap(spacing: 8, runSpacing: 8, children: widget.chips),
+          ),
+        AnimatedContainer(
+          duration: Dur.med,
+          curve: Curves.easeOut,
+          margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          constraints: const BoxConstraints(minHeight: 52),
+          decoration: BoxDecoration(
+            color: c.surface1,
+            borderRadius: BorderRadius.circular(multi ? 24 : 26),
+            border: Border.all(
+              color: _focus.hasFocus ? c.accent.withValues(alpha: .55) : c.border,
+            ),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
-              RoundIconButton(
-                icon: Icons.add_rounded,
-                onTap: widget.onAttach,
-                size: 40,
-              ),
-              if (widget.onVoice != null) ...<Widget>[
-                const SizedBox(width: 6),
-                RoundIconButton(
-                  icon: Icons.mic_none_rounded,
-                  onTap: widget.onVoice,
-                  size: 40,
+              IconButton(
+                onPressed: widget.onAttach,
+                icon: Icon(Icons.add_rounded, color: c.textDim),
+                splashRadius: 20,
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.all(6),
+                constraints: const BoxConstraints.tightFor(
+                  width: 36,
+                  height: 36,
                 ),
-              ],
-              const Spacer(),
-              _TogglePill(
-                icon: Icons.public_rounded,
-                label: L10nScope.of(context).searchLabel,
-                on: widget.searchOn,
-                onTap: widget.onSearch,
               ),
-              const SizedBox(width: 6),
-              _TogglePill(
-                icon: Icons.psychology_alt_outlined,
-                label: L10nScope.of(context).thinkLabel,
-                on: widget.thinkOn,
-                onTap: widget.onThink,
-              ),
-              const SizedBox(width: 8),
-              Tap(
-                onTap: widget.busy ? widget.onStop : (_can ? _send : null),
-                child: AnimatedContainer(
-                  duration: Dur.med,
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: sendBg,
-                    shape: BoxShape.circle,
-                  ),
-                  child: AnimatedSwitcher(
-                    duration: Dur.fast,
-                    child: Icon(
-                      widget.busy
-                          ? Icons.stop_rounded
-                          : Icons.arrow_upward_rounded,
-                      key: ValueKey<bool>(widget.busy),
-                      color: sendFg,
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: TextField(
+                    controller: _ctrl,
+                    focusNode: _focus,
+                    minLines: 1,
+                    maxLines: 5,
+                    autofocus: widget.autofocus,
+                    textInputAction: TextInputAction.newline,
+                    style: context.t.bodyLarge?.copyWith(fontSize: 15.5),
+                    decoration: InputDecoration.collapsed(
+                      hintText: widget.hint,
+                      hintStyle: context.t.bodyLarge?.copyWith(
+                        fontSize: 15.5,
+                        color: c.textFaint,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Collapsible tool/steps trace
-enum StepStatus { running, done, failed }
-
-class TraceStep {
-  const TraceStep({
-    required this.icon,
-    required this.label,
-    this.duration,
-    this.status = StepStatus.done,
-    this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final String? duration;
-  final StepStatus status;
-  final VoidCallback? onTap;
-}
-
-class StepTrace extends StatefulWidget {
-  const StepTrace({
-    super.key,
-    required this.title,
-    required this.steps,
-    this.initiallyOpen = true,
-  });
-
-  final String title;
-  final List<TraceStep> steps;
-  final bool initiallyOpen;
-
-  @override
-  State<StepTrace> createState() => _StepTraceState();
-}
-
-class _StepTraceState extends State<StepTrace> {
-  late bool _open = widget.initiallyOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColors c = context.c;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Tap(
-          onTap: () => setState(() => _open = !_open),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Text(
-                widget.title,
-                style: context.t.bodyLarge?.copyWith(color: c.text),
-              ),
-              const SizedBox(width: 6),
-              AnimatedRotation(
-                turns: _open ? .5 : 0,
-                duration: Dur.med,
-                child: Icon(
-                  Icons.expand_more_rounded,
-                  size: 20,
-                  color: c.textDim,
-                ),
-              ),
-            ],
-          ),
-        ),
-        AnimatedSize(
-          duration: Dur.med,
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
-          child: _open
-              ? Padding(
-                  padding: const EdgeInsets.only(top: S.x3),
-                  child: Column(
-                    children: <Widget>[
-                      for (final TraceStep s in widget.steps)
-                        InkWell(
-                          onTap: s.onTap,
-                          borderRadius: BorderRadius.circular(R.sm),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 9),
-                            child: Row(
-                              children: <Widget>[
-                                s.status == StepStatus.running
-                                    ? SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: c.accent,
-                                        ),
-                                      )
-                                    : Icon(
-                                        s.icon,
-                                        size: 20,
-                                        color: s.status == StepStatus.failed
-                                            ? c.danger
-                                            : c.textDim,
-                                      ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    s.label,
-                                    style: context.t.bodyMedium?.copyWith(
-                                      color: s.status == StepStatus.failed
-                                          ? c.danger
-                                          : c.textDim,
-                                    ),
-                                  ),
-                                ),
-                                if (s.status == StepStatus.failed)
-                                  Padding(
-                                    padding: const EdgeInsetsDirectional.only(
-                                      end: 8,
-                                    ),
-                                    child: Icon(
-                                      Icons.cancel_outlined,
-                                      size: 16,
-                                      color: c.danger,
-                                    ),
-                                  ),
-                                if (s.duration != null)
-                                  Text(s.duration!, style: context.t.bodySmall),
-                                if (s.onTap != null)
-                                  Icon(
-                                    Icons.chevron_right,
-                                    size: 18,
-                                    color: c.textFaint,
-                                  ),
-                              ],
-                            ),
+              const SizedBox(width: 4),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 5, top: 5),
+                child: widget.busy || _can
+                    ? Tap(
+                        onTap: widget.busy ? widget.onStop : _send,
+                        child: AnimatedContainer(
+                          duration: Dur.fast,
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: widget.busy ? c.text : c.accent,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            widget.busy
+                                ? Icons.stop_rounded
+                                : Icons.arrow_upward_rounded,
+                            size: 20,
+                            color: widget.busy ? c.bg : c.onAccent,
                           ),
                         ),
-                    ],
-                  ),
-                )
-              : const SizedBox(width: double.infinity),
-        ),
-      ],
-    );
-  }
-}
-
-/// Code / result box (always LTR, mono)
-class CodeBox extends StatelessWidget {
-  const CodeBox(this.text, {super.key, this.onCopy});
-
-  final String text;
-  final VoidCallback? onCopy;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColors c = context.c;
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(S.x4),
-        decoration: BoxDecoration(
-          color: c.surface2,
-          borderRadius: BorderRadius.circular(R.md),
-          border: Border.all(color: c.border),
-        ),
-        child: SelectableText(
-          text,
-          style: const TextStyle(
-            fontFamily: 'JetBrainsMono',
-            fontSize: 13.5,
-            height: 1.5,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Bottom sheet for step details: label + code box sections
-Future<void> showDetailSheet(
-  BuildContext context, {
-  required IconData icon,
-  required String title,
-  String? duration,
-  required List<(String, String)> sections,
-}) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (BuildContext ctx) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(S.x5, 0, S.x5, S.x5),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Icon(icon, size: 20),
-                const SizedBox(width: 10),
-                Text(title, style: ctx.t.titleMedium),
-                const SizedBox(width: 8),
-                if (duration != null) Text(duration, style: ctx.t.bodySmall),
-                const Spacer(),
-                IconButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
-            ),
-            for (final (String label, String code) in sections) ...<Widget>[
-              const SizedBox(height: S.x4),
-              Text(label, style: ctx.t.bodySmall),
-              const SizedBox(height: 8),
-              CodeBox(code),
-            ],
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-/// Onboarding step dots: active dot is a longer pill
-class StepDots extends StatelessWidget {
-  const StepDots({super.key, required this.count, required this.index});
-
-  final int count;
-  final int index;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColors c = context.c;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        for (int i = 0; i < count; i++)
-          AnimatedContainer(
-            duration: Dur.med,
-            curve: Curves.easeOutCubic,
-            margin: const EdgeInsetsDirectional.only(end: 8),
-            width: i == index ? 22 : 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: i == index ? c.text : c.surface3,
-              borderRadius: BorderRadius.circular(R.pill),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// Empty state with the tinted-circle fallback (no bundled Lottie yet).
-class EmptyState extends StatelessWidget {
-  const EmptyState({
-    super.key,
-    required this.title,
-    required this.message,
-    this.icon = Icons.inbox_outlined,
-    this.actionLabel,
-    this.onAction,
-  });
-
-  final String title;
-  final String message;
-  final IconData icon;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColors c = context.c;
-    final Widget fallback = Container(
-      width: 96,
-      height: 96,
-      decoration: BoxDecoration(color: c.accentSoft, shape: BoxShape.circle),
-      child: Icon(icon, size: 40, color: c.accent),
-    );
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(S.x7),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            SizedBox(width: 180, height: 180, child: Center(child: fallback)),
-            const SizedBox(height: S.x4),
-            Text(
-              title,
-              style: context.t.titleLarge,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              style: context.t.bodyMedium,
-              textAlign: TextAlign.center,
-            ),
-            if (actionLabel != null) ...<Widget>[
-              const SizedBox(height: S.x6),
-              PillButton(
-                label: actionLabel!,
-                onPressed: onAction,
-                expanded: false,
+                      )
+                    : IconButton(
+                        onPressed: widget.onVoice,
+                        icon: Icon(Icons.mic_none_rounded, color: c.textDim),
+                        splashRadius: 20,
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.all(6),
+                        constraints: const BoxConstraints.tightFor(
+                          width: 42,
+                          height: 42,
+                        ),
+                      ),
               ),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Skeleton shimmer block (loading)
-class Skeleton extends StatefulWidget {
-  const Skeleton({super.key, this.height = 16, this.width, this.radius = R.sm});
-
-  final double height;
-  final double radius;
-  final double? width;
-
-  @override
-  State<Skeleton> createState() => _SkeletonState();
-}
-
-class _SkeletonState extends State<Skeleton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _a = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1300),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _a.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColors c = context.c;
-    return AnimatedBuilder(
-      animation: _a,
-      builder: (BuildContext _, Widget? _) => Container(
-        width: widget.width,
-        height: widget.height,
-        decoration: BoxDecoration(
-          color: Color.lerp(c.surface2, c.surface3, _a.value),
-          borderRadius: BorderRadius.circular(widget.radius),
-        ),
-      ),
-    );
-  }
-}
-
-/// Header / greeting piece
-class Greeting extends StatelessWidget {
-  const Greeting({super.key, required this.title, this.subtitle, this.mark});
-
-  final String title;
-  final String? subtitle;
-  final Widget? mark;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        if (mark != null) ...<Widget>[mark!, const SizedBox(height: S.x5)],
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: context.t.displayMedium,
-        ),
-        if (subtitle != null) ...<Widget>[
-          const SizedBox(height: 10),
-          Text(
-            subtitle!,
-            textAlign: TextAlign.center,
-            style: context.t.bodyMedium,
           ),
-        ],
+        ),
       ],
     );
   }
 }
-
 
 /// One of the composer's two switches: quiet when off, accent when on.
 class _TogglePill extends StatelessWidget {
