@@ -317,12 +317,19 @@ class _ChatPageState extends State<ChatPage> {
 
   void _openStep(ToolStep step) {
     String? content;
-    for (final File f in widget.state.workspaceFiles) {
-      if (f.path.endsWith(step.target)) {
-        try {
-          content = f.readAsStringSync();
-        } catch (_) {}
-        break;
+    // A step with no file of its own (a reminder, a voice note) must not be
+    // matched against the workspace: an empty target used to end the path
+    // check on the first file and show an unrelated file's source, which read
+    // as an error with someone else's code inside it.
+    final String target = step.target.trim();
+    if (target.length > 1) {
+      for (final File f in widget.state.workspaceFiles) {
+        if (f.path.endsWith(target)) {
+          try {
+            content = f.readAsStringSync();
+          } catch (_) {}
+          break;
+        }
       }
     }
     showStepDetail(context, step: step, content: content, accent: _accent);

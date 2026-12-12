@@ -80,36 +80,81 @@ class Voice {
     await _tts.speak(clean);
   }
 
+  /// What the engine can actually do on this phone, for the settings row and
+  /// for diagnosing a phone where the voice does not come out.
+  Future<Map<String, Object>> diagnose() async {
+    await init();
+    final Map<String, Object> out = <String, Object>{
+      'language': language,
+      'ready': _ready,
+    };
+    try {
+      final Object? langs = await _tts.getLanguages;
+      if (langs is List) out['languages'] = langs.length;
+    } catch (_) {}
+    try {
+      out['arAvailable'] = await _tts.isLanguageAvailable('ar');
+    } catch (_) {}
+    try {
+      out['arEgAvailable'] = await _tts.isLanguageAvailable('ar-EG');
+    } catch (_) {}
+    return out;
+  }
+
   /// Renders [text] to an audio file on the phone with the same voice and the
-  /// same pace as speaking, so it can be sent as a voice note. Returns the file
-  /// path, or null when the engine refused (some builds have no Arabic voice
-  /// offline and cannot synthesise).
+  /// same pace as speaking, so it can be sent as a voice note.
+  ///
+  /// Three attempts, because Android engines disagree about how a file is
+  /// named: an absolute path, then a bare file name in the engine's own
+  /// directory, then the engine's reported path. When every one fails the
+  /// caller speaks the words out loud instead, so he still hears the voice.
   Future<String?> render(String text) async {
     final String clean = speakable(text);
     if (clean.isEmpty) return null;
     await init();
-    try {
-      final Directory dir = await getApplicationDocumentsDirectory();
-      final Directory notes = Directory('${dir.path}/voice')
-        ..createSync(recursive: true);
-      final String stamp = DateTime.now().millisecondsSinceEpoch.toString();
-      final String path = '${notes.path}/reply_$stamp.wav';
-      final Object? result = await _tts.synthesizeToFile(
-        clean,
-        path,
-        true,
-      );
-      final File file = File(path);
-      if (file.existsSync() && file.lengthSync() > 2048) return path;
-      // Some engines answer with the path they actually wrote.
-      if (result is String && result.isNotEmpty) {
-        final File other = File(result);
-        if (other.existsSync() && other.lengthSync() > 2048) return other.path;
+    final Directory dir = await getApplicationDocumentsDirectory();
+    final Directory notes = Directory('${dir.path}/voice')
+      ..createSync(recursive: true);
+    final String stamp = DateTime.now().millisecondsSinceEpoch.toString();
+
+    final List<List<Object>> attempts = <List<Object>>[
+      <Object>['${notes.path}/reply_$stamp.wav', true],
+      <Object>['lumen_reply_$stamp.wav', false],
+    ];
+    for (final List<Object> attempt in attempts) {
+      final String target = attempt[0] as String;
+      final bool full = attempt[1] as bool;
+      try {
+        final Object? result = await _tts.synthesizeToFile(clean, target, full);
+        final List<String> candidates = <String>[
+          target,
+          if (result is String && result.isNotEmpty) result,
+          if (!full) '${dir.path}/$target',
+          if (!full) '${dir.path}/voice/$target',
+        ];
+        for (final String candidate in candidates) {
+          final File file = File(candidate);
+          if (file.existsSync() && file.lengthSync() > 2048) {
+            return file.path;
+          }
+        }
+      } catch (_) {
+        // Try the next shape of the call.
       }
-      return null;
-    } catch (_) {
-      return null;
     }
+    return null;
+  }
+
+  /// True when the phone has any Arabic voice at all, which is what decides
+  /// whether the spoken fallback is worth trying.
+  Future<bool> hasArabic() async {
+    await init();
+    try {
+      if (await _tts.isLanguageAvailable(language) == true) return true;
+      if (await _tts.isLanguageAvailable('ar') == true) return true;
+      if (await _tts.isLanguageAvailable('ar-EG') == true) return true;
+    } catch (_) {}
+    return false;
   }
 
   Future<void> stop() async {

@@ -419,6 +419,15 @@ class L10n {
     'نماذج جاهزة من غير مفاتيح، و أي مزوّد متوافق مع OpenAI.',
     'Ready models with no keys, plus any OpenAI-compatible provider.',
   );
+  String get voiceRow => _s('صوت التطبيق', 'App voice');
+  String get voiceRowNote => _s(
+    'دوس تسمع صوت تليفونك. لو مفيش صوت، نزّل صوت عربي من إعدادات الجهاز.',
+    'Tap to hear the phone voice. If nothing plays, install an Arabic voice in the device settings.',
+  );
+  String get voiceTest => _s(
+    'أهلاً يا مصطفى، ده صوتي على تليفونك. لو سمعتني يبقى كل حاجة تمام.',
+    'Hello, this is my voice on your phone.',
+  );
   String get voiceNoteTitle => _s('تسجيل صوتي', 'Voice note');
   String get voiceNoteRecording => _s('بسجّل دلوقتي', 'Recording');
   String get voiceNoteHint => _s(

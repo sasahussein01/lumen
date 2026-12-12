@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/l10n.dart';
+import '../../core/safe_text.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import 'file_icons.dart';
@@ -9,6 +10,7 @@ import 'file_icons.dart';
 /// the tool that did it.
 String stepLabel(String action) {
   const Map<String, String> labels = <String, String>{
+    'voice_note': 'بعت ريكورد بصوته',
     'reminder_set': 'ضبط التذكير',
     'reminder_list': 'راجع التذكيرات',
     'reminder_cancel': 'لغى تذكير',
@@ -471,28 +473,56 @@ Future<void> showStepDetail(
                 ],
               ),
               const SizedBox(height: 14),
-              Container(
-                constraints: const BoxConstraints(maxHeight: 300),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: dark ? Palette.surfaceAlt : const Color(0xFFF3EFE9),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: scheme.outline),
-                ),
-                child: SingleChildScrollView(
-                  child: Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: SelectableText(
-                      content ?? '',
-                      style: TextStyle(
-                        fontFamily: 'JetBrainsMono',
-                        fontSize: 12.5,
-                        height: 1.55,
-                        color: dark ? Palette.text : Palette.textLight,
+              // The panel shows the file the step touched when there is one,
+              // and otherwise the step's own result. It never renders an empty
+              // code box, and it refuses anything that is mostly source: a
+              // failure explained with someone's code inside it reads as a bug.
+              Builder(
+                builder: (BuildContext context) {
+                  final bool hasFile = content != null && content.isNotEmpty;
+                  final String detail = humanError(step.detail ?? '');
+                  final bool fileIsCode = hasFile && looksLikeCode(content);
+                  final String text = hasFile && !fileIsCode
+                      ? content
+                      : (detail.isEmpty ? 'مفيش تفاصيل إضافية.' : detail);
+                  return Container(
+                    constraints: const BoxConstraints(maxHeight: 300),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: dark
+                          ? Palette.surfaceAlt
+                          : const Color(0xFFF3EFE9),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: scheme.outline),
+                    ),
+                    child: SingleChildScrollView(
+                      child: Directionality(
+                        textDirection: hasFile && !fileIsCode
+                            ? TextDirection.ltr
+                            : TextDirection.rtl,
+                        child: SelectableText(
+                          text,
+                          style: hasFile && !fileIsCode
+                              ? TextStyle(
+                                  fontFamily: 'JetBrainsMono',
+                                  fontSize: 12.5,
+                                  height: 1.55,
+                                  color: dark
+                                      ? Palette.text
+                                      : Palette.textLight,
+                                )
+                              : appText(
+                                  size: 13,
+                                  height: 1.6,
+                                  color: dark
+                                      ? Palette.text
+                                      : Palette.textLight,
+                                ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             ],
           ),

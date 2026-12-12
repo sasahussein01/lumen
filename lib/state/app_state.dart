@@ -725,11 +725,20 @@ class AppState extends ChangeNotifier {
       final String text = (raw is String ? raw : '').trim();
       if (text.isEmpty) return 'فشل: محتاج الكلام اللي هيتقال.';
       final String? path = await Voice.instance.render(text);
-      if (path == null) {
-        return 'فشل: محرك الصوت على الجهاز مش قادر يسجل. اتكلم عادي في الشات.';
+      if (path != null) {
+        _pendingVoiceNote = path;
+        return 'تم: اتسجل ريكورد بالكلام ده.';
       }
-      _pendingVoiceNote = path;
-      return 'تم: اتسجل ريكورد بالكلام ده.';
+      // The file route failed on this phone. He still asked to hear the voice,
+      // so speak it now rather than answering with an apology.
+      final bool canSpeak = await Voice.instance.hasArabic();
+      if (!canSpeak) {
+        return 'فشل: مفيش صوت عربي متسطّب على الجهاز. نزّل صوت عربي من '
+            'إعدادات التليفون ← اللغة والإدخال ← تحويل النص لكلام.';
+      }
+      await Voice.instance.speak(text);
+      return 'تم: صوتي مش قادر يسجل ملف على الجهاز ده، فبقولهالك دلوقتي '
+          'بالصوت مباشرة. اتسمع في الرسالة.';
     }
     if (name.startsWith('reminder_')) {
       return _reminderTool(name, args);

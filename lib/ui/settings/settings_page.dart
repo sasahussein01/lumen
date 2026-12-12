@@ -3,6 +3,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
+import '../../data/voice.dart';
 import '../../state/app_state.dart';
 import '../auth/auth_page.dart';
 import '../../data/auth.dart';
@@ -198,6 +199,21 @@ class SettingsPage extends StatelessWidget {
                       ),
                     );
                   },
+                ),
+              ],
+            ),
+            AppGroup(
+              header: l.voiceRow,
+              footer: l.voiceRowNote,
+              children: <Widget>[
+                AppRow(
+                  icon: Icons.graphic_eq_rounded,
+                  label: l.voiceRow,
+                  value: Voice.instance.egyptian
+                      ? 'ar-EG'
+                      : Voice.instance.language,
+                  showChevron: true,
+                  onTap: () => Voice.instance.speak(l.voiceTest),
                 ),
               ],
             ),

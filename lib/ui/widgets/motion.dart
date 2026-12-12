@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/l10n.dart';
+import '../../core/safe_text.dart';
 import '../../core/theme.dart';
 import 'lumen_motion.dart';
 
@@ -185,13 +186,11 @@ class _ErrorNoteState extends State<ErrorNote> {
                   color: scheme.onSurface.withValues(alpha: 0.04),
                 ),
                 child: SelectableText(
-                  widget.message,
-                  textDirection: TextDirection.ltr,
-                  style: const TextStyle(
-                    fontFamily: 'JetBrainsMono',
-                    fontSize: 11,
-                    height: 1.5,
-                  ),
+                  // Never the raw exception and never a block of source: this
+                  // is the panel he opens when something broke, so it has to
+                  // read like an explanation.
+                  humanError(widget.message),
+                  style: appText(size: 12, height: 1.55),
                 ),
               ),
             ),
