@@ -354,7 +354,12 @@ class SettingsTile extends StatelessWidget {
             if (trailing != null)
               trailing!
             else if (showChevron && onTap != null)
-              Icon(Icons.chevron_right, color: c.textDim),
+              Icon(
+                L10nScope.of(context).arabic
+                    ? Icons.chevron_left
+                    : Icons.chevron_right,
+                color: c.textDim,
+              ),
           ],
         ),
       ),

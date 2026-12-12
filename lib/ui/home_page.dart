@@ -414,8 +414,8 @@ class _RecentRow extends StatelessWidget {
               ),
               Icon(
                 Directionality.of(context) == TextDirection.rtl
-                    ? Icons.chevron_left_rounded
-                    : Icons.chevron_right_rounded,
+                    ? Icons.chevron_right_rounded
+                    : Icons.chevron_left_rounded,
                 size: 18,
                 color: dark ? Palette.textFaint : Palette.textDimLight,
               ),

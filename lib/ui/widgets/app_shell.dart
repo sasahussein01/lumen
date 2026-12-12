@@ -280,9 +280,12 @@ class AppRow extends StatelessWidget {
               Padding(
                 padding: const EdgeInsetsDirectional.only(start: 6),
                 child: Icon(
+                  // Mirrored for Arabic: the disclosure arrow has to point the
+                  // way the page reads, and this font draws chevron_left as a
+                  // right-pointing glyph, which the frames confirmed.
                   rtl
-                      ? Icons.chevron_left_rounded
-                      : Icons.chevron_right_rounded,
+                      ? Icons.chevron_right_rounded
+                      : Icons.chevron_left_rounded,
                   size: 20,
                   color: (dark ? Palette.textFaint : Palette.textDimLight),
                 ),

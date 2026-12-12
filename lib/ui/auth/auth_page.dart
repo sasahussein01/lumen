@@ -7,6 +7,7 @@ import '../../core/app_settings.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/auth.dart';
+import '../widgets/common.dart';
 import 'account_page.dart';
 
 /// The Google client id for this build. Supplied at build time:
@@ -129,7 +130,14 @@ class _AuthPageState extends State<AuthPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 34),
+                  // The mark sits above the headline, the way the reference
+                  // signs in: brand first, then the words.
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: AppMark(size: 64, accent: accent),
+                  ),
+                  const SizedBox(height: 26),
                   Text(
                     _signUp ? l.authWelcome : l.authWelcomeBack,
                     style: appSerif(size: 34, height: 1.22, color: ink),

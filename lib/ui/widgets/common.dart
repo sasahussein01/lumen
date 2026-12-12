@@ -146,7 +146,7 @@ class CupertinoChevron extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool rtl = Directionality.of(context) == TextDirection.rtl;
     return Icon(
-      rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+      rtl ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
       size: 20,
       color: color,
     );
