@@ -24,7 +24,20 @@ class AppState extends ChangeNotifier {
   int workspaceVersion = 0;
   bool onboarded = false;
 
+  /// Never holds the splash on a slow or absent network: the local load is
+  /// given a short budget, and if it overruns the app opens anyway with
+  /// whatever has loaded. The connection itself is reported where it matters,
+  /// on the screens that need it.
   Future<void> load() async {
+    try {
+      await _loadLocal().timeout(const Duration(seconds: 3));
+    } catch (_) {
+      loading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _loadLocal() async {
     await repo.init(rootOverride: rootOverride);
     settings = await repo.loadSettings();
     onboarded = (await repo.prefs).getBool('onboarded') ?? false;
