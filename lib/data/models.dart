@@ -314,7 +314,6 @@ final ProviderConfig kFlorateProvider = ProviderConfig(
     'gemini-3-flash-lab',
     'gpt-4o-mini-lab',
     'resp_gpt-5.1-chat',
-    'sonar-pro',
   ],
 );
 

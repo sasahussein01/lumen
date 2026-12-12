@@ -15,7 +15,11 @@ import '../data/models.dart';
 import '../state/app_state.dart';
 import 'widgets/app_shell.dart';
 import 'widgets/common.dart';
+import 'workspace_page.dart';
+import 'settings/models_page.dart';
 import 'widgets/home_composer.dart';
+import 'widgets/add_to_chat_sheet.dart';
+import 'widgets/model_sheet.dart';
 import 'widgets/markdown_view.dart';
 import 'widgets/steps.dart';
 import 'widgets/lumen_avatar.dart';
@@ -167,6 +171,47 @@ class _ChatPageState extends State<ChatPage> {
     await _tts.speak(text);
   }
 
+  /// The + in the chat's field: the same sheet as home, wired to the same
+  /// real pickers and to this chat's web-search switch.
+  Future<void> _showAddSheet() async {
+    HapticFeedback.selectionClick();
+    final Conversation? conv = _conv;
+    await AddToChatSheet.show(
+      context,
+      webSearch: _search,
+      onWebSearch: (bool v) => setState(() => _search = v),
+      onFiles: _pickFile,
+      onPhotos: _pickImage,
+      onCamera: _pickCamera,
+      onProject: () => Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (BuildContext context) =>
+              WorkspacePage(state: widget.state),
+        ),
+      ),
+      onConnectors: () => Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (BuildContext context) => ModelsPage(state: widget.state),
+        ),
+      ),
+      projectName: conv == null ? '' : conv.title,
+    );
+  }
+
+  Future<void> _pickCamera() async {
+    final ImagePicker picker = ImagePicker();
+    final XFile? file = await picker.pickImage(
+      source: ImageSource.camera,
+      imageQuality: widget.state.settings.imageQuality,
+    );
+    if (file == null) return;
+    final String path = await widget.state.importImage(File(file.path));
+    if (!mounted) return;
+    setState(() {
+      _attachments.add(Attachment(path: path, name: file.name, isImage: true));
+    });
+  }
+
   Future<void> _pickImage() async {
     final ImagePicker picker = ImagePicker();
     final XFile? file = await picker.pickImage(
@@ -178,17 +223,6 @@ class _ChatPageState extends State<ChatPage> {
     if (!mounted) return;
     setState(() {
       _attachments.add(Attachment(path: path, name: file.name, isImage: true));
-    });
-  }
-
-  Future<void> _pickVideo() async {
-    final ImagePicker picker = ImagePicker();
-    final XFile? file = await picker.pickVideo(source: ImageSource.gallery);
-    if (file == null) return;
-    final String path = await widget.state.importImage(File(file.path));
-    if (!mounted) return;
-    setState(() {
-      _attachments.add(Attachment(path: path, name: file.name, isImage: false));
     });
   }
 
@@ -210,58 +244,6 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   /// The plus opens a sheet, not the gallery: photo, video, or any file.
-  Future<void> _showAttachSheet() async {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final L10n l = L10nScope.of(context);
-    final String? choice = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (BuildContext ctx) {
-        Widget row(IconData icon, String label, String value) {
-          return ListTile(
-            leading: Icon(icon, color: scheme.onSurface, size: 22),
-            title: Text(
-              label,
-              style: appText(size: 15, color: scheme.onSurface),
-            ),
-            onTap: () => Navigator.of(ctx).pop(value),
-          );
-        }
-
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Material(
-              type: MaterialType.transparency,
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                decoration: BoxDecoration(
-                  color: scheme.surface,
-                  borderRadius: BorderRadius.circular(26),
-                  border: Border.all(
-                    color: scheme.onSurface.withValues(alpha: 0.08),
-                  ),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    row(Icons.image_outlined, l.attachImage, 'photo'),
-                    row(Icons.videocam_outlined, 'فيديو', 'video'),
-                    row(Icons.attach_file_rounded, l.attachFile, 'file'),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-    if (!mounted || choice == null) return;
-    if (choice == 'photo') await _pickImage();
-    if (choice == 'video') await _pickVideo();
-    if (choice == 'file') await _pickFile();
-  }
-
   void _send() {
     final String text = _controller.text;
     final List<Attachment> attachments = List<Attachment>.of(_attachments);
@@ -871,8 +853,8 @@ class _ChatPageState extends State<ChatPage> {
                           : conv.model,
                       onSend: _send,
                       onStop: widget.state.stopStreaming,
-                      onAttach: _showAttachSheet,
-                      onPickModel: () => openModelPicker(
+                      onAttach: _showAddSheet,
+                      onPickModel: () => ModelSheet.show(
                         context,
                         widget.state,
                         conversation: conv,

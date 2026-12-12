@@ -217,6 +217,20 @@ class L10n {
   String get builtinFree => _s('Free.ai (من غير مفتاح)', 'Free.ai (no key)');
   String get openAiCompatible => _s('متوافق مع OpenAI', 'OpenAI compatible');
   String get selectModel => _s('اختيار النموذج', 'Choose model');
+  String get addToChat => _s('أضف للمحادثة', 'Add to chat');
+  String get filesLabel => _s('ملفات', 'Files');
+  String get photosLabel => _s('صور', 'Photos');
+  String get cameraLabel => _s('كاميرا', 'Camera');
+  String get addToProject => _s('أضف لمشروع', 'Add to project');
+  String get projectNone => _s('بدون', 'None');
+  String get webSearchRow => _s('بحث الويب', 'Web search');
+  String get connectors => _s('الموصلات', 'Connectors');
+  String get modelSheetNote => _s(
+    'الموديلات دي متاحة من المزوّدين اللي في التطبيق. تقدر تضيف مزوّد تاني من صفحة النماذج.',
+    'These models come from the providers set up in the app. Add another provider from the models page.',
+  );
+  String get effort => _s('الجهد', 'Effort');
+  String get moreModels => _s('كل الموديلات', 'All models');
   String get promptSaved => _s('البرومبت اتحفظ', 'Prompt saved');
   String get builtIn => _s('افتراضي', 'Default');
   String get composerHint => _s(

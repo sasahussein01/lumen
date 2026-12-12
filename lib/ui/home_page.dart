@@ -17,8 +17,11 @@ import 'chat_page.dart';
 import 'widgets/app_drawer.dart';
 import 'widgets/app_shell.dart';
 import 'widgets/common.dart';
+import 'workspace_page.dart';
+import 'settings/models_page.dart';
 import 'widgets/home_composer.dart';
-import 'widgets/pickers.dart';
+import 'widgets/add_to_chat_sheet.dart';
+import 'widgets/model_sheet.dart';
 import 'widgets/starburst.dart';
 
 /// The home screen, built to the Claude mobile reference: the mark and the
@@ -123,17 +126,6 @@ class HomePageState extends State<HomePage> with SingleTickerProviderStateMixin 
     });
   }
 
-  Future<void> _attachVideo() async {
-    final ImagePicker picker = ImagePicker();
-    final XFile? file = await picker.pickVideo(source: ImageSource.gallery);
-    if (file == null) return;
-    final String path = await widget.state.importImage(File(file.path));
-    if (!mounted) return;
-    setState(() {
-      _attachments.add(Attachment(path: path, name: file.name, isImage: false));
-    });
-  }
-
   Future<void> _attachFile() async {
     final List<PlatformFile> picked = await FilePicker.pickFiles();
     final String? source = picked.isEmpty ? null : picked.first.path;
@@ -151,56 +143,53 @@ class HomePageState extends State<HomePage> with SingleTickerProviderStateMixin 
     });
   }
 
-  /// The plus opens the same sheet the chat page uses: photo, video or file.
-  Future<void> _showAttachSheet() async {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final L10n l = L10nScope.of(context);
+  /// The plus opens the add-to-chat sheet: real pickers, a real web-search
+  /// switch, and rows that lead somewhere.
+  Future<void> _showAddSheet() async {
     HapticFeedback.selectionClick();
-    final String? choice = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (BuildContext ctx) {
-        Widget row(IconData icon, String label, String value) => ListTile(
-          leading: Icon(icon, color: scheme.onSurface, size: 22),
-          title: Text(label, style: appText(size: 15, color: scheme.onSurface)),
-          onTap: () => Navigator.of(ctx).pop(value),
-        );
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Material(
-              type: MaterialType.transparency,
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                decoration: BoxDecoration(
-                  color: scheme.surface,
-                  borderRadius: BorderRadius.circular(26),
-                  border: Border.all(
-                    color: scheme.onSurface.withValues(alpha: 0.08),
-                  ),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    row(Icons.image_outlined, l.attachImage, 'photo'),
-                    row(Icons.videocam_outlined, l.attachVideo, 'video'),
-                    row(Icons.attach_file_rounded, l.attachFile, 'file'),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
+    await AddToChatSheet.show(
+      context,
+      webSearch: _search,
+      projectName: '',
+      onWebSearch: (bool v) => setState(() => _search = v),
+      onFiles: _attachFile,
+      onPhotos: _attachImage,
+      onCamera: _attachCamera,
+      onProject: _openWorkspace,
+      onConnectors: _openModels,
     );
-    if (!mounted || choice == null) return;
-    if (choice == 'photo') await _attachImage();
-    if (choice == 'video') await _attachVideo();
-    if (choice == 'file') await _attachFile();
   }
 
-  /// One listener for both round buttons. The black one sends what it heard
-  /// when it stops; the outlined mic only fills the field.
+  Future<void> _attachCamera() async {
+    final ImagePicker picker = ImagePicker();
+    final XFile? file = await picker.pickImage(
+      source: ImageSource.camera,
+      imageQuality: widget.state.settings.imageQuality,
+    );
+    if (file == null) return;
+    final String path = await widget.state.importImage(File(file.path));
+    if (!mounted) return;
+    setState(() {
+      _attachments.add(Attachment(path: path, name: file.name, isImage: true));
+    });
+  }
+
+  void _openWorkspace() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => WorkspacePage(state: widget.state),
+      ),
+    );
+  }
+
+  void _openModels() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => ModelsPage(state: widget.state),
+      ),
+    );
+  }
+
   Future<void> _voice({required bool sendWhenDone}) async {
     final L10n l = L10nScope.of(context);
     if (_listening) {
@@ -412,8 +401,8 @@ class HomePageState extends State<HomePage> with SingleTickerProviderStateMixin 
                     onToggleSearch: () => setState(() => _search = !_search),
                     onSend: _startChat,
                     onStop: widget.state.stopStreaming,
-                    onAttach: _showAttachSheet,
-                    onPickModel: () => openModelPicker(context, widget.state),
+                    onAttach: _showAddSheet,
+                    onPickModel: () => ModelSheet.show(context, widget.state),
                     onVoice: () => _voice(sendWhenDone: true),
                     onDictate: () => _voice(sendWhenDone: false),
                     attachments: _attachments,

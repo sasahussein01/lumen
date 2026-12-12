@@ -2013,6 +2013,95 @@ void _motionTests() {
     );
   });
 
+  Future<void> pumpHome(WidgetTester tester, AppState state, bool light) async {
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(state, HomePage(state: state), light: light, still: true),
+    );
+    await tester.runAsync(() async {
+      final ByteData data = await rootBundle.load('assets/brand/app-mark.png');
+      await precacheImage(
+        MemoryImage(data.buffer.asUint8List()),
+        tester.element(find.byType(MaterialApp)),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    });
+    await tester.pump(const Duration(milliseconds: 900));
+  }
+
+  testWidgets('add to chat sheet light', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await pumpHome(tester, state, true);
+    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/108_add_sheet_light.png'),
+    );
+  });
+
+  testWidgets('add to chat sheet dark', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await pumpHome(tester, state, false);
+    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/109_add_sheet_dark.png'),
+    );
+  });
+
+  testWidgets('web search switch in the sheet turns the request on', (
+    WidgetTester tester,
+  ) async {
+    final AppState state = await _state(tester);
+    await pumpHome(tester, state, true);
+    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byType(Switch));
+    await tester.pump(const Duration(milliseconds: 300));
+    // Close the sheet: the field now says the search is on.
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text(const L10n(true).webSearchOn), findsOneWidget);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/110_search_on_after_sheet.png'),
+    );
+  });
+
+  testWidgets('model sheet light', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    state.providers = <ProviderConfig>[kFlorateProvider, kFreeAiProvider];
+    await pumpHome(tester, state, true);
+    await tester.tap(find.text(state.activeProvider.model).first);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/111_model_sheet_light.png'),
+    );
+  });
+
+  testWidgets('model sheet dark', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    state.providers = <ProviderConfig>[kFlorateProvider, kFreeAiProvider];
+    await pumpHome(tester, state, false);
+    await tester.tap(find.text(state.activeProvider.model).first);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/112_model_sheet_dark.png'),
+    );
+  });
+
   testWidgets('archive page', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     state.conversations.last.archived = true;
