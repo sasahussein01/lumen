@@ -703,4 +703,50 @@ void main() {
       matchesGoldenFile('goldens/41_composer_rich.png'),
     );
   });
+
+  testWidgets('tour thinking', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    conv.messages.add(
+      ChatMessage(role: Role.user, text: 'اعملي لعبة عربية بسيطة'),
+    );
+    final ChatMessage thinking = ChatMessage(
+      role: Role.assistant,
+      text: '',
+      streaming: true,
+    );
+    conv.messages.add(thinking);
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(state, ChatPage(state: state, conversationId: conv.id)),
+    );
+    await tester.runAsync(() async {
+      for (final String path in kFileIconAssets.values) {
+        final ByteData data = await rootBundle.load(path);
+        await precacheImage(
+          MemoryImage(data.buffer.asUint8List()),
+          tester.element(find.byType(MaterialApp)),
+        );
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    });
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(seconds: 3));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/43_thinking.png'),
+    );
+    thinking.streaming = false;
+    thinking.doneAt = thinking.createdAt.add(const Duration(seconds: 12));
+    thinking.text = 'تمام، بدأت فيها.';
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pump(const Duration(milliseconds: 600));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/44_thought.png'),
+    );
+  });
 }

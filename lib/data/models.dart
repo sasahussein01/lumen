@@ -84,6 +84,9 @@ class ChatMessage {
   bool streaming;
   String? error;
 
+  /// When the reply stopped streaming, so the UI can say how long it thought.
+  DateTime? doneAt;
+
   Map<String, dynamic> toJson() => <String, dynamic>{
     'id': id,
     'role': role.name,

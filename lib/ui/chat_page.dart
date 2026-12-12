@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
@@ -108,6 +109,87 @@ class _ChatPageState extends State<ChatPage> {
     setState(() {
       _attachments.add(Attachment(path: path, name: file.name, isImage: true));
     });
+  }
+
+  Future<void> _pickVideo() async {
+    final ImagePicker picker = ImagePicker();
+    final XFile? file = await picker.pickVideo(source: ImageSource.gallery);
+    if (file == null) return;
+    final String path = await widget.state.importImage(File(file.path));
+    if (!mounted) return;
+    setState(() {
+      _attachments.add(Attachment(path: path, name: file.name, isImage: false));
+    });
+  }
+
+  Future<void> _pickFile() async {
+    final List<PlatformFile> picked = await FilePicker.pickFiles();
+    final String? source = picked.isEmpty ? null : picked.first.path;
+    if (source == null) return;
+    final String path = await widget.state.importImage(File(source));
+    if (!mounted) return;
+    setState(() {
+      _attachments.add(
+        Attachment(
+          path: path,
+          name: source.split(Platform.pathSeparator).last,
+          isImage: false,
+        ),
+      );
+    });
+  }
+
+  /// The plus opens a sheet, not the gallery: photo, video, or any file.
+  Future<void> _showAttachSheet() async {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final L10n l = L10nScope.of(context);
+    final String? choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext ctx) {
+        Widget row(IconData icon, String label, String value) {
+          return ListTile(
+            leading: Icon(icon, color: scheme.onSurface, size: 22),
+            title: Text(
+              label,
+              style: appText(size: 15, color: scheme.onSurface),
+            ),
+            onTap: () => Navigator.of(ctx).pop(value),
+          );
+        }
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Material(
+              type: MaterialType.transparency,
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                decoration: BoxDecoration(
+                  color: scheme.surface,
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(
+                    color: scheme.onSurface.withValues(alpha: 0.08),
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    row(Icons.image_outlined, l.attachImage, 'photo'),
+                    row(Icons.videocam_outlined, 'فيديو', 'video'),
+                    row(Icons.attach_file_rounded, l.attachFile, 'file'),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 'photo') await _pickImage();
+    if (choice == 'video') await _pickVideo();
+    if (choice == 'file') await _pickFile();
   }
 
   void _send() {
@@ -324,7 +406,7 @@ class _ChatPageState extends State<ChatPage> {
                               message.role == Role.assistant &&
                               (index == 0 ||
                                   messages[index - 1].role != Role.assistant);
-                          return FadeSlideIn(
+                          return MessageAppear(
                             key: ValueKey<String>(message.id),
                             child: MessageTile(
                               message: message,
@@ -346,7 +428,7 @@ class _ChatPageState extends State<ChatPage> {
                     : conv.model,
                 onSend: _send,
                 onStop: widget.state.stopStreaming,
-                onAttach: _pickImage,
+                onAttach: _showAttachSheet,
                 onPickModel: () =>
                     openModelPicker(context, widget.state, conversation: conv),
                 attachments: _attachments,
@@ -460,10 +542,10 @@ class MessageTile extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: dark ? Palette.surfaceAlt : Palette.surfaceAltLight,
                   borderRadius: const BorderRadiusDirectional.only(
-                    topStart: Radius.circular(20),
-                    topEnd: Radius.circular(20),
-                    bottomStart: Radius.circular(20),
-                    bottomEnd: Radius.circular(7),
+                    topStart: Radius.circular(22),
+                    topEnd: Radius.circular(22),
+                    bottomStart: Radius.circular(22),
+                    bottomEnd: Radius.circular(8),
                   ),
                   border: Border.all(
                     color: dark
@@ -517,10 +599,22 @@ class MessageTile extends StatelessWidget {
             ),
           if (message.text.isEmpty && message.streaming)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: StreamingDots(color: accent),
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: ThinkingLine(
+                started: message.createdAt,
+                accent: accent,
+              ),
             )
-          else
+          else ...<Widget>[
+            if (message.doneAt != null && message.text.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: ThinkingLine(
+                  started: message.createdAt,
+                  done: message.doneAt,
+                  accent: accent,
+                ),
+              ),
             MarkdownView(
               text: message.text,
               baseStyle: appText(
@@ -531,6 +625,7 @@ class MessageTile extends StatelessWidget {
               accent: accent,
               onSaveCode: onSaveCode,
             ),
+          ],
           if (message.streaming && message.text.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4),

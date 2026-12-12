@@ -292,7 +292,7 @@ class SettingsGroup extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: c.surface1,
-            borderRadius: BorderRadius.circular(R.xxl),
+            borderRadius: BorderRadius.circular(26),
             border: Border.all(color: c.border),
           ),
           child: Column(children: rows),
@@ -601,11 +601,11 @@ class _KitComposerState extends State<KitComposer> {
     return AnimatedContainer(
       duration: Dur.med,
       curve: Curves.easeOut,
-      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-      padding: const EdgeInsets.all(S.x4),
+      margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
       decoration: BoxDecoration(
         color: c.surface1,
-        borderRadius: BorderRadius.circular(R.xxl),
+        borderRadius: BorderRadius.circular(26),
         border: Border.all(
           color: _focus.hasFocus ? c.accent.withValues(alpha: .5) : c.border,
           width: _focus.hasFocus ? 1.5 : 1,
@@ -631,7 +631,7 @@ class _KitComposerState extends State<KitComposer> {
             ),
           if (widget.chips.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(bottom: S.x3),
+              padding: const EdgeInsets.only(bottom: 8, top: 2),
               child: Wrap(spacing: 8, runSpacing: 8, children: widget.chips),
             ),
           TextField(
@@ -647,21 +647,21 @@ class _KitComposerState extends State<KitComposer> {
               hintStyle: context.t.bodyLarge?.copyWith(color: c.textFaint),
             ),
           ),
-          const SizedBox(height: S.x4),
+          const SizedBox(height: 8),
           Row(
             children: <Widget>[
               RoundIconButton(
                 icon: Icons.add_rounded,
                 onTap: widget.onAttach,
-                size: 46,
+                size: 40,
               ),
               const Spacer(),
               if (widget.modelLabel != null)
                 Tap(
                   onTap: widget.onModelTap,
                   child: Container(
-                    height: 46,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    height: 38,
+                    padding: const EdgeInsets.symmetric(horizontal: 13),
                     decoration: BoxDecoration(
                       color: c.surface3,
                       borderRadius: BorderRadius.circular(R.pill),
@@ -670,7 +670,10 @@ class _KitComposerState extends State<KitComposer> {
                       children: <Widget>[
                         Text(
                           widget.modelLabel!,
-                          style: context.t.bodyMedium?.copyWith(color: c.text),
+                          style: context.t.bodyMedium?.copyWith(
+                            color: c.text,
+                            fontSize: 13.5,
+                          ),
                         ),
                         const SizedBox(width: 4),
                         Icon(
@@ -687,8 +690,8 @@ class _KitComposerState extends State<KitComposer> {
                 onTap: widget.busy ? widget.onStop : (_can ? _send : null),
                 child: AnimatedContainer(
                   duration: Dur.med,
-                  width: 50,
-                  height: 50,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
                     color: sendBg,
                     shape: BoxShape.circle,

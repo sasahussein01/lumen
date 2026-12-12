@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
@@ -188,6 +190,119 @@ class _FadeSlideInState extends State<FadeSlideIn>
     return FadeTransition(
       opacity: _fade,
       child: SlideTransition(position: _slide, child: widget.child),
+    );
+  }
+}
+
+/// Claude-style thinking line: "Think" with a live seconds counter while the
+/// model is working, then "Thought for 12s" once the answer starts.
+class ThinkingLine extends StatefulWidget {
+  const ThinkingLine({
+    super.key,
+    required this.started,
+    required this.accent,
+    this.done,
+  });
+
+  final DateTime started;
+  final DateTime? done;
+  final Color accent;
+
+  @override
+  State<ThinkingLine> createState() => _ThinkingLineState();
+}
+
+class _ThinkingLineState extends State<ThinkingLine> {
+  Timer? _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.done == null) {
+      _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(ThinkingLine oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.done != null) {
+      _ticker?.cancel();
+      _ticker = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool running = widget.done == null;
+    final int seconds = (widget.done ?? DateTime.now())
+        .difference(widget.started)
+        .inSeconds
+        .clamp(0, 3600);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        if (running)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 7),
+            child: StreamingDots(color: widget.accent, size: 4),
+          )
+        else
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 6),
+            child: Icon(
+              Icons.auto_awesome_rounded,
+              size: 13,
+              color: scheme.onSurface.withValues(alpha: 0.35),
+            ),
+          ),
+        Text(
+          running ? 'Think \u00b7 ${seconds}s' : 'Thought for ${seconds}s',
+          textDirection: TextDirection.ltr,
+          style: appText(
+            size: 11.5,
+            weight: FontWeight.w500,
+            color: scheme.onSurface.withValues(alpha: running ? 0.55 : 0.4),
+            letterSpacing: 0.2,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Message appear: a short fade and lift that drives itself, so a message can
+/// never stay invisible if a timer or controller fails to start.
+class MessageAppear extends StatelessWidget {
+  const MessageAppear({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 380),
+      curve: Curves.easeOutCubic,
+      builder: (BuildContext context, double t, Widget? inner) {
+        return Opacity(
+          opacity: t.clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(0, 12 * (1 - t)),
+            child: inner,
+          ),
+        );
+      },
+      child: child,
     );
   }
 }

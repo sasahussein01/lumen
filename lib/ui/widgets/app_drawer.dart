@@ -1,4 +1,3 @@
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -96,17 +95,19 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                   topEnd: Radius.circular(34),
                   bottomEnd: Radius.circular(34),
                 ),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: scheme.surface,
-                      border: Border(
-                        right: BorderSide(
-                          color: scheme.onSurface.withValues(alpha: 0.06),
-                        ),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: scheme.surface,
+                    border: Border(
+                      right: BorderSide(
+                        color: scheme.onSurface.withValues(alpha: 0.06),
                       ),
                     ),
+                  ),
+                  // Text inside a panel needs a Material ancestor, otherwise
+                  // Flutter paints it in the yellow "missing style" error look.
+                  child: Material(
+                    type: MaterialType.transparency,
                     child: SafeArea(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),

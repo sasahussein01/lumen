@@ -230,15 +230,31 @@ class AppState extends ChangeNotifier {
     }
 
     try {
-      final Stream<String> stream = client.stream(
-        provider: provider,
-        messages: wire,
-        temperature: settings.temperature,
-        maxTokens: settings.maxTokens,
-      );
-      await for (final String piece in stream) {
-        reply.text += piece;
-        notifyListeners();
+      // The keyless endpoint answers with a canned apology when its own
+      // upstream fails. That is not an answer, so try again before showing it.
+      for (int attempt = 0; attempt < 2; attempt++) {
+        if (attempt > 0) {
+          reply.text = '';
+          notifyListeners();
+          await Future<void>.delayed(const Duration(milliseconds: 900));
+        }
+        final Stream<String> stream = client.stream(
+          provider: provider,
+          messages: wire,
+          temperature: settings.temperature,
+          maxTokens: settings.maxTokens,
+        );
+        await for (final String piece in stream) {
+          reply.text += piece;
+          notifyListeners();
+        }
+        if (reply.text.trim().isNotEmpty && !_isServerApology(reply.text)) {
+          break;
+        }
+      }
+      if (_isServerApology(reply.text)) {
+        reply.text = '';
+        reply.error = 'السيرفر مردّش رد حقيقي المرة دي. جرّب تبعت الرسالة تاني.';
       }
       if (reply.text.trim().isEmpty && reply.error == null) {
         reply.error = 'Empty response from ${provider.name}';
@@ -249,10 +265,24 @@ class AppState extends ChangeNotifier {
       reply.error = e.toString();
     } finally {
       reply.streaming = false;
+      reply.doneAt = DateTime.now();
       streaming = false;
       await repo.saveConversation(conv);
       notifyListeners();
     }
+  }
+
+  static final RegExp _apology = RegExp(
+    r'(لم أتمكن من كتابة إجابة|يرجى إرسال رسالتك مرة أخرى|'
+    r'could not (write|generate) a response|unable to (write|generate) a response)',
+    caseSensitive: false,
+  );
+
+  /// The endpoint's own failure text, not a model answer.
+  static bool _isServerApology(String text) {
+    final String t = text.trim();
+    if (t.isEmpty || t.length > 320) return false;
+    return _apology.hasMatch(t);
   }
 
   static const String toolInstructions =
