@@ -9,6 +9,7 @@ import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../data/models.dart';
 import '../state/app_state.dart';
+import 'widgets/app_shell.dart';
 import 'widgets/common.dart';
 import 'widgets/composer.dart';
 import 'widgets/markdown_view.dart';
@@ -226,42 +227,31 @@ class _ChatPageState extends State<ChatPage> {
       builder: (BuildContext context, Widget? child) {
         final Conversation? conv = _conv;
         if (conv == null) {
-          return GlassScaffold(
-            background: AppBackground(accent: _accent, brightness: brightness),
+          return AppScaffold(
             body: Center(child: Text(l.noChatsTitle, style: appText(color: scheme.onSurface))),
           );
         }
         final List<ChatMessage> messages = conv.messages;
-        return GlassScaffold(
-          background: AppBackground(accent: _accent, brightness: brightness),
-          contentAwareBrightness: true,
-          appBar: GlassAppBar(
-            title: Text(
-              conv.title.isEmpty ? l.newChat : conv.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: appText(size: 16, weight: FontWeight.w600, color: scheme.onSurface),
-            ),
-            leading: GlassIconButton(
-              icon: Icon(
-                Directionality.of(context) == TextDirection.rtl
-                    ? Icons.arrow_forward_rounded
-                    : Icons.arrow_back_rounded,
-                size: 20,
-              ),
-              onPressed: () => Navigator.of(context).maybePop(),
-              buttonSize: GlassButtonSize.small,
-              semanticLabel: l.done,
-            ),
-            actions: <Widget>[
-              GlassIconButton(
-                icon: const Icon(Icons.more_horiz_rounded, size: 20),
-                onPressed: () => _showMenu(conv),
-                buttonSize: GlassButtonSize.small,
-                semanticLabel: l.chatDetails,
-              ),
-            ],
+        return AppScaffold(
+          title: Text(
+            conv.title.isEmpty ? l.newChat : conv.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
+          leading: AppIconButton(
+            icon: Directionality.of(context) == TextDirection.rtl
+                ? Icons.arrow_forward_rounded
+                : Icons.arrow_back_rounded,
+            onPressed: () => Navigator.of(context).maybePop(),
+            semanticLabel: l.done,
+          ),
+          actions: <Widget>[
+            AppIconButton(
+              icon: Icons.more_horiz_rounded,
+              onPressed: () => _showMenu(conv),
+              semanticLabel: l.chatDetails,
+            ),
+          ],
           body: Column(
             children: <Widget>[
               Expanded(

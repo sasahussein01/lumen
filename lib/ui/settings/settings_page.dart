@@ -5,10 +5,13 @@ import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../state/app_state.dart';
 import '../profile_page.dart';
+import '../widgets/app_shell.dart';
 import '../widgets/common.dart';
 import 'models_page.dart';
 import 'settings_subpages.dart';
 
+/// Shared shell for settings and its sub-pages: flat warm background, slim top
+/// bar with a back button, scrolling body of inset groups.
 class SettingsScaffold extends StatelessWidget {
   const SettingsScaffold({
     super.key,
@@ -27,29 +30,31 @@ class SettingsScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
     final bool rtl = Directionality.of(context) == TextDirection.rtl;
-    return GlassScaffold(
-      background: AppBackground(
-        accent: accent ?? scheme.primary,
-        brightness: brightness ?? Theme.of(context).brightness,
+    return AppScaffold(
+      title: Text(title),
+      leading: AppIconButton(
+        icon: rtl ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
+        onPressed: () => Navigator.of(context).maybePop(),
+        semanticLabel: MaterialLocalizations.of(context).backButtonTooltip,
       ),
-      contentAwareBrightness: true,
-      appBar: GlassAppBar(
-        title: Text(
-          title,
-          style: appText(size: 17, weight: FontWeight.w600, color: scheme.onSurface),
-        ),
-        leading: GlassIconButton(
-          icon: Icon(rtl ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded, size: 20),
-          onPressed: () => Navigator.of(context).maybePop(),
-          buttonSize: GlassButtonSize.small,
-        ),
-        actions: actions,
-      ),
+      actions: actions,
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 92, 16, 40),
-        children: children,
+        padding: const EdgeInsets.only(bottom: 40),
+        children: <Widget>[
+          ...children,
+          const SizedBox(height: 20),
+          Center(
+            child: Text(
+              'Lumen 0.1.0',
+              style: appText(
+                size: 11.5,
+                color: dark ? Palette.textFaint : Palette.textDimLight,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -63,28 +68,12 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
     final Color accent = accentColorOf(state.settings.accent);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
 
-    Widget tile({
-      required IconData icon,
-      required String title,
-      String? subtitle,
-      required VoidCallback onTap,
-    }) {
-      return GlassListTile(
-        leading: Icon(icon, size: 20, color: accent),
-        title: Text(title, style: appText(size: 15, weight: FontWeight.w500, color: scheme.onSurface)),
-        subtitle: subtitle == null
-            ? null
-            : Text(
-                subtitle,
-                style: appText(size: 12.5, color: scheme.onSurface.withValues(alpha: 0.5)),
-              ),
-        trailing: CupertinoChevron(color: scheme.onSurface.withValues(alpha: 0.3)),
-        onTap: onTap,
-      );
-    }
+    void push(Widget page) => Navigator.of(context).push<void>(
+          GlassPageRoute(builder: (BuildContext context) => page),
+        );
 
     return AnimatedBuilder(
       animation: state,
@@ -93,88 +82,129 @@ class SettingsPage extends StatelessWidget {
           title: l.settings,
           accent: accent,
           children: <Widget>[
-            SectionLabel(text: l.profile),
-            GlassGroupedSection(
-              surfaceStyle: GlassSurfaceStyle.solid,
-              children: <Widget>[
-                tile(
-                  icon: Icons.person_outline_rounded,
-                  title: l.profile,
-                  subtitle: state.settings.userName,
-                  onTap: () => Navigator.of(context).push<void>(GlassPageRoute(
-                    builder: (BuildContext context) => ProfilePage(state: state),
-                  )),
+            const SizedBox(height: 14),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: dark ? Palette.surface : Palette.surfaceLight,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: dark ? Palette.stroke : const Color(0x11000000)),
                 ),
-              ],
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () => push(ProfilePage(state: state)),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: <Widget>[
+                        AvatarCircle(settings: state.settings, accent: accent, size: 46),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                state.settings.userName,
+                                style: appText(
+                                  size: 16,
+                                  weight: FontWeight.w600,
+                                  color: dark ? Palette.text : Palette.textLight,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                state.settings.userBio.isEmpty ? l.editProfile : state.settings.userBio,
+                                style: appText(
+                                  size: 12.5,
+                                  color: dark ? Palette.textDim : Palette.textDimLight,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Directionality.of(context) == TextDirection.rtl
+                              ? Icons.chevron_left_rounded
+                              : Icons.chevron_right_rounded,
+                          size: 20,
+                          color: dark ? Palette.textFaint : Palette.textDimLight,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
-            SectionLabel(text: l.appearance),
-            GlassGroupedSection(
-              surfaceStyle: GlassSurfaceStyle.solid,
+            AppGroup(
+              header: l.appearance,
               children: <Widget>[
-                tile(
+                AppRow(
                   icon: Icons.palette_outlined,
-                  title: l.appearance,
-                  subtitle: l.themeMode,
-                  onTap: () => Navigator.of(context).push<void>(GlassPageRoute(
-                    builder: (BuildContext context) => AppearancePage(state: state),
-                  )),
+                  label: l.appearance,
+                  value: _themeLabel(l, state.settings.themeMode),
+                  showChevron: true,
+                  onTap: () => push(AppearancePage(state: state)),
                 ),
-                tile(
+                AppRow(
                   icon: Icons.tune_rounded,
-                  title: l.chatBehavior,
-                  onTap: () => Navigator.of(context).push<void>(GlassPageRoute(
-                    builder: (BuildContext context) => BehaviorPage(state: state),
-                  )),
+                  label: l.chatBehavior,
+                  showChevron: true,
+                  onTap: () => push(BehaviorPage(state: state)),
                 ),
-                tile(
+                AppRow(
                   icon: Icons.notes_rounded,
-                  title: l.defaultSystemPrompt,
-                  onTap: () => Navigator.of(context).push<void>(GlassPageRoute(
-                    builder: (BuildContext context) => PromptsPage(state: state),
-                  )),
+                  label: l.defaultSystemPrompt,
+                  showChevron: true,
+                  onTap: () => push(PromptsPage(state: state)),
                 ),
-                tile(
+                AppRow(
                   icon: Icons.image_outlined,
-                  title: l.attachments,
-                  subtitle: '${state.settings.imageQuality}%',
-                  onTap: () => Navigator.of(context).push<void>(GlassPageRoute(
-                    builder: (BuildContext context) => AttachmentsPage(state: state),
-                  )),
+                  label: l.attachments,
+                  value: '${state.settings.imageQuality}%',
+                  showChevron: true,
+                  onTap: () => push(AttachmentsPage(state: state)),
                 ),
               ],
             ),
-            SectionLabel(text: l.models),
-            GlassGroupedSection(
-              surfaceStyle: GlassSurfaceStyle.solid,
+            AppGroup(
+              header: l.models,
               children: <Widget>[
-                tile(
+                AppRow(
                   icon: Icons.memory_rounded,
-                  title: l.models,
-                  subtitle: state.activeProvider.name,
-                  onTap: () => Navigator.of(context).push<void>(GlassPageRoute(
-                    builder: (BuildContext context) => ModelsPage(state: state),
-                  )),
+                  label: state.activeProvider.name,
+                  value: state.activeProvider.model,
+                  showChevron: true,
+                  onTap: () => push(ModelsPage(state: state)),
                 ),
               ],
             ),
-            SectionLabel(text: l.data),
-            GlassGroupedSection(
-              surfaceStyle: GlassSurfaceStyle.solid,
+            AppGroup(
+              header: l.data,
               children: <Widget>[
-                tile(
+                AppRow(
                   icon: Icons.storage_rounded,
-                  title: l.data,
-                  onTap: () => Navigator.of(context).push<void>(GlassPageRoute(
-                    builder: (BuildContext context) => DataPage(state: state),
-                  )),
+                  label: l.data,
+                  showChevron: true,
+                  onTap: () => push(DataPage(state: state)),
                 ),
-                tile(
+                AppRow(
+                  icon: Icons.folder_open_rounded,
+                  label: l.workspace,
+                  showChevron: true,
+                  onTap: () => push(const SizedBox.shrink()),
+                ),
+              ],
+            ),
+            AppGroup(
+              header: l.about,
+              children: <Widget>[
+                AppRow(
                   icon: Icons.info_outline_rounded,
-                  title: l.about,
-                  subtitle: 'v0.1.0',
-                  onTap: () => Navigator.of(context).push<void>(GlassPageRoute(
-                    builder: (BuildContext context) => const AboutPage(),
-                  )),
+                  label: l.about,
+                  value: '0.1.0',
+                  showChevron: true,
+                  onTap: () => push(const AboutPage()),
                 ),
               ],
             ),
@@ -182,5 +212,16 @@ class SettingsPage extends StatelessWidget {
         );
       },
     );
+  }
+
+  String _themeLabel(L10n l, ThemeMode mode) {
+    switch (mode) {
+      case ThemeMode.dark:
+        return l.darkMode;
+      case ThemeMode.light:
+        return l.lightMode;
+      case ThemeMode.system:
+        return l.systemMode;
+    }
   }
 }

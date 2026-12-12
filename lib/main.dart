@@ -11,7 +11,7 @@ Future<void> main() async {
       adaptiveQuality: true,
       respectSystemAccessibility: true,
       brightnessResolver: Theme.maybeBrightnessOf,
-      theme: const GlassThemeData.ios27(),
+      theme: const GlassThemeData.minimal(),
       child: const LumenApp(),
     ),
   );

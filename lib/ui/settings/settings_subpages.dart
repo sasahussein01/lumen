@@ -7,60 +7,164 @@ import '../../core/app_settings.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../state/app_state.dart';
+import '../widgets/app_shell.dart';
 import '../widgets/common.dart';
 import 'settings_page.dart';
 
-class _Row extends StatelessWidget {
-  const _Row({required this.title, this.subtitle, required this.trailing});
+class _SliderRow extends StatelessWidget {
+  const _SliderRow({
+    required this.label,
+    required this.valueLabel,
+    required this.value,
+    required this.min,
+    required this.max,
+    this.divisions,
+    required this.onChanged,
+  });
 
-  final String title;
-  final String? subtitle;
-  final Widget trailing;
+  final String label;
+  final String valueLabel;
+  final double value;
+  final double min;
+  final double max;
+  final int? divisions;
+  final ValueChanged<double> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final Color accent = Theme.of(context).colorScheme.primary;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(title, style: appText(size: 15, weight: FontWeight.w500, color: scheme.onSurface)),
-                if (subtitle != null) ...<Widget>[
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitle!,
-                    style: appText(size: 12, color: scheme.onSurface.withValues(alpha: 0.5)),
-                  ),
-                ],
-              ],
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  label,
+                  style: appText(size: 15, color: dark ? Palette.text : Palette.textLight),
+                ),
+              ),
+              Text(
+                valueLabel,
+                style: appText(size: 13.5, color: dark ? Palette.textDim : Palette.textDimLight),
+              ),
+            ],
+          ),
+          SliderTheme(
+            data: SliderThemeData(
+              trackHeight: 3,
+              activeTrackColor: accent,
+              inactiveTrackColor: dark ? Palette.surfaceAlt : const Color(0xFFE4DED6),
+              thumbColor: accent,
+              overlayShape: SliderComponentShape.noOverlay,
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+            ),
+            child: Slider(
+              value: value.clamp(min, max),
+              min: min,
+              max: max,
+              divisions: divisions,
+              onChanged: onChanged,
             ),
           ),
-          const SizedBox(width: 12),
-          trailing,
         ],
       ),
     );
   }
 }
 
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.children});
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({required this.label, this.subtitle, required this.value, required this.onChanged});
 
-  final String title;
-  final List<Widget> children;
+  final String label;
+  final String? subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        SectionLabel(text: title),
-        GlassGroupedSection(surfaceStyle: GlassSurfaceStyle.solid, children: children),
-      ],
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final Color accent = Theme.of(context).colorScheme.primary;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(label, style: appText(size: 15, color: dark ? Palette.text : Palette.textLight)),
+                if (subtitle != null) ...<Widget>[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle!,
+                    style: appText(size: 12, color: dark ? Palette.textDim : Palette.textDimLight),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            activeThumbColor: dark ? const Color(0xFF17150F) : Colors.white,
+            activeTrackColor: accent,
+            inactiveThumbColor: dark ? Palette.textDim : Colors.white,
+            inactiveTrackColor: dark ? Palette.surfaceAlt : const Color(0xFFE4DED6),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Segmented extends StatelessWidget {
+  const _Segmented({required this.labels, required this.index, required this.onSelect});
+
+  final List<String> labels;
+  final int index;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final Color accent = Theme.of(context).colorScheme.primary;
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        children: List<Widget>.generate(labels.length, (int i) {
+          final bool active = i == index;
+          return Expanded(
+            child: GestureDetector(
+              onTap: () => onSelect(i),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(
+                  color: active ? accent : (dark ? Palette.surfaceAlt : const Color(0xFFEFEAE3)),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Center(
+                  child: Text(
+                    labels[i],
+                    style: appText(
+                      size: 13,
+                      weight: active ? FontWeight.w600 : FontWeight.w400,
+                      color: active
+                          ? (dark ? const Color(0xFF17150F) : Colors.white)
+                          : (dark ? Palette.textDim : Palette.textDimLight),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
     );
   }
 }
@@ -74,59 +178,46 @@ class AppearancePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
     final AppSettings s = state.settings;
-    final Color accent = accentColorOf(s.accent);
-
     return AnimatedBuilder(
       animation: state,
       builder: (BuildContext context, Widget? child) {
         return SettingsScaffold(
           title: l.appearance,
-          accent: accent,
+          accent: accentColorOf(s.accent),
           children: <Widget>[
-            _Section(
-              title: l.themeMode,
+            AppGroup(
+              header: l.themeMode,
               children: <Widget>[
-                _Row(
-                  title: l.themeMode,
-                  trailing: GlassSegmentedControl(
-                    segments: <GlassSegment>[
-                      GlassSegment(label: l.systemMode),
-                      GlassSegment(label: l.lightMode),
-                      GlassSegment(label: l.darkMode),
-                    ],
-                    selectedIndex: s.themeMode.index,
-                    onSegmentSelected: (int index) {
-                      state.updateSettings(s.copyWith(themeMode: ThemeMode.values[index]));
-                    },
+                _Segmented(
+                  labels: <String>[l.systemMode, l.lightMode, l.darkMode],
+                  index: s.themeMode.index,
+                  onSelect: (int i) => state.updateSettings(s.copyWith(themeMode: ThemeMode.values[i])),
+                ),
+              ],
+            ),
+            AppGroup(
+              header: l.language,
+              children: <Widget>[
+                _Segmented(
+                  labels: <String>[l.systemLanguage, l.arabicLabel, l.englishLabel],
+                  index: s.language == 'ar' ? 1 : (s.language == 'en' ? 2 : 0),
+                  onSelect: (int i) => state.updateSettings(
+                    s.copyWith(language: i == 1 ? 'ar' : (i == 2 ? 'en' : 'system')),
                   ),
                 ),
-                _Row(
-                  title: l.language,
-                  trailing: GlassSegmentedControl(
-                    segments: <GlassSegment>[
-                      GlassSegment(label: l.systemLanguage),
-                      GlassSegment(label: l.arabicLabel),
-                      GlassSegment(label: l.englishLabel),
-                    ],
-                    selectedIndex: s.language == 'ar'
-                        ? 1
-                        : s.language == 'en'
-                            ? 2
-                            : 0,
-                    onSegmentSelected: (int index) {
-                      final String code = index == 1 ? 'ar' : (index == 2 ? 'en' : 'system');
-                      state.updateSettings(s.copyWith(language: code));
-                    },
-                  ),
-                ),
+              ],
+            ),
+            AppGroup(
+              header: l.accent,
+              children: <Widget>[
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                   child: Row(
                     children: AccentChoice.values.map((AccentChoice choice) {
                       final Color c = accentColorOf(choice);
                       final bool selected = choice == s.accent;
                       return Padding(
-                        padding: const EdgeInsets.only(right: 12),
+                        padding: const EdgeInsetsDirectional.only(end: 14),
                         child: GestureDetector(
                           onTap: () => state.updateSettings(s.copyWith(accent: choice)),
                           child: Container(
@@ -136,12 +227,14 @@ class AppearancePage extends StatelessWidget {
                               color: c,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: selected ? Theme.of(context).colorScheme.onSurface : Colors.transparent,
-                                width: 2.4,
+                                color: selected
+                                    ? Theme.of(context).colorScheme.onSurface
+                                    : Colors.transparent,
+                                width: 2,
                               ),
                             ),
                             child: selected
-                                ? const Icon(Icons.check_rounded, size: 18, color: Colors.white)
+                                ? const Icon(Icons.check_rounded, size: 17, color: Color(0xFF17150F))
                                 : null,
                           ),
                         ),
@@ -151,42 +244,21 @@ class AppearancePage extends StatelessWidget {
                 ),
               ],
             ),
-            _Section(
-              title: l.fontSize,
+            AppGroup(
+              header: l.fontSize,
               children: <Widget>[
-                _Row(
-                  title: l.fontSize,
-                  subtitle: '${(s.fontScale * 100).round()}%',
-                  trailing: SizedBox(
-                    width: 160,
-                    child: GlassSlider(
-                      value: s.fontScale,
-                      min: 0.85,
-                      max: 1.3,
-                      onChanged: (double v) => state.updateSettings(s.copyWith(fontScale: v)),
-                    ),
-                  ),
+                _SliderRow(
+                  label: l.fontSize,
+                  valueLabel: '${(s.fontScale * 100).round()}%',
+                  value: s.fontScale,
+                  min: 0.85,
+                  max: 1.3,
+                  onChanged: (double v) => state.updateSettings(s.copyWith(fontScale: v)),
                 ),
-                _Row(
-                  title: l.animations,
-                  trailing: GlassSwitch(
-                    value: s.animations,
-                    onChanged: (bool v) => state.updateSettings(s.copyWith(animations: v)),
-                  ),
-                ),
-                _Row(
-                  title: l.glassQuality,
-                  trailing: GlassSegmentedControl(
-                    segments: <GlassSegment>[
-                      GlassSegment(label: l.qualityMinimal),
-                      GlassSegment(label: l.qualityStandard),
-                      GlassSegment(label: l.qualityPremium),
-                    ],
-                    selectedIndex: s.quality.index,
-                    onSegmentSelected: (int index) {
-                      state.updateSettings(s.copyWith(quality: QualityChoice.values[index]));
-                    },
-                  ),
+                _SwitchRow(
+                  label: l.animations,
+                  value: s.animations,
+                  onChanged: (bool v) => state.updateSettings(s.copyWith(animations: v)),
                 ),
               ],
             ),
@@ -213,58 +285,41 @@ class BehaviorPage extends StatelessWidget {
           title: l.chatBehavior,
           accent: accentColorOf(s.accent),
           children: <Widget>[
-            _Section(
-              title: l.chatBehavior,
+            AppGroup(
+              header: l.chatBehavior,
               children: <Widget>[
-                _Row(
-                  title: l.streaming,
-                  subtitle: l.replyLanguageNote,
-                  trailing: GlassSwitch(
-                    value: s.streaming,
-                    onChanged: (bool v) => state.updateSettings(s.copyWith(streaming: v)),
-                  ),
+                _SwitchRow(
+                  label: l.streaming,
+                  value: s.streaming,
+                  onChanged: (bool v) => state.updateSettings(s.copyWith(streaming: v)),
                 ),
-                _Row(
-                  title: l.autoTitle,
-                  trailing: GlassSwitch(
-                    value: s.autoTitle,
-                    onChanged: (bool v) => state.updateSettings(s.copyWith(autoTitle: v)),
-                  ),
+                _SwitchRow(
+                  label: l.autoTitle,
+                  value: s.autoTitle,
+                  onChanged: (bool v) => state.updateSettings(s.copyWith(autoTitle: v)),
                 ),
-                _Row(
-                  title: l.haptics,
-                  trailing: GlassSwitch(
-                    value: s.haptics,
-                    onChanged: (bool v) => state.updateSettings(s.copyWith(haptics: v)),
-                  ),
+                _SwitchRow(
+                  label: l.haptics,
+                  value: s.haptics,
+                  onChanged: (bool v) => state.updateSettings(s.copyWith(haptics: v)),
                 ),
-                _Row(
-                  title: l.temperature,
-                  subtitle: s.temperature.toStringAsFixed(2),
-                  trailing: SizedBox(
-                    width: 160,
-                    child: GlassSlider(
-                      value: s.temperature,
-                      max: 1.4,
-                      divisions: 28,
-                      onChanged: (double v) => state.updateSettings(s.copyWith(temperature: v)),
-                    ),
-                  ),
+                _SliderRow(
+                  label: l.temperature,
+                  valueLabel: s.temperature.toStringAsFixed(2),
+                  value: s.temperature,
+                  min: 0,
+                  max: 1.4,
+                  divisions: 28,
+                  onChanged: (double v) => state.updateSettings(s.copyWith(temperature: v)),
                 ),
-                _Row(
-                  title: l.maxTokens,
-                  subtitle: '${s.maxTokens}',
-                  trailing: SizedBox(
-                    width: 160,
-                    child: GlassSlider(
-                      value: s.maxTokens.toDouble(),
-                      min: 256,
-                      max: 8192,
-                      divisions: 31,
-                      onChanged: (double v) =>
-                          state.updateSettings(s.copyWith(maxTokens: v.round())),
-                    ),
-                  ),
+                _SliderRow(
+                  label: l.maxTokens,
+                  valueLabel: '${s.maxTokens}',
+                  value: s.maxTokens.toDouble(),
+                  min: 256,
+                  max: 8192,
+                  divisions: 31,
+                  onChanged: (double v) => state.updateSettings(s.copyWith(maxTokens: v.round())),
                 ),
               ],
             ),
@@ -297,42 +352,63 @@ class _PromptsPageState extends State<PromptsPage> {
   @override
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
     final Color accent = accentColorOf(widget.state.settings.accent);
     return SettingsScaffold(
       title: l.defaultSystemPrompt,
       accent: accent,
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
           child: Text(
             l.defaultSystemPromptHint,
-            style: appText(
-              size: 13,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55),
-            ),
+            style: appText(size: 13, color: dark ? Palette.textDim : Palette.textDimLight),
           ),
         ),
-        GlassTextArea(
-          controller: _controller,
-          minLines: 8,
-          maxLines: 16,
-          placeholder: l.systemPromptHint,
-          surfaceStyle: GlassSurfaceStyle.solid,
+        AppGroup(
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: TextField(
+                controller: _controller,
+                minLines: 7,
+                maxLines: 14,
+                style: appText(size: 14.5, color: dark ? Palette.text : Palette.textLight, height: 1.5),
+                decoration: InputDecoration(
+                  border: InputBorder.none,
+                  hintText: l.systemPromptHint,
+                  hintStyle: appText(size: 14, color: dark ? Palette.textFaint : Palette.textDimLight),
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 16),
-        GlassButton(
-          icon: const Icon(Icons.check_rounded, size: 18),
-          label: l.save,
-          style: GlassButtonStyle.prominent,
-          tintColor: accent,
-          onTap: () async {
-            await widget.state.updateSettings(
-              widget.state.settings.copyWith(defaultSystemPrompt: _controller.text.trim()),
-            );
-            if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.promptSaved)));
-            }
-          },
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 16, 14, 0),
+          child: GestureDetector(
+            onTap: () async {
+              await widget.state.updateSettings(
+                widget.state.settings.copyWith(defaultSystemPrompt: _controller.text.trim()),
+              );
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.promptSaved)));
+              }
+            },
+            child: Container(
+              height: 48,
+              decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(14)),
+              child: Center(
+                child: Text(
+                  l.save,
+                  style: appText(
+                    size: 15,
+                    weight: FontWeight.w600,
+                    color: dark ? const Color(0xFF17150F) : Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ],
     );
@@ -355,23 +431,17 @@ class AttachmentsPage extends StatelessWidget {
           title: l.attachments,
           accent: accentColorOf(s.accent),
           children: <Widget>[
-            _Section(
-              title: l.attachments,
+            AppGroup(
+              header: l.attachments,
               children: <Widget>[
-                _Row(
-                  title: l.imageQuality,
-                  subtitle: '${s.imageQuality}%',
-                  trailing: SizedBox(
-                    width: 160,
-                    child: GlassSlider(
-                      value: s.imageQuality.toDouble(),
-                      min: 40,
-                      max: 100,
-                      divisions: 12,
-                      onChanged: (double v) =>
-                          state.updateSettings(s.copyWith(imageQuality: v.round())),
-                    ),
-                  ),
+                _SliderRow(
+                  label: l.imageQuality,
+                  valueLabel: '${s.imageQuality}%',
+                  value: s.imageQuality.toDouble(),
+                  min: 40,
+                  max: 100,
+                  divisions: 12,
+                  onChanged: (double v) => state.updateSettings(s.copyWith(imageQuality: v.round())),
                 ),
               ],
             ),
@@ -411,70 +481,63 @@ class _DataPageState extends State<DataPage> {
     return '${(_bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 
+  Future<bool> _confirm(String title, String message) async {
+    final L10n l = L10nScope.of(context);
+    final bool? ok = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l.cancel)),
+          TextButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l.delete)),
+        ],
+      ),
+    );
+    return ok ?? false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Color accent = accentColorOf(widget.state.settings.accent);
     return SettingsScaffold(
       title: l.data,
-      accent: accent,
+      accent: accentColorOf(widget.state.settings.accent),
       children: <Widget>[
-        _Section(
-          title: l.storageUsed,
+        AppGroup(
+          header: l.storageUsed,
           children: <Widget>[
-            _Row(
-              title: l.storageUsed,
-              subtitle: '${widget.state.conversations.length} / $l.recentChats',
-              trailing: Text(_size, style: appText(size: 14, weight: FontWeight.w600, color: accent)),
+            AppRow(
+              icon: Icons.storage_rounded,
+              label: l.storageUsed,
+              value: _size,
+            ),
+            AppRow(
+              icon: Icons.forum_outlined,
+              label: l.recentChats,
+              value: '${widget.state.conversations.length}',
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        GlassGroupedSection(
-          surfaceStyle: GlassSurfaceStyle.solid,
+        AppGroup(
           children: <Widget>[
-            GlassListTile(
-              leading: Icon(Icons.delete_sweep_outlined, size: 20, color: scheme.error),
-              title: Text(l.clearChats, style: appText(size: 15, color: scheme.error)),
+            AppRow(
+              icon: Icons.delete_sweep_outlined,
+              label: l.clearChats,
+              destructive: true,
               onTap: () async {
-                final bool? ok = await GlassDialog.show<bool>(
-                  context: context,
-                  title: l.clearChats,
-                  message: l.confirmClearAll,
-                  actions: <GlassDialogAction>[
-                    GlassDialogAction(label: l.cancel, onPressed: () => Navigator.of(context).pop(false)),
-                    GlassDialogAction(
-                      label: l.delete,
-                      isDestructive: true,
-                      onPressed: () => Navigator.of(context).pop(true),
-                    ),
-                  ],
-                );
-                if (ok == true) {
+                if (await _confirm(l.clearChats, l.confirmClearAll)) {
                   await widget.state.clearAllConversations();
                   await _refresh();
                 }
               },
             ),
-            GlassListTile(
-              leading: Icon(Icons.folder_delete_outlined, size: 20, color: scheme.error),
-              title: Text(l.clearWorkspace, style: appText(size: 15, color: scheme.error)),
+            AppRow(
+              icon: Icons.folder_delete_outlined,
+              label: l.clearWorkspace,
+              destructive: true,
               onTap: () async {
-                final bool? ok = await GlassDialog.show<bool>(
-                  context: context,
-                  title: l.clearWorkspace,
-                  message: l.confirmClearWorkspace,
-                  actions: <GlassDialogAction>[
-                    GlassDialogAction(label: l.cancel, onPressed: () => Navigator.of(context).pop(false)),
-                    GlassDialogAction(
-                      label: l.delete,
-                      isDestructive: true,
-                      onPressed: () => Navigator.of(context).pop(true),
-                    ),
-                  ],
-                );
-                if (ok == true) {
+                if (await _confirm(l.clearWorkspace, l.confirmClearWorkspace)) {
                   for (final File file in widget.state.workspaceFiles) {
                     await widget.state.deleteWorkspaceFile(file.path);
                   }
@@ -495,35 +558,34 @@ class AboutPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
     return SettingsScaffold(
       title: l.about,
       children: <Widget>[
-        const SizedBox(height: 10),
-        Center(child: AppMark(size: 74, accent: scheme.primary)),
-        const SizedBox(height: 16),
+        const SizedBox(height: 26),
+        Center(child: AppMark(size: 72, accent: Theme.of(context).colorScheme.primary)),
+        const SizedBox(height: 14),
         Center(
-          child: Text('Lumen', style: appText(size: 24, weight: FontWeight.w600, color: scheme.onSurface)),
+          child: Text(
+            'Lumen',
+            style: appText(size: 22, weight: FontWeight.w600, color: dark ? Palette.text : Palette.textLight),
+          ),
         ),
         const SizedBox(height: 4),
         Center(
           child: Text(
-            'v0.1.0  ·  com.sasahussein.lumen',
-            style: appText(size: 12.5, color: scheme.onSurface.withValues(alpha: 0.45)),
+            '0.1.0  ·  com.sasahussein.lumen',
+            style: appText(size: 12.5, color: dark ? Palette.textFaint : Palette.textDimLight),
           ),
         ),
-        const SizedBox(height: 22),
-        _Section(
-          title: l.about,
+        AppGroup(
+          header: l.about,
           children: <Widget>[
-            GlassListTile(
-              leading: Icon(Icons.description_outlined, size: 20, color: scheme.primary),
-              title: Text(l.licenses, style: appText(size: 15, color: scheme.onSurface)),
-              subtitle: Text(
-                'Rubik · JetBrains Mono · liquid_glass_widgets (OFL / MIT)',
-                style: appText(size: 12, color: scheme.onSurface.withValues(alpha: 0.5)),
-              ),
-              trailing: CupertinoChevron(color: scheme.onSurface.withValues(alpha: 0.3)),
+            AppRow(
+              icon: Icons.description_outlined,
+              label: l.licenses,
+              value: 'OFL / MIT',
+              showChevron: true,
               onTap: () => showLicensePage(
                 context: context,
                 applicationName: 'Lumen',
@@ -531,6 +593,7 @@ class AboutPage extends StatelessWidget {
               ),
             ),
           ],
+          footer: 'Rubik · JetBrains Mono · liquid_glass_widgets',
         ),
       ],
     );

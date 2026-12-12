@@ -21,10 +21,12 @@ class AppState extends ChangeNotifier {
   bool loading = true;
   bool streaming = false;
   int workspaceVersion = 0;
+  bool onboarded = false;
 
   Future<void> load() async {
     await repo.init();
     settings = await repo.loadSettings();
+    onboarded = (await repo.prefs).getBool('onboarded') ?? false;
     providers = await repo.loadProviders();
     final List<Conversation> loaded = await repo.loadConversations();
     conversations
@@ -59,6 +61,12 @@ class AppState extends ChangeNotifier {
       if (c.id == id) return c;
     }
     return null;
+  }
+
+  Future<void> completeOnboarding() async {
+    onboarded = true;
+    notifyListeners();
+    await (await repo.prefs).setBool('onboarded', true);
   }
 
   Future<void> updateSettings(AppSettings next) async {

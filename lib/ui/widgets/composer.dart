@@ -1,12 +1,15 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../core/l10n.dart';
+import '../../core/theme.dart';
 import '../../data/models.dart';
 
-class Composer extends StatelessWidget {
+/// Composer shaped like the reference: one large rounded dark field with the
+/// placeholder inside, a plus and a grid on the leading edge, and the model
+/// selector with a waveform on the trailing edge. Flat surfaces only.
+class Composer extends StatefulWidget {
   const Composer({
     super.key,
     required this.controller,
@@ -20,6 +23,7 @@ class Composer extends StatelessWidget {
     required this.onRemoveAttachment,
     this.streaming = false,
     this.hintText,
+    this.autofocus = false,
   });
 
   final TextEditingController controller;
@@ -33,71 +37,167 @@ class Composer extends StatelessWidget {
   final void Function(Attachment attachment) onRemoveAttachment;
   final bool streaming;
   final String? hintText;
+  final bool autofocus;
+
+  @override
+  State<Composer> createState() => _ComposerState();
+}
+
+class _ComposerState extends State<Composer> {
+  bool _hasText = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _hasText = widget.controller.text.trim().isNotEmpty;
+    widget.controller.addListener(_onText);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onText);
+    super.dispose();
+  }
+
+  void _onText() {
+    final bool has = widget.controller.text.trim().isNotEmpty;
+    if (has != _hasText) setState(() => _hasText = has);
+  }
 
   @override
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final Color fg = dark ? Palette.text : Palette.textLight;
+    final Color dim = dark ? Palette.textDim : Palette.textDimLight;
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-      child: GlassContainer(
-        shape: const LiquidRoundedSuperellipse(borderRadius: 28),
-        padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+      child: Container(
+        decoration: BoxDecoration(
+          color: dark ? Palette.surface : Palette.surfaceLight,
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(color: dark ? Palette.stroke : const Color(0x11000000)),
+        ),
+        padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            if (attachments.isNotEmpty)
+            if (widget.attachments.isNotEmpty)
               SizedBox(
-                height: 70,
+                height: 66,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  itemCount: attachments.length,
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  itemCount: widget.attachments.length,
                   separatorBuilder: (BuildContext context, int index) => const SizedBox(width: 8),
-                  itemBuilder: (BuildContext context, int index) => _AttachmentChip(
-                    attachment: attachments[index],
-                    scheme: scheme,
-                    onRemove: () => onRemoveAttachment(attachments[index]),
-                  ),
+                  itemBuilder: (BuildContext context, int index) {
+                    final Attachment a = widget.attachments[index];
+                    return Stack(
+                      children: <Widget>[
+                        Container(
+                          width: 58,
+                          height: 58,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            color: dark ? Palette.surfaceAlt : const Color(0xFFEFEAE3),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: a.isImage && File(a.path).existsSync()
+                              ? Image.file(File(a.path), fit: BoxFit.cover)
+                              : Icon(Icons.insert_drive_file_outlined, size: 22, color: dim),
+                        ),
+                        Positioned(
+                          top: 0,
+                          right: 0,
+                          child: GestureDetector(
+                            onTap: () => widget.onRemoveAttachment(a),
+                            child: Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.6),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.close_rounded, size: 11, color: Colors.white),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
-            GlassTextField(
-              controller: controller,
-              placeholder: hintText ?? l.typeMessage,
-              minLines: 1,
-              maxLines: 6,
-              textInputAction: TextInputAction.newline,
-              surfaceStyle: GlassSurfaceStyle.solid,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              shape: const LiquidRoundedSuperellipse(borderRadius: 20),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+              child: TextField(
+                controller: widget.controller,
+                autofocus: widget.autofocus,
+                minLines: 1,
+                maxLines: 6,
+                cursorColor: widget.accent,
+                style: appText(size: 15.5, color: fg, height: 1.4),
+                decoration: InputDecoration(
+                  isDense: true,
+                  border: InputBorder.none,
+                  hintText: widget.hintText ?? l.typeMessage,
+                  hintStyle: appText(size: 15.5, color: dim.withValues(alpha: 0.8)),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
             ),
-            const SizedBox(height: 8),
             Row(
               children: <Widget>[
-                GlassButton(
-                  icon: Icon(Icons.memory_rounded, size: 16, color: accent),
-                  label: modelName,
-                  size: GlassButtonSize.small,
-                  style: GlassButtonStyle.filled,
-                  surfaceStyle: GlassSurfaceStyle.solid,
-                  onTap: onPickModel,
-                ),
-                const Spacer(),
-                GlassIconButton(
-                  icon: const Icon(Icons.add_rounded, size: 20),
-                  onPressed: onAttach,
-                  buttonSize: GlassButtonSize.small,
-                  surfaceStyle: GlassSurfaceStyle.solid,
+                _RoundIcon(
+                  icon: Icons.add_rounded,
+                  onTap: widget.onAttach,
+                  color: fg,
+                  dark: dark,
                   semanticLabel: l.attachImage,
                 ),
-                const SizedBox(width: 6),
-                GlassIconButton(
-                  icon: Icon(streaming ? Icons.stop_rounded : Icons.arrow_upward_rounded, size: 20),
-                  onPressed: streaming ? onStop : onSend,
-                  style: GlassButtonStyle.prominent,
-                  buttonSize: GlassButtonSize.small,
-                  tintColor: accent,
-                  semanticLabel: streaming ? l.stop : l.send,
+                const SizedBox(width: 2),
+                _RoundIcon(
+                  icon: Icons.grid_view_rounded,
+                  onTap: widget.onPickModel,
+                  color: fg.withValues(alpha: 0.75),
+                  dark: dark,
+                  semanticLabel: l.selectModel,
                 ),
+                const Spacer(),
+                if (widget.streaming || _hasText)
+                  GestureDetector(
+                    onTap: widget.streaming ? widget.onStop : widget.onSend,
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: widget.streaming ? Palette.surfaceAlt : widget.accent,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        widget.streaming ? Icons.stop_rounded : Icons.arrow_upward_rounded,
+                        size: 20,
+                        color: widget.streaming
+                            ? fg
+                            : (dark ? const Color(0xFF17150F) : Colors.white),
+                      ),
+                    ),
+                  )
+                else ...<Widget>[
+                  GestureDetector(
+                    onTap: widget.onPickModel,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                      child: Text(
+                        widget.modelName.isEmpty ? l.selectModel : widget.modelName,
+                        style: appText(size: 13.5, weight: FontWeight.w500, color: dim),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4, right: 6),
+                    child: Icon(Icons.graphic_eq_rounded, size: 18, color: dim),
+                  ),
+                ],
               ],
             ),
           ],
@@ -107,56 +207,39 @@ class Composer extends StatelessWidget {
   }
 }
 
-class _AttachmentChip extends StatelessWidget {
-  const _AttachmentChip({
-    required this.attachment,
-    required this.scheme,
-    required this.onRemove,
+class _RoundIcon extends StatelessWidget {
+  const _RoundIcon({
+    required this.icon,
+    required this.onTap,
+    required this.color,
+    required this.dark,
+    this.semanticLabel,
   });
 
-  final Attachment attachment;
-  final ColorScheme scheme;
-  final VoidCallback onRemove;
+  final IconData icon;
+  final VoidCallback onTap;
+  final Color color;
+  final bool dark;
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
-    final bool isImage = attachment.isImage && File(attachment.path).existsSync();
-    return Stack(
-      children: <Widget>[
-        Container(
-          width: 70,
-          height: 70,
+    return Semantics(
+      label: semanticLabel,
+      button: true,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 22,
+        child: Container(
+          width: 38,
+          height: 38,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            color: scheme.onSurface.withValues(alpha: 0.06),
+            color: dark ? Palette.surfaceAlt : const Color(0xFFEFEAE3),
+            shape: BoxShape.circle,
           ),
-          clipBehavior: Clip.antiAlias,
-          child: isImage
-              ? Image.file(File(attachment.path), fit: BoxFit.cover)
-              : Center(
-                  child: Icon(
-                    Icons.insert_drive_file_outlined,
-                    size: 26,
-                    color: scheme.onSurface.withValues(alpha: 0.6),
-                  ),
-                ),
+          child: Icon(icon, size: 19, color: color),
         ),
-        Positioned(
-          top: 2,
-          right: 2,
-          child: GestureDetector(
-            onTap: onRemove,
-            child: Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.55),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.close_rounded, size: 12, color: Colors.white),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

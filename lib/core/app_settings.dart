@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-enum AccentChoice { blue, violet, teal, amber, rose }
+enum AccentChoice { sand, clay, amber, sage, rose }
 
 enum QualityChoice { premium, standard, minimal }
 
@@ -11,8 +11,8 @@ class AppSettings {
     this.userBio = '',
     this.avatarPath,
     this.language = 'system',
-    this.themeMode = ThemeMode.system,
-    this.accent = AccentChoice.blue,
+    this.themeMode = ThemeMode.dark,
+    this.accent = AccentChoice.sand,
     this.quality = QualityChoice.premium,
     this.animations = true,
     this.fontScale = 1.0,

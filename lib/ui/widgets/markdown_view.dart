@@ -411,9 +411,9 @@ class _CodeBlockState extends State<CodeBlock> {
     final L10n l = L10nScope.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final Color label = scheme.onSurface.withValues(alpha: 0.55);
-    return GlassContainer.card(
-      surfaceStyle: GlassSurfaceStyle.solid,
+    return AppCard(
       padding: EdgeInsets.zero,
+      radius: 18,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[

@@ -67,7 +67,7 @@ Future<AppState> _state() async {
   await state.load();
   state.settings = const AppSettings(
     userName: 'مصطفى',
-    accent: AccentChoice.blue,
+    accent: AccentChoice.sand,
     language: 'ar',
   );
   state.providers = <ProviderConfig>[kFreeAiProvider];

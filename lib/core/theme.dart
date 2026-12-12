@@ -1,4 +1,4 @@
-import 'dart:ui' show FontVariation, ImageFilter;
+import 'dart:ui' show FontVariation;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -8,31 +8,42 @@ import 'app_settings.dart';
 
 const String kFontFamily = 'Rubik';
 
+/// Warm, neutral, near-black. No blue anywhere.
+class Palette {
+  const Palette._();
+
+  static const Color bg = Color(0xFF0F0E0D);
+  static const Color bgDeep = Color(0xFF0A0A09);
+  static const Color surface = Color(0xFF1B1A18);
+  static const Color surfaceAlt = Color(0xFF232120);
+  static const Color stroke = Color(0x1AFFFFFF);
+  static const Color text = Color(0xFFEDE9E3);
+  static const Color textDim = Color(0xFFA9A39B);
+  static const Color textFaint = Color(0xFF6E6862);
+
+  static const Color bgLight = Color(0xFFF7F5F2);
+  static const Color surfaceLight = Color(0xFFFFFFFF);
+  static const Color textLight = Color(0xFF1A1917);
+  static const Color textDimLight = Color(0xFF6B6660);
+}
+
 Color accentColorOf(AccentChoice choice) {
   switch (choice) {
-    case AccentChoice.blue:
-      return const Color(0xFF3B82F6);
-    case AccentChoice.violet:
-      return const Color(0xFF8B5CF6);
-    case AccentChoice.teal:
-      return const Color(0xFF14B8A6);
+    case AccentChoice.sand:
+      return const Color(0xFFD8C3A5);
+    case AccentChoice.clay:
+      return const Color(0xFFC98B6B);
     case AccentChoice.amber:
-      return const Color(0xFFF59E0B);
+      return const Color(0xFFD9A05B);
+    case AccentChoice.sage:
+      return const Color(0xFF9CAF88);
     case AccentChoice.rose:
-      return const Color(0xFFF43F5E);
+      return const Color(0xFFC97B84);
   }
 }
 
-GlassQuality glassQualityOf(QualityChoice choice) {
-  switch (choice) {
-    case QualityChoice.premium:
-      return GlassQuality.premium;
-    case QualityChoice.standard:
-      return GlassQuality.standard;
-    case QualityChoice.minimal:
-      return GlassQuality.minimal;
-  }
-}
+/// Cheap by design: the app runs the shader-free glass tier.
+GlassQuality glassQualityOf(QualityChoice choice) => GlassQuality.minimal;
 
 TextStyle appText({
   double size = 15,
@@ -55,29 +66,43 @@ TextStyle appText({
 }
 
 ThemeData buildAppTheme(AppSettings settings, Brightness brightness) {
-  final Color seed = accentColorOf(settings.accent);
+  final bool dark = brightness == Brightness.dark;
+  final Color accent = accentColorOf(settings.accent);
+  final Color bg = dark ? Palette.bg : Palette.bgLight;
+  final Color surface = dark ? Palette.surface : Palette.surfaceLight;
+  final Color text = dark ? Palette.text : Palette.textLight;
+
   final ColorScheme scheme = ColorScheme.fromSeed(
-    seedColor: seed,
+    seedColor: accent,
     brightness: brightness,
+  ).copyWith(
+    surface: surface,
+    onSurface: text,
+    primary: accent,
+    onPrimary: dark ? const Color(0xFF17150F) : Colors.white,
+    error: const Color(0xFFE08A7E),
+    onError: const Color(0xFF1A0F0D),
+    errorContainer: const Color(0xFF3A2420),
+    onErrorContainer: const Color(0xFFF2D8D2),
+    outline: dark ? Palette.stroke : const Color(0x14000000),
   );
-  final TextTheme base = brightness == Brightness.dark
-      ? Typography.material2021().white
-      : Typography.material2021().black;
+
+  final TextTheme base = dark ? Typography.material2021().white : Typography.material2021().black;
+
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
     fontFamily: kFontFamily,
-    scaffoldBackgroundColor: Colors.transparent,
-    splashFactory: InkSparkle.splashFactory,
-    textTheme: base.apply(fontFamily: kFontFamily, bodyColor: scheme.onSurface, displayColor: scheme.onSurface),
+    scaffoldBackgroundColor: bg,
+    splashFactory: NoSplash.splashFactory,
+    highlightColor: Colors.transparent,
+    textTheme: base.apply(fontFamily: kFontFamily, bodyColor: text, displayColor: text),
     cupertinoOverrideTheme: CupertinoThemeData(
       brightness: brightness,
-      primaryColor: seed,
+      primaryColor: accent,
       barBackgroundColor: Colors.transparent,
-      textTheme: CupertinoTextThemeData(
-        textStyle: appText(color: scheme.onSurface),
-      ),
+      textTheme: CupertinoTextThemeData(textStyle: appText(color: text)),
     ),
     pageTransitionsTheme: PageTransitionsTheme(
       builders: <TargetPlatform, PageTransitionsBuilder>{
@@ -86,10 +111,12 @@ ThemeData buildAppTheme(AppSettings settings, Brightness brightness) {
       },
     ),
     appBarTheme: const AppBarTheme(backgroundColor: Colors.transparent, elevation: 0),
+    dividerTheme: DividerThemeData(color: scheme.outline, thickness: 1, space: 1),
   );
 }
 
-/// Rich wallpaper behind the glass chrome.
+/// Flat warm wallpaper. No blur layers, no filters: this is the cheapest
+/// possible backdrop that still reads as depth behind the chrome.
 class AppBackground extends StatelessWidget {
   const AppBackground({super.key, required this.accent, required this.brightness});
 
@@ -99,58 +126,66 @@ class AppBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool dark = brightness == Brightness.dark;
-    final List<Color> base = dark
-        ? <Color>[const Color(0xFF0A0F1E), const Color(0xFF111A2E), const Color(0xFF0B1220)]
-        : <Color>[const Color(0xFFF4F7FF), const Color(0xFFEAF0FC), const Color(0xFFF7F4FF)];
-    return Stack(
-      fit: StackFit.expand,
-      children: <Widget>[
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: base,
+    return RepaintBoundary(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: dark
+                ? const <Color>[Color(0xFF141311), Palette.bgDeep]
+                : const <Color>[Color(0xFFFBF9F6), Color(0xFFF0ECE6)],
+          ),
+        ),
+        child: Align(
+          alignment: const Alignment(0, -0.85),
+          child: FractionallySizedBox(
+            heightFactor: 0.5,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  colors: <Color>[
+                    accent.withValues(alpha: dark ? 0.10 : 0.14),
+                    accent.withValues(alpha: 0),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
-        Positioned(
-          top: -120,
-          right: -80,
-          child: _Glow(color: accent.withValues(alpha: dark ? 0.45 : 0.30), size: 320),
-        ),
-        Positioned(
-          bottom: -140,
-          left: -110,
-          child: _Glow(color: accent.withValues(alpha: dark ? 0.28 : 0.20), size: 360),
-        ),
-        Positioned(
-          top: 220,
-          left: -60,
-          child: _Glow(color: (dark ? const Color(0xFF22D3EE) : const Color(0xFF7DD3FC)).withValues(alpha: dark ? 0.18 : 0.22), size: 240),
-        ),
-      ],
+      ),
     );
   }
 }
 
-class _Glow extends StatelessWidget {
-  const _Glow({required this.color, required this.size});
+/// A flat dark card used in place of blurred glass inside scrolling content.
+class AppCard extends StatelessWidget {
+  const AppCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.radius = 22,
+    this.color,
+    this.border = true,
+  });
 
-  final Color color;
-  final double size;
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final Color? color;
+  final bool border;
 
   @override
   Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: ImageFiltered(
-        imageFilter: ImageFilter.blur(sigmaX: 70, sigmaY: 70),
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: color ?? (dark ? Palette.surface : Palette.surfaceLight),
+        borderRadius: BorderRadius.circular(radius),
+        border: border ? Border.all(color: dark ? Palette.stroke : const Color(0x11000000)) : null,
       ),
+      child: child,
     );
   }
 }

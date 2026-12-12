@@ -7,6 +7,7 @@ import 'core/theme.dart';
 import 'data/repository.dart';
 import 'state/app_state.dart';
 import 'ui/home_page.dart';
+import 'ui/onboarding.dart';
 import 'ui/widgets/common.dart';
 
 class LumenApp extends StatefulWidget {
@@ -64,7 +65,16 @@ class _LumenAppState extends State<LumenApp> {
               ),
             );
           },
-          home: state.loading ? const _BootScreen() : HomePage(state: state),
+          home: state.loading
+              ? const _BootScreen()
+              : !state.onboarded
+                  ? OnboardingPage(
+                      accent: accentColorOf(s.accent),
+                      onDone: () => state.completeOnboarding(),
+                      onLanguage: (String code) =>
+                          state.updateSettings(state.settings.copyWith(language: code)),
+                    )
+                  : HomePage(state: state),
         );
       },
     );

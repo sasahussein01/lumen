@@ -9,11 +9,15 @@ import '../core/theme.dart';
 import '../data/models.dart';
 import '../state/app_state.dart';
 import 'chat_page.dart';
+import 'settings/models_page.dart';
+import 'settings/settings_page.dart';
 import 'widgets/app_drawer.dart';
+import 'widgets/app_shell.dart';
 import 'widgets/common.dart';
 import 'widgets/composer.dart';
-import 'widgets/motion.dart';
+import 'widgets/greeting.dart';
 import 'widgets/pickers.dart';
+import 'workspace_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.state});
@@ -77,74 +81,75 @@ class HomePageState extends State<HomePage> {
     );
   }
 
+  void _go(int index) {
+    switch (index) {
+      case 0:
+        setState(() => _drawerOpen = true);
+        break;
+      case 1:
+        Navigator.of(context).push<void>(
+          GlassPageRoute(builder: (BuildContext context) => WorkspacePage(state: widget.state)),
+        );
+        break;
+      case 2:
+        Navigator.of(context).push<void>(
+          GlassPageRoute(builder: (BuildContext context) => ModelsPage(state: widget.state)),
+        );
+        break;
+      case 3:
+        Navigator.of(context).push<void>(
+          GlassPageRoute(builder: (BuildContext context) => SettingsPage(state: widget.state)),
+        );
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Brightness brightness = Theme.of(context).brightness;
-    final List<Conversation> chats = widget.state.conversations;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final Color fg = dark ? Palette.text : Palette.textLight;
 
     return Stack(
       children: <Widget>[
-        GlassScaffold(
-          background: AppBackground(accent: _accent, brightness: brightness),
-          contentAwareBrightness: true,
-          appBar: GlassAppBar(
-            leading: Padding(
-              padding: const EdgeInsets.only(left: 10),
-              child: AppMark(size: 32, accent: _accent),
-            ),
-            actions: <Widget>[
-              GlassIconButton(
-                icon: const Icon(Icons.menu_rounded, size: 22),
-                onPressed: () => setState(() => _drawerOpen = true),
-                buttonSize: GlassButtonSize.small,
-                semanticLabel: l.settings,
-              ),
-            ],
-          ),
+        AppScaffold(
+          showTopBar: false,
           body: Column(
             children: <Widget>[
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(18, 96, 18, 8),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+                child: Row(
                   children: <Widget>[
-                    const SizedBox(height: 26),
-                    _WelcomeBlock(
-                      accent: _accent,
-                      userName: widget.state.settings.userName,
-                      greeting: l.newChatHint,
-                      arabic: l.arabic,
+                    AppIconButton(
+                      icon: Icons.menu_rounded,
+                      onPressed: () => setState(() => _drawerOpen = true),
+                      semanticLabel: l.recentChats,
                     ),
-                    if (chats.isNotEmpty) ...<Widget>[
-                      SectionLabel(text: l.recentChats),
-                      GlassGroupedSection(
-                        surfaceStyle: GlassSurfaceStyle.solid,
-                        children: chats.take(5).map((Conversation conv) {
-                          final ChatMessage? last = conv.lastMessage;
-                          return GlassListTile(
-                            leading: Icon(Icons.chat_bubble_outline_rounded, size: 20, color: _accent),
-                            title: Text(
-                              conv.title.isEmpty ? l.newChat : conv.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: appText(size: 15, weight: FontWeight.w500, color: scheme.onSurface),
-                            ),
-                            subtitle: Text(
-                              last == null ? l.newChatHint : last.text.replaceAll('\n', ' '),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: appText(
-                                size: 12.5,
-                                color: scheme.onSurface.withValues(alpha: 0.55),
-                              ),
-                            ),
-                            trailing: CupertinoChevron(color: scheme.onSurface.withValues(alpha: 0.3)),
-                            onTap: () => _openChat(conv),
-                          );
-                        }).toList(),
-                      ),
-                    ],
+                    const Spacer(),
+                    AppIconButton(
+                      icon: Icons.add_rounded,
+                      onPressed: _startChat,
+                      semanticLabel: l.newChat,
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    AppMark(size: 64, accent: _accent),
+                    const SizedBox(height: 26),
+                    RotatingGreeting(
+                      accent: _accent,
+                      color: fg,
+                      phrases: <String>[
+                        l.greetingMorning,
+                        l.greetingToday,
+                        l.greetingBuild,
+                        l.greetingAsk,
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -159,8 +164,18 @@ class HomePageState extends State<HomePage> {
                 attachments: _attachments,
                 onRemoveAttachment: (Attachment a) => setState(() => _attachments.remove(a)),
                 streaming: widget.state.streaming,
-                hintText: l.newChatHint,
+                hintText: l.composerHint,
               ),
+            ],
+          ),
+          bottomBar: AppNavBar(
+            index: 0,
+            onSelected: _go,
+            items: <AppNavItem>[
+              AppNavItem(icon: Icons.chat_bubble_outline_rounded, activeIcon: Icons.chat_bubble_rounded, label: l.recentChats),
+              AppNavItem(icon: Icons.folder_outlined, activeIcon: Icons.folder_rounded, label: l.workspace),
+              AppNavItem(icon: Icons.memory_outlined, activeIcon: Icons.memory_rounded, label: l.models),
+              AppNavItem(icon: Icons.settings_outlined, activeIcon: Icons.settings_rounded, label: l.settings),
             ],
           ),
         ),
@@ -179,49 +194,6 @@ class HomePageState extends State<HomePage> {
           },
         ),
       ],
-    );
-  }
-}
-
-class _WelcomeBlock extends StatelessWidget {
-  const _WelcomeBlock({
-    required this.accent,
-    required this.userName,
-    required this.greeting,
-    required this.arabic,
-  });
-
-  final Color accent;
-  final String userName;
-  final String greeting;
-  final bool arabic;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final String first = userName.trim().isEmpty ? '' : userName.trim().split(RegExp(r'\s+')).first;
-    return FadeSlideIn(
-      child: Column(
-        children: <Widget>[
-          AppMark(size: 66, accent: accent),
-          const SizedBox(height: 20),
-          Text(
-            arabic ? 'أهلاً، $first' : 'Welcome, $first',
-            textAlign: TextAlign.center,
-            style: appText(size: 30, weight: FontWeight.w500, color: scheme.onSurface, height: 1.25),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            greeting,
-            textAlign: TextAlign.center,
-            style: appText(
-              size: 14,
-              color: scheme.onSurface.withValues(alpha: 0.55),
-              letterSpacing: 0.2,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

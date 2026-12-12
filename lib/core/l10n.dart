@@ -115,6 +115,25 @@ class L10n {
   String get selectModel => _s('اختيار النموذج', 'Choose model');
   String get promptSaved => _s('البرومبت اتحفظ', 'Prompt saved');
   String get builtIn => _s('افتراضي', 'Default');
+  String get composerHint => _s('اكتب رسالة، أو / للسياق و @ للمصادر', 'Message, or use / for context, @ for resources');
+  String get greetingMorning => _s('صباح الخير.', 'Good morning.');
+  String get greetingToday => _s('إيه اللي في دماغك النهاردة؟', 'What is on your mind today?');
+  String get greetingBuild => _s('يلا نبني حاجة جديدة.', 'Let us build something new.');
+  String get greetingAsk => _s('اسألني أي حاجة.', 'Ask me anything.');
+  String get next => _s('التالي', 'Next');
+  String get enterApp => _s('ابدأ الاستخدام', 'Enter');
+  String get onboardingWelcome =>
+      _s('مساعدك الشخصي للمحادثة و الكتابة و الكود، كله على جهازك.', 'Your personal assistant for chat, writing and code, all on your device.');
+  String get onboardingLanguageTitle => _s('اختار اللغة', 'Choose your language');
+  String get onboardingLanguageBody =>
+      _s('هتتغير لغة التطبيق و اتجاه النص فوراً، و تقدر تغيرها بعدين من الإعدادات.', 'The app language and text direction change right away, and you can change it later in settings.');
+  String get onboardingReadyTitle => _s('كل حاجة جاهزة', 'Everything is ready');
+  String get onboardingFeatureChat =>
+      _s('محادثات بترد كلمة بكلمة، و كل محادثة ليها برومبتها.', 'Chats that stream word by word, each with its own prompt.');
+  String get onboardingFeatureWorkspace =>
+      _s('مساحة عمل تحفظ فيها الأكواد و الملفات من الردود.', 'A workspace that keeps code and files from replies.');
+  String get onboardingFeatureModels =>
+      _s('نماذج جاهزة من غير مفاتيح، و أي مزوّد متوافق مع OpenAI.', 'Ready models with no keys, plus any OpenAI-compatible provider.');
   String get pinned => _s('مثبتة', 'Pinned');
   String get exportDone => _s('التصدير اتحفظ في مساحة العمل', 'Export saved to the workspace');
   String get noProvider => _s('ضيف مزوّد من الإعدادات', 'Add a provider in settings');
