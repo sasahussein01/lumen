@@ -368,9 +368,9 @@ class HomePageState extends State<HomePage> with SingleTickerProviderStateMixin 
                                   welcome,
                                   textAlign: TextAlign.center,
                                   style: appSerif(
-                                    // Amiri needs a little more size than the
-                                    // Latin serif to carry the same weight on
-                                    // the page.
+                                    // The Arabic face needs a little more size
+                                    // than the Latin one to carry the same
+                                    // weight on the page.
                                     size: l.arabic ? 24 : 21,
                                     weight: FontWeight.w500,
                                     color: h.ink,

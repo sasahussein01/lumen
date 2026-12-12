@@ -30,11 +30,9 @@ class LicensesPage extends StatelessWidget {
   ];
 
   static const List<List<String>> _fonts = <List<String>>[
-    <String>['Rubik', 'SIL Open Font License'],
+    <String>['IBM Plex Sans Arabic', 'SIL Open Font License'],
+    <String>['IBM Plex Sans', 'SIL Open Font License'],
     <String>['JetBrains Mono', 'SIL Open Font License'],
-    <String>['Amiri', 'SIL Open Font License'],
-    <String>['Newsreader', 'SIL Open Font License'],
-    <String>['SF Pro Display', 'Apple system font'],
   ];
 
   static const List<List<String>> _animations = <List<String>>[

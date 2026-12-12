@@ -8,37 +8,25 @@ import 'tokens.dart';
 export 'kit.dart';
 export 'tokens.dart';
 
-const String kFontFamily = 'SFPro';
-const List<String> kFontFallback = <String>['Rubik'];
-/// The iPhone-like alternative: one grotesque family with a real Arabic face
-/// beside it, both SIL Open Font License, and everything shifted heavier.
-/// It is a preview switch until he picks between the two.
+const String kFontFamily = 'IBMPlexSansArabic';
+const List<String> kFontFallback = <String>['IBMPlexSans'];
+
+/// One type system for the whole app. IBM Plex Sans Arabic carries both
+/// scripts, with the Latin face behind it for anything the Arabic face does
+/// not cover. Nothing thin or light survives, but the ranks stay apart.
 class LumenType {
   const LumenType._();
 
-  static bool ios = false;
+  static const String family = kFontFamily;
+  static const List<String> fallback = kFontFallback;
 
-  static String get family => ios ? 'IBMPlexSansArabic' : kFontFamily;
-  static List<String> get fallback =>
-      ios ? const <String>['IBMPlexSans'] : kFontFallback;
-  static String get serifFamily => ios ? 'IBMPlexSansArabic' : kSerifFamily;
-  static List<String> get serifFallback =>
-      ios ? const <String>['IBMPlexSans'] : kSerifFallback;
-
-  /// Nothing thin or light survives the switch, but the ranks stay apart.
-  static FontWeight get weight => ios ? FontWeight.w600 : FontWeight.w400;
   static FontWeight lift(FontWeight w) {
-    if (!ios) return w;
     final int v = w.value;
-    if (v <= 400) return FontWeight.w600;
     if (v <= 500) return FontWeight.w600;
-    if (v <= 600) return FontWeight.w700;
     return FontWeight.w700;
   }
 }
 
-const String kSerifFamily = 'Newsreader';
-const List<String> kSerifFallback = <String>['Amiri', 'Rubik'];
 
 /// Warm near-black and warm off-white (the design system's palette B). The
 /// palette follows the app icon: a monochrome black, white and silver mark.
@@ -192,18 +180,11 @@ TextStyle appText({
     height: height,
     letterSpacing: letterSpacing,
     decoration: decoration,
-    // The variable-weight axis belongs to the variable family; the
-    // iPhone-style variant ships real static faces, so it must not carry it.
-    fontVariations: LumenType.ios
-        ? null
-        : <FontVariation>[
-            FontVariation('wght', weight.value.toDouble()),
-          ],
   );
 }
 
-/// Display serif: Latin Newsreader, Arabic falls back to Amiri. Only for
-/// greetings, onboarding titles and the drawer brand.
+/// Display rank of the same family. Only for greetings, onboarding titles and
+/// the drawer brand.
 TextStyle appSerif({
   double size = 32,
   FontWeight weight = FontWeight.w500,
@@ -212,8 +193,8 @@ TextStyle appSerif({
   double? letterSpacing,
 }) {
   return TextStyle(
-    fontFamily: LumenType.serifFamily,
-    fontFamilyFallback: LumenType.serifFallback,
+    fontFamily: LumenType.family,
+    fontFamilyFallback: LumenType.fallback,
     fontSize: size,
     fontWeight: weight,
     color: color,

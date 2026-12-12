@@ -84,23 +84,16 @@ Future<void> _loadFonts() async {
       );
     await material.load();
   }
-  final FontLoader rubik = FontLoader('Rubik')
-    ..addFont(rootBundle.load('assets/fonts/Rubik.ttf'));
-  await rubik.load();
-  for (final String name in <String>['Regular', 'Medium', 'Semibold']) {
-    final FontLoader sf = FontLoader('SFPro')
-      ..addFont(rootBundle.load('assets/fonts/SF-Pro-Display-$name.otf'));
-    await sf.load();
+  for (final String family in <String>['IBMPlexSansArabic', 'IBMPlexSans']) {
+    final FontLoader loader = FontLoader(family);
+    for (final String weight in <String>['Regular', 'SemiBold', 'Bold']) {
+      loader.addFont(rootBundle.load('assets/fonts/$family-$weight.ttf'));
+    }
+    await loader.load();
   }
-  final FontLoader serif = FontLoader('Newsreader')
-    ..addFont(rootBundle.load('assets/fonts/Newsreader.ttf'));
-  final FontLoader amiri = FontLoader('Amiri')
-    ..addFont(rootBundle.load('assets/fonts/Amiri-Regular.ttf'));
   final FontLoader mono = FontLoader('JetBrainsMono')
     ..addFont(rootBundle.load('assets/fonts/JetBrainsMono.ttf'));
   await mono.load();
-  await serif.load();
-  await amiri.load();
 }
 
 Future<AppState> _state(WidgetTester tester) async {

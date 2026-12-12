@@ -1048,7 +1048,7 @@ class _ImageViewState extends State<_ImageView> {
                               _domain,
                               textDirection: TextDirection.ltr,
                               style: TextStyle(
-                                fontFamily: 'SFPro',
+                                fontFamily: LumenType.family,
                                 fontSize: 12,
                                 color: scheme.onSurface.withValues(alpha: 0.5),
                               ),
@@ -1086,7 +1086,7 @@ class _ImageViewState extends State<_ImageView> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontFamily: 'SFPro',
+                        fontFamily: LumenType.family,
                         fontSize: 11.5,
                         color: scheme.onSurface.withValues(alpha: 0.6),
                       ),

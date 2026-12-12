@@ -680,7 +680,7 @@ class AboutPage extends StatelessWidget {
         ),
         AppGroup(
           header: l.about,
-          footer: 'Rubik · JetBrains Mono · Amiri · Newsreader',
+          footer: 'IBM Plex Sans Arabic · IBM Plex Sans · JetBrains Mono',
           children: <Widget>[
             AppRow(
               icon: Icons.description_outlined,

@@ -280,55 +280,69 @@ class _LanguagePage extends StatelessWidget {
             l.onboardingLanguageBody,
             style: appText(size: 15, color: dim, height: 1.6),
           ),
-          const SizedBox(height: 30),
-          ...options.map((List<String> option) {
-            final bool active = option[0] == current;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: GestureDetector(
-                onTap: () => onSelect(option[0]),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  height: 64,
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  decoration: BoxDecoration(
-                    color: active
-                        ? (dark ? Palette.surfaceAlt : const Color(0xFFE9E4DC))
-                        : (dark ? Palette.surface : Palette.surfaceLight),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: active
-                          ? accent.withValues(alpha: 0.55)
-                          : (dark ? Palette.stroke : const Color(0x11000000)),
+          const SizedBox(height: 26),
+          // The cards sit in the optical middle of the page instead of
+          // stacking under the body text and leaving a hole above the button.
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: options.map((List<String> option) {
+                final bool active = option[0] == current;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: GestureDetector(
+                    onTap: () => onSelect(option[0]),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      height: 84,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      decoration: BoxDecoration(
+                        color: active
+                            ? (dark
+                                  ? Palette.surfaceAlt
+                                  : const Color(0xFFE9E4DC))
+                            : (dark ? Palette.surface : Palette.surfaceLight),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: active
+                              ? accent.withValues(alpha: 0.55)
+                              : (dark
+                                    ? Palette.stroke
+                                    : const Color(0x11000000)),
+                        ),
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              option[1],
+                              style: appText(
+                                size: 17,
+                                weight: active
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                                color: fg,
+                              ),
+                            ),
+                          ),
+                          AnimatedOpacity(
+                            duration: const Duration(milliseconds: 180),
+                            opacity: active ? 1 : 0,
+                            child: Icon(
+                              Icons.check_rounded,
+                              size: 21,
+                              color: accent,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          option[1],
-                          style: appText(
-                            size: 17,
-                            weight: active ? FontWeight.w600 : FontWeight.w400,
-                            color: fg,
-                          ),
-                        ),
-                      ),
-                      AnimatedOpacity(
-                        duration: const Duration(milliseconds: 180),
-                        opacity: active ? 1 : 0,
-                        child: Icon(
-                          Icons.check_rounded,
-                          size: 21,
-                          color: accent,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }),
+                );
+              }).toList(),
+            ),
+          ),
         ],
       ),
     );
