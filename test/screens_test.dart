@@ -131,7 +131,7 @@ Future<AppState> _state(WidgetTester tester) async {
   return state;
 }
 
-Widget _host(AppState state, Widget page) {
+Widget _host(AppState state, Widget page, {double textScale = 1.0}) {
   final AppSettings s = state.settings;
   return MaterialApp(
     debugShowCheckedModeBanner: false,
@@ -145,7 +145,10 @@ Widget _host(AppState state, Widget page) {
     ],
     builder: (BuildContext context, Widget? child) => L10nScope(
       l10n: const L10n(true),
-      child: child ?? const SizedBox.shrink(),
+      child: MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child ?? const SizedBox.shrink(),
+      ),
     ),
     home: page,
   );
@@ -157,11 +160,12 @@ Future<void> _shoot(
   Widget page,
   String name, {
   Size logical = const Size(360, 780),
+  double textScale = 1.0,
 }) async {
   tester.view.physicalSize = logical * 2;
   tester.view.devicePixelRatio = 2.0;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(_host(state, page));
+  await tester.pumpWidget(_host(state, page, textScale: textScale));
   // Asset images decode on a real async path; give them a slice of real time
   // before the frame is captured, otherwise they render as empty boxes.
   await tester.runAsync(() async {
@@ -357,5 +361,32 @@ void main() {
     });
     state.bumpWorkspace();
     await _shoot(tester, state, WorkspacePage(state: state), '16_workspace_empty');
+  });
+
+  testWidgets('home text scale 1.3', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shoot(tester, state, HomePage(state: state), '17_home_text130', textScale: 1.3);
+  });
+
+  testWidgets('settings text scale 1.3', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shoot(tester, state, SettingsPage(state: state), '18_settings_text130', textScale: 1.3);
+  });
+
+  testWidgets('home landscape', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shoot(tester, state, HomePage(state: state), '19_home_landscape',
+        logical: const Size(780, 380));
+  });
+
+  testWidgets('chat landscape', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shoot(
+      tester,
+      state,
+      ChatPage(state: state, conversationId: state.conversations.first.id),
+      '20_chat_landscape',
+      logical: const Size(780, 380),
+    );
   });
 }

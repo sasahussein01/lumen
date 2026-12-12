@@ -156,76 +156,108 @@ class HomePageState extends State<HomePage> {
                 ),
               ),
               Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+                child: Stack(
                   children: <Widget>[
-                    const SizedBox(height: 22),
-                    Center(child: AppMark(size: 52, accent: _accent)),
-                    const SizedBox(height: 8),
-                    RotatingGreeting(
-                      accent: _accent,
-                      color: fg,
-                      phrases: <String>[
-                        l.greetingMorning,
-                        l.greetingToday,
-                        l.greetingBuild,
-                        l.greetingAsk,
-                      ],
-                    ),
-                    const SizedBox(height: 26),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      alignment: WrapAlignment.center,
+                    ListView(
+                      padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
                       children: <Widget>[
-                        _Suggestion(
-                          label: l.suggestionExplain,
-                          icon: Icons.lightbulb_outline_rounded,
-                          onTap: () => _startChat(text: l.suggestionExplain),
+                        const SizedBox(height: 22),
+                        Center(child: AppMark(size: 52, accent: _accent)),
+                        const SizedBox(height: 8),
+                        RotatingGreeting(
                           accent: _accent,
+                          color: fg,
+                          phrases: <String>[
+                            l.greetingMorning,
+                            l.greetingToday,
+                            l.greetingBuild,
+                            l.greetingAsk,
+                          ],
                         ),
-                        _Suggestion(
-                          label: l.suggestionBuild,
-                          icon: Icons.terminal_rounded,
-                          onTap: () => _startChat(text: l.suggestionBuild),
-                          accent: _accent,
+                        const SizedBox(height: 26),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          alignment: WrapAlignment.center,
+                          children: <Widget>[
+                            _Suggestion(
+                              label: l.suggestionExplain,
+                              icon: Icons.lightbulb_outline_rounded,
+                              onTap: () =>
+                                  _startChat(text: l.suggestionExplain),
+                              accent: _accent,
+                            ),
+                            _Suggestion(
+                              label: l.suggestionBuild,
+                              icon: Icons.terminal_rounded,
+                              onTap: () => _startChat(text: l.suggestionBuild),
+                              accent: _accent,
+                            ),
+                            _Suggestion(
+                              label: l.suggestionWrite,
+                              icon: Icons.edit_note_rounded,
+                              onTap: () => _startChat(text: l.suggestionWrite),
+                              accent: _accent,
+                            ),
+                          ],
                         ),
-                        _Suggestion(
-                          label: l.suggestionWrite,
-                          icon: Icons.edit_note_rounded,
-                          onTap: () => _startChat(text: l.suggestionWrite),
-                          accent: _accent,
-                        ),
+                        if (widget.state.conversations.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: 34),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Text(
+                              l.recentChats,
+                              style: appText(
+                                size: 12,
+                                weight: FontWeight.w600,
+                                color: dark
+                                    ? Palette.textFaint
+                                    : Palette.textDimLight,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          ...widget.state.conversations.take(4).map((
+                            Conversation conv,
+                          ) {
+                            return _RecentRow(
+                              title: conv.title.isEmpty
+                                  ? l.newChat
+                                  : conv.title,
+                              subtitle: _plainPreview(
+                                conv.lastMessage?.text ?? '',
+                              ),
+                              accent: _accent,
+                              onTap: () => _openChat(conv),
+                            );
+                          }),
+                        ],
                       ],
                     ),
-                    if (widget.state.conversations.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 34),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Text(
-                          l.recentChats,
-                          style: appText(
-                            size: 12,
-                            weight: FontWeight.w600,
-                            color: dark
-                                ? Palette.textFaint
-                                : Palette.textDimLight,
-                            letterSpacing: 0.8,
+                    // A row that lands on the viewport edge would read as a
+                    // sliced card, so the last few pixels fade out instead.
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: 28,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: <Color>[
+                                (dark ? Palette.bg : Palette.bgLight)
+                                    .withValues(alpha: 0),
+                                dark ? Palette.bg : Palette.bgLight,
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 10),
-                      ...widget.state.conversations.take(4).map((
-                        Conversation conv,
-                      ) {
-                        return _RecentRow(
-                          title: conv.title.isEmpty ? l.newChat : conv.title,
-                          subtitle: _plainPreview(conv.lastMessage?.text ?? ''),
-                          accent: _accent,
-                          onTap: () => _openChat(conv),
-                        );
-                      }),
-                    ],
+                    ),
                   ],
                 ),
               ),

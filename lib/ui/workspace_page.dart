@@ -136,6 +136,13 @@ class WorkspacePage extends StatelessWidget {
                         color: scheme.onSurface.withValues(alpha: 0.5),
                       ),
                     ),
+                    const SizedBox(height: 22),
+                    PillButton(
+                      label: l.addFile,
+                      icon: Icons.add_rounded,
+                      expanded: false,
+                      onPressed: () => _add(context),
+                    ),
                   ],
                 ),
               )

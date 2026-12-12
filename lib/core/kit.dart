@@ -541,6 +541,7 @@ class KitComposer extends StatefulWidget {
     this.chips = const <Widget>[],
     this.banner,
     this.controller,
+    this.autofocus = false,
   });
 
   final ValueChanged<String> onSend;
@@ -553,6 +554,7 @@ class KitComposer extends StatefulWidget {
   final List<Widget> chips;
   final Widget? banner;
   final TextEditingController? controller;
+  final bool autofocus;
 
   @override
   State<KitComposer> createState() => _KitComposerState();
@@ -637,6 +639,7 @@ class _KitComposerState extends State<KitComposer> {
             focusNode: _focus,
             minLines: 1,
             maxLines: 6,
+            autofocus: widget.autofocus,
             textInputAction: TextInputAction.newline,
             style: context.t.bodyLarge,
             decoration: InputDecoration.collapsed(

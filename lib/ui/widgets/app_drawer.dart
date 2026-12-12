@@ -118,11 +118,10 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                                 Expanded(
                                   child: Text(
                                     'Lumen',
-                                    style: appText(
-                                      size: 28,
-                                      weight: FontWeight.w600,
+                                    style: appSerif(
+                                      size: 34,
                                       color: scheme.onSurface,
-                                      letterSpacing: -0.6,
+                                      height: 1.1,
                                     ),
                                   ),
                                 ),

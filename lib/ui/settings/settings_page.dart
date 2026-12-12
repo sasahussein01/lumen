@@ -30,7 +30,6 @@ class SettingsScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool dark = Theme.of(context).brightness == Brightness.dark;
     final bool rtl = Directionality.of(context) == TextDirection.rtl;
     return AppScaffold(
       title: Text(title),
@@ -42,19 +41,7 @@ class SettingsScaffold extends StatelessWidget {
       actions: actions,
       body: ListView(
         padding: const EdgeInsets.only(bottom: 40),
-        children: <Widget>[
-          ...children,
-          const SizedBox(height: 20),
-          Center(
-            child: Text(
-              'Lumen 0.1.0',
-              style: appText(
-                size: 11.5,
-                color: dark ? Palette.textFaint : Palette.textDimLight,
-              ),
-            ),
-          ),
-        ],
+        children: <Widget>[...children, const SizedBox(height: 20)],
       ),
     );
   }
