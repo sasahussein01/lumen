@@ -225,6 +225,19 @@ class L10n {
     'اكتب رسالة، أو / للسياق و @ للمصادر',
     'Message, or use / for context, @ for resources',
   );
+  String get homeWelcome => _s('أهلاً', 'Welcome');
+  String welcomeName(String name) => _s('أهلاً، $name', 'Welcome, $name');
+  String get homeComposerHint => _s('اتكلم مع Lumen...', 'Chat with Lumen...');
+  String get webSearchPill => _s('بحث في الويب', 'Search the web');
+  String get webSearchOn => _s('البحث شغّال', 'Search is on');
+  String get webSearchOff => _s('يدور على الإنترنت', 'Looks things up online');
+  String get voiceMode => _s('كلام مباشر', 'Voice mode');
+  String get dictate => _s('إملاء', 'Dictate');
+  String get attachVideo => _s('فيديو', 'Video');
+  String get micUnavailable => _s(
+    'مفيش صلاحية للمايك على الجهاز ده',
+    'No microphone available on this device',
+  );
   String get greetingMorning => _s('صباح الخير.', 'Good morning.');
   String get greetingToday =>
       _s('إيه اللي في دماغك النهاردة؟', 'What is on your mind today?');

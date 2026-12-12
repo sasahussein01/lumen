@@ -44,6 +44,54 @@ class Palette {
   static const Color borderLight = Color(0xFFB1ADA1);
 }
 
+/// The home screen's own palette, read off the Claude mobile reference he sent
+/// (1080x2400 screenshot): a near-white warm page, a white composer card, and
+/// a pale pill row inside it. These are the reference's values, used only on
+/// that screen, so the rest of the light theme keeps the palette he chose.
+@immutable
+class HomeColors {
+  const HomeColors({
+    required this.page,
+    required this.card,
+    required this.pale,
+    required this.ink,
+    required this.grey,
+    required this.hairline,
+    required this.purple,
+    required this.burst,
+    required this.shadow,
+  });
+
+  final Color page, card, pale, ink, grey, hairline, purple, burst, shadow;
+
+  static HomeColors of(Brightness brightness) =>
+      brightness == Brightness.dark ? dark : light;
+
+  static const HomeColors light = HomeColors(
+    page: Color(0xFFF9F9F7),
+    card: Color(0xFFFFFFFF),
+    pale: Color(0xFFF0EFEB),
+    ink: Color(0xFF262521),
+    grey: Color(0xFF8A8880),
+    hairline: Color(0xFFEFEEE9),
+    purple: Color(0xFF705AE0),
+    burst: Color(0xFFD97757),
+    shadow: Color(0x1A2B2620),
+  );
+
+  static const HomeColors dark = HomeColors(
+    page: Palette.bg,
+    card: Palette.surface,
+    pale: Color(0xFF262422),
+    ink: Palette.text,
+    grey: Color(0xFF9A948A),
+    hairline: Color(0x14FFFFFF),
+    purple: Color(0xFFA695F5),
+    burst: Color(0xFFE08A68),
+    shadow: Color(0x66000000),
+  );
+}
+
 /// Accent seeds from the design system's A2 table. Frost Gray is the default and
 /// the seed the app's own identity is built from; the rest are calmer options.
 const Map<AccentChoice, int> kAccentSeeds = <AccentChoice, int>{

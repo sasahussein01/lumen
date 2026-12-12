@@ -254,6 +254,54 @@ Future<void> _shootLight(
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name.png'));
 }
 
+/// Frames of the home screen at the reference's own shape: 360x800 logical,
+/// captured at 2x, so they line up with the Claude screenshot he sent.
+Future<void> _shootHome(
+  WidgetTester tester,
+  AppState state,
+  String name, {
+  bool light = true,
+  bool arabic = true,
+}) async {
+  tester.view.physicalSize = const Size(720, 1600);
+  tester.view.devicePixelRatio = 2.0;
+  addTearDown(tester.view.reset);
+  final AppSettings s = state.settings.copyWith(
+    themeMode: light ? ThemeMode.light : ThemeMode.dark,
+  );
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildAppTheme(s, light ? Brightness.light : Brightness.dark),
+      locale: Locale(arabic ? 'ar' : 'en'),
+      supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      builder: (BuildContext context, Widget? child) => L10nScope(
+        l10n: L10n(arabic),
+        child: child ?? const SizedBox.shrink(),
+      ),
+      home: HomePage(state: state),
+    ),
+  );
+  await tester.runAsync(() async {
+    final ByteData mark = await rootBundle.load('assets/brand/app-mark.png');
+    await precacheImage(
+      MemoryImage(mark.buffer.asUint8List()),
+      tester.element(find.byType(MaterialApp)),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+  });
+  await tester.pump(const Duration(milliseconds: 800));
+  await expectLater(
+    find.byType(MaterialApp),
+    matchesGoldenFile('goldens/$name.png'),
+  );
+}
+
 void main() {
   setUpAll(_loadFonts);
 
@@ -639,6 +687,36 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/40_home_light.png'),
+    );
+  });
+
+  testWidgets('home claude reference', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shootHome(tester, state, '70_home_claude_ar');
+  });
+
+  testWidgets('home claude reference ltr', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    // The reference is Latin and left-to-right: the same screen with a Latin
+    // name is what the screenshot shows, one to one.
+    state.settings = state.settings.copyWith(userName: 'Mostafa');
+    await _shootHome(tester, state, '71_home_claude_en', arabic: false);
+  });
+
+  testWidgets('home claude reference dark', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shootHome(tester, state, '72_home_claude_dark', light: false);
+  });
+
+  testWidgets('home claude drawer', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shootHome(tester, state, '73_home_claude_drawer_pre');
+    await tester.tap(find.byIcon(Icons.menu_rounded));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/73_home_claude_drawer.png'),
     );
   });
 

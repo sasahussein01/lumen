@@ -15,6 +15,7 @@ class AppScaffold extends StatelessWidget {
     this.bottomBar,
     this.showTopBar = true,
     this.resizeToAvoidBottomInset = true,
+    this.background,
   });
 
   final Widget body;
@@ -25,12 +26,16 @@ class AppScaffold extends StatelessWidget {
   final bool showTopBar;
   final bool resizeToAvoidBottomInset;
 
+  /// Overrides the theme's page colour for screens that carry their own canvas
+  /// (the home screen uses the reference's near-white, not the palette cream).
+  final Color? background;
+
   @override
   Widget build(BuildContext context) {
     final bool dark = Theme.of(context).brightness == Brightness.dark;
     final Color bg = dark ? Palette.bg : Palette.bgLight;
     return Scaffold(
-      backgroundColor: bg,
+      backgroundColor: background ?? bg,
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
       body: SafeArea(
         bottom: true,
