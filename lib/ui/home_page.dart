@@ -427,6 +427,21 @@ class HomePageState extends State<HomePage> with SingleTickerProviderStateMixin 
                     onPickModel: () => ModelSheet.show(context, widget.state),
                     onVoice: () => _voice(sendWhenDone: true),
                     onDictate: () => _voice(sendWhenDone: false),
+                    effort: widget.state.settings.maxTokens <= 1024
+                        ? 0
+                        : (widget.state.settings.maxTokens <= 2560 ? 1 : 2),
+                    onCycleEffort: () {
+                      final int now = widget.state.settings.maxTokens <= 1024
+                          ? 0
+                          : (widget.state.settings.maxTokens <= 2560 ? 1 : 2);
+                      final int next = (now + 1) % 3;
+                      setState(() {});
+                      widget.state.updateSettings(
+                        widget.state.settings.copyWith(
+                          maxTokens: next == 0 ? 800 : (next == 1 ? 2048 : 4096),
+                        ),
+                      );
+                    },
                     attachments: _attachments,
                     onRemoveAttachment: (Attachment a) =>
                         setState(() => _attachments.remove(a)),

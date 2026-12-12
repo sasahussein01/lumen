@@ -635,7 +635,14 @@ class AppState extends ChangeNotifier {
       final ToolCall? call = ToolProtocol.parse(reply.text);
       if (call == null) return;
       final DateTime started = DateTime.now();
+      reply.running = RunningStep(
+        action: call.name,
+        target: _toolTarget(call),
+        startedAt: started,
+      );
+      notifyListeners();
       final String result = await runTool(call.name, call.args);
+      reply.running = null;
       // A voice note the model asked for belongs to this reply.
       final String? note = _pendingVoiceNote;
       if (note != null) {

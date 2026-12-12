@@ -83,6 +83,16 @@ class SourceRef {
   );
 }
 
+/// A step the app is in the middle of: what it is doing and when it started.
+/// It is not stored; it exists so the row can tick while the work happens.
+class RunningStep {
+  RunningStep({required this.action, required this.target, required this.startedAt});
+
+  final String action;
+  final String target;
+  final DateTime startedAt;
+}
+
 class ChatMessage {
   ChatMessage({
     String? id,
@@ -109,6 +119,11 @@ class ChatMessage {
 
   // One local presentation beat. Deliberately not serialized.
   bool showSendMotion = false;
+
+  /// The step being run right now, so the row can show a live timer instead of
+  /// appearing only once it has finished. Not serialized: a reload has no work
+  /// in flight.
+  RunningStep? running;
 
   final List<Attachment> attachments;
   final List<ToolStep> steps;

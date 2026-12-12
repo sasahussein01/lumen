@@ -201,6 +201,23 @@ class L10n {
   String get shareLabel => _s('مشاركة', 'Share');
   String get searchLabel => _s('بحث', 'Search');
   String get thinkLabel => _s('تفكير', 'Think');
+  String get effortFast => _s('سريع', 'Fast');
+  String get effortBalanced => _s('متوازن', 'Balanced');
+  String get effortDeep => _s('عميق', 'Deep');
+  String effortChip(String level) => _s('تفكير $level', 'Effort: $level');
+  String get quickCommands => _s('أوامر سريعة', 'Quick commands');
+  String get quickCommandsChip => _s('أوامر', 'Commands');
+  String get cmdRemind => _s('تذكير', 'Remind me');
+  String get cmdSearch => _s('بحث', 'Search the web');
+  String get cmdVoice => _s('ريكورد', 'Voice note');
+  String get cmdCode => _s('كود', 'Write code');
+  String get cmdSummarize => _s('تلخيص', 'Summarize');
+  String get cmdRemindBody => 'ذكرني ';
+  String get cmdSearchBody => 'دوّر لي على ';
+  String get cmdVoiceBody => 'ابعتلي ريكورد بتقول فيه ';
+  String get cmdCodeBody => 'اكتب لي كود ';
+  String get cmdSummarizeBody => 'لخّص لي ';
+
   String get attachImage => _s('إرفاق صورة', 'Attach image');
   String get attachFile => _s('إرفاق ملف', 'Attach file');
   String get typeMessage => _s('اكتب رسالة', 'Message');

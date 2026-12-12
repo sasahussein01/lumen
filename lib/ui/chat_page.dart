@@ -67,6 +67,24 @@ class _ChatPageState extends State<ChatPage> {
   int _lastTextLength = 0;
   bool _search = false;
   bool _think = false;
+
+  /// 0 quick, 1 balanced, 2 deep. It moves the token budget and, at deep, turns
+  /// the thinking step on. Kept in settings so it survives a restart.
+  int get _effort {
+    final int tokens = widget.state.settings.maxTokens;
+    if (tokens <= 1024) return 0;
+    if (tokens <= 2560) return 1;
+    return 2;
+  }
+
+  void _cycleEffort() {
+    final int next = (_effort + 1) % 3;
+    setState(() => _think = next == 2);
+    final int tokens = next == 0 ? 800 : (next == 1 ? 2048 : 4096);
+    widget.state.updateSettings(
+      widget.state.settings.copyWith(maxTokens: tokens),
+    );
+  }
   final SpeechToText _speech = SpeechToText();
   final TextEditingController _find = TextEditingController();
   final FocusNode _chatFocus = FocusNode();
@@ -1219,6 +1237,8 @@ class _ChatPageState extends State<ChatPage> {
                       searchOn: _search,
                       onToggleSearch: () => setState(() => _search = !_search),
                       listening: _listening,
+                      effort: _effort,
+                      onCycleEffort: _cycleEffort,
                     ),
                   ),
                 ],
@@ -1603,11 +1623,12 @@ class MessageTile extends StatelessWidget {
                 ],
               ),
             ),
-          if (message.steps.isNotEmpty)
+          if (message.steps.isNotEmpty || message.running != null)
             StepGroup(
               steps: message.steps,
               accent: accent,
               onOpenStep: onOpenStep,
+              running: message.running,
             ),
           // A reminder the model just set gets a card of its own, with the
           // time it will ring and a way to drop it, rather than only a line of

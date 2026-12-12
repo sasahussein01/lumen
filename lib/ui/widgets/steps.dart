@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/l10n.dart';
@@ -53,11 +55,15 @@ class StepGroup extends StatefulWidget {
     required this.steps,
     required this.accent,
     this.onOpenStep,
+    this.running,
   });
 
   final List<ToolStep> steps;
   final Color accent;
   final void Function(ToolStep step)? onOpenStep;
+
+  /// The step in flight, if any: its row ticks while the work happens.
+  final RunningStep? running;
 
   @override
   State<StepGroup> createState() => _StepGroupState();
@@ -72,10 +78,15 @@ class _StepGroupState extends State<StepGroup> {
     final bool dark = Theme.of(context).brightness == Brightness.dark;
     final Color fg = dark ? Palette.text : Palette.textLight;
     final Color dim = dark ? Palette.textDim : Palette.textDimLight;
+    final RunningStep? live = widget.running;
+    final int liveMs = live == null
+        ? 0
+        : DateTime.now().difference(live.startedAt).inMilliseconds;
     final int totalMs = widget.steps.fold<int>(
-      0,
-      (int sum, ToolStep s) => sum + s.millis,
-    );
+          0,
+          (int sum, ToolStep s) => sum + s.millis,
+        ) +
+        liveMs;
 
     // The reference look: bare rows on the page, no card, a small chevron on
     // the leading edge, the label, then the elapsed time in grey. Collapsed it
@@ -110,7 +121,17 @@ class _StepGroupState extends State<StepGroup> {
                       color: fg,
                     ),
                   ),
-                  if (!_open && widget.steps.isNotEmpty) ...<Widget>[
+                  if (!_open && live != null) ...<Widget>[
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        stepLabel(live.action),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: appText(size: 12.5, color: dim),
+                      ),
+                    ),
+                  ] else if (!_open && widget.steps.isNotEmpty) ...<Widget>[
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
@@ -131,7 +152,14 @@ class _StepGroupState extends State<StepGroup> {
             alignment: Alignment.topCenter,
             child: _open
                 ? Column(
-                    children: widget.steps.map((ToolStep step) {
+                    children: <Widget>[
+                      if (live != null)
+                        LiveStepRow(
+                          running: live,
+                          dim: dim,
+                          fg: fg,
+                        ),
+                      ...widget.steps.map((ToolStep step) {
                       return InkWell(
                         borderRadius: BorderRadius.circular(10),
                         onTap: widget.onOpenStep == null
@@ -187,9 +215,106 @@ class _StepGroupState extends State<StepGroup> {
                           ),
                         ),
                       );
-                    }).toList(),
+                    }),
+                    ],
                   )
                 : const SizedBox(width: double.infinity),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The row for a step that is still running: the label, a quiet breathing dot
+/// and a timer that ticks once a second, so the work is visible while it
+/// happens instead of appearing only when it is over.
+class LiveStepRow extends StatefulWidget {
+  const LiveStepRow({
+    super.key,
+    required this.running,
+    required this.fg,
+    required this.dim,
+  });
+
+  final RunningStep running;
+  final Color fg;
+  final Color dim;
+
+  @override
+  State<LiveStepRow> createState() => _LiveStepRowState();
+}
+
+class _LiveStepRowState extends State<LiveStepRow> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (Timer _) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final int seconds = DateTime.now()
+        .difference(widget.running.startedAt)
+        .inSeconds;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
+      child: Row(
+        children: <Widget>[
+          SizedBox(
+            width: 16,
+            height: 16,
+            child: Center(
+              child: SizedBox(
+                width: 11,
+                height: 11,
+                child: CircularProgressIndicator(
+                  strokeWidth: 1.6,
+                  color: widget.dim,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              stepLabel(widget.running.action),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: appText(
+                size: 13.5,
+                weight: FontWeight.w500,
+                color: widget.fg,
+              ),
+            ),
+          ),
+          if (widget.running.target.isNotEmpty) ...<Widget>[
+            const SizedBox(width: 6),
+            FileTypeIcon(name: widget.running.target, size: 14),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                widget.running.target,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: appText(size: 12.5, color: widget.dim),
+              ),
+            ),
+          ],
+          const SizedBox(width: 8),
+          Text(
+            L10nScope.of(context).secondsShort(seconds),
+            style: appText(size: 12, color: widget.dim),
           ),
         ],
       ),

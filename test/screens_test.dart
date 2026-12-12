@@ -523,6 +523,65 @@ void main() {
     );
   });
 
+  testWidgets('a step that is still running shows a live timer', (
+    WidgetTester tester,
+  ) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    conv.messages.add(ChatMessage(role: Role.user, text: 'شوف الجيميل'));
+    final ChatMessage reply = ChatMessage(
+      role: Role.assistant,
+      text: 'ببص في الإيميلات دلوقتي',
+    );
+    reply.running = RunningStep(
+      action: 'gmail_search',
+      target: 'inbox',
+      startedAt: DateTime.now().subtract(const Duration(seconds: 4)),
+    );
+    conv.messages.add(reply);
+    await _shoot(
+      tester,
+      state,
+      ChatPage(state: state, conversationId: conv.id),
+      'look_live_step',
+      light: true,
+    );
+  });
+
+  testWidgets('the slash popup sits above the composer', (
+    WidgetTester tester,
+  ) async {
+    final AppState state = await _state(tester);
+    final TextEditingController controller = TextEditingController(text: '/');
+    addTearDown(controller.dispose);
+    await _shoot(
+      tester,
+      state,
+      Scaffold(
+        body: Align(
+          alignment: Alignment.bottomCenter,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: HomeComposer(
+              controller: controller,
+              modelName: 'deepseek-r1',
+              onSend: () {},
+              onStop: () {},
+              onAttach: () {},
+              onPickModel: () {},
+              onVoice: () {},
+              onDictate: () {},
+              effort: 2,
+              onCycleEffort: () {},
+            ),
+          ),
+        ),
+      ),
+      'look_slash',
+      light: true,
+    );
+  });
+
   testWidgets('settings', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     await _shoot(tester, state, SettingsPage(state: state), '03_settings',

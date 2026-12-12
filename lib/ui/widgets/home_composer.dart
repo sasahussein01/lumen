@@ -37,6 +37,8 @@ class HomeComposer extends StatefulWidget {
     this.onToggleSearch,
     this.listening = false,
     this.focusNode,
+    this.effort = 1,
+    this.onCycleEffort,
   });
 
   final TextEditingController controller;
@@ -54,6 +56,10 @@ class HomeComposer extends StatefulWidget {
   final bool searchOn;
   final VoidCallback? onToggleSearch;
   final bool listening;
+
+  /// 0 quick, 1 balanced, 2 deep. The chip in the row shows it and cycles it.
+  final int effort;
+  final VoidCallback? onCycleEffort;
 
   @override
   State<HomeComposer> createState() => _HomeComposerState();
@@ -78,6 +84,72 @@ class _HomeComposerState extends State<HomeComposer> {
 
   bool get _hasText => widget.controller.text.trim().isNotEmpty;
 
+  /// The slash popup is open while he is still typing the command word: one
+  /// line, starting with a slash, no space yet.
+  bool get _slashOpen {
+    final String t = widget.controller.text;
+    return t.startsWith('/') && !t.contains('\n') && !t.contains(' ');
+  }
+
+  String get _slashQuery =>
+      _slashOpen ? widget.controller.text.substring(1).toLowerCase() : '';
+
+  /// The commands the popup offers, filtered by what he has typed after the
+  /// slash. The Arabic word and a short Latin one both match, because his
+  /// keyboard switches languages mid-thought.
+  List<_QuickCommand> _commands(L10n l) {
+    final List<_QuickCommand> all = <_QuickCommand>[
+      _QuickCommand(
+        latin: 'remind',
+        label: l.cmdRemind,
+        body: l.cmdRemindBody,
+        icon: Icons.alarm_rounded,
+      ),
+      _QuickCommand(
+        latin: 'search',
+        label: l.cmdSearch,
+        body: l.cmdSearchBody,
+        icon: Icons.public_rounded,
+      ),
+      _QuickCommand(
+        latin: 'voice',
+        label: l.cmdVoice,
+        body: l.cmdVoiceBody,
+        icon: Icons.graphic_eq_rounded,
+      ),
+      _QuickCommand(
+        latin: 'code',
+        label: l.cmdCode,
+        body: l.cmdCodeBody,
+        icon: Icons.code_rounded,
+      ),
+      _QuickCommand(
+        latin: 'summarize',
+        label: l.cmdSummarize,
+        body: l.cmdSummarizeBody,
+        icon: Icons.summarize_rounded,
+      ),
+    ];
+    final String q = _slashQuery;
+    if (q.isEmpty) return all;
+    return all
+        .where(
+          (c) =>
+              c.label.startsWith(q) ||
+              c.latin.startsWith(q) ||
+              c.latin.contains(q),
+        )
+        .toList();
+  }
+
+  void _insert(String text) {
+    widget.controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    widget.focusNode?.requestFocus();
+  }
+
   @override
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
@@ -85,7 +157,7 @@ class _HomeComposerState extends State<HomeComposer> {
     final bool action = widget.streaming || _hasText;
     final bool listening = widget.listening;
 
-    return AnimatedContainer(
+    final Widget card = AnimatedContainer(
       duration: const Duration(milliseconds: 240),
       curve: Curves.easeOutCubic,
       padding: const EdgeInsets.all(8),
@@ -189,6 +261,35 @@ class _HomeComposerState extends State<HomeComposer> {
               ),
             ),
           ),
+          // The chip row: the effort indicator he can cycle and a way into the
+          // quick commands. Quiet by default, tinted when effort is not the
+          // balanced middle.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+            child: Row(
+              children: <Widget>[
+                _Chip(
+                  icon: Icons.psychology_alt_outlined,
+                  label: l.effortChip(
+                    widget.effort == 0
+                        ? l.effortFast
+                        : (widget.effort == 2 ? l.effortDeep : l.effortBalanced),
+                  ),
+                  on: widget.effort != 1,
+                  colors: h,
+                  onTap: widget.onCycleEffort,
+                ),
+                const SizedBox(width: 6),
+                _Chip(
+                  icon: Icons.terminal_rounded,
+                  label: l.quickCommandsChip,
+                  on: false,
+                  colors: h,
+                  onTap: () => _insert('/'),
+                ),
+              ],
+            ),
+          ),
           // One 44-high row: the drawing is the reference's, the targets are a
           // thumb's. A 44 row plus 8 of padding either side keeps the card at
           // the reference's 140.
@@ -287,6 +388,166 @@ class _HomeComposerState extends State<HomeComposer> {
             ),
           ),
         ],
+      ),
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (_slashOpen)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _QuickCommandSheet(
+              commands: _commands(l),
+              colors: h,
+              onPick: (c) => _insert(c.body),
+            ),
+          ),
+        card,
+      ],
+    );
+  }
+}
+
+/// One entry in the slash popup.
+class _QuickCommand {
+  const _QuickCommand({
+    required this.latin,
+    required this.label,
+    required this.body,
+    required this.icon,
+  });
+
+  final String latin;
+  final String label;
+  final String body;
+  final IconData icon;
+}
+
+/// The popup itself: a rounded card of rows that sits above the composer, one
+/// per command, with the words it will put in the field.
+class _QuickCommandSheet extends StatelessWidget {
+  const _QuickCommandSheet({
+    required this.commands,
+    required this.colors,
+    required this.onPick,
+  });
+
+  final List<_QuickCommand> commands;
+  final HomeColors colors;
+  final void Function(_QuickCommand command) onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    if (commands.isEmpty) return const SizedBox.shrink();
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.ink.withValues(alpha: 0.08)),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: colors.shadow,
+            blurRadius: 24,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          for (int i = 0; i < commands.length; i++)
+            InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => onPick(commands[i]),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 11,
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Icon(commands[i].icon, size: 17, color: colors.signal),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        commands[i].label,
+                        style: appText(
+                          size: 14,
+                          weight: FontWeight.w600,
+                          color: colors.ink,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      commands[i].body.trim(),
+                      style: appText(size: 11.5, color: colors.grey),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A small chip: quiet outline when off, tinted when it is carrying a state.
+class _Chip extends StatelessWidget {
+  const _Chip({
+    required this.icon,
+    required this.label,
+    required this.on,
+    required this.colors,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool on;
+  final HomeColors colors;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap == null
+          ? null
+          : () {
+              HapticFeedback.selectionClick();
+              onTap!();
+            },
+      child: Container(
+        height: 30,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: on
+              ? colors.signal.withValues(alpha: 0.14)
+              : colors.pale,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: on
+                ? colors.signal.withValues(alpha: 0.38)
+                : Colors.transparent,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(icon, size: 14, color: on ? colors.signal : colors.grey),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: appText(
+                size: 12,
+                weight: FontWeight.w600,
+                color: on ? colors.signal : colors.grey,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
