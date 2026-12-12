@@ -550,9 +550,11 @@ class _DataPageState extends State<DataPage> {
   }
 
   String get _size {
-    if (_bytes < 1024) return '$_bytes B';
-    if (_bytes < 1024 * 1024) return '${(_bytes / 1024).toStringAsFixed(1)} KB';
-    return '${(_bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    if (_bytes < 1024) return '\u2066$_bytes B\u2069';
+    if (_bytes < 1024 * 1024) {
+      return '\u2066${(_bytes / 1024).toStringAsFixed(1)} KB\u2069';
+    }
+    return '\u2066${(_bytes / (1024 * 1024)).toStringAsFixed(1)} MB\u2069';
   }
 
   Future<bool> _confirm(String title, String message) async {

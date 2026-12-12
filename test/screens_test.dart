@@ -15,6 +15,7 @@ import 'package:lumen/state/app_state.dart';
 import 'package:lumen/ui/chat_page.dart';
 import 'package:lumen/ui/onboarding.dart';
 import 'package:lumen/ui/widgets/file_icons.dart';
+import 'package:lumen/ui/widgets/steps.dart';
 import 'package:lumen/ui/home_page.dart';
 import 'package:lumen/ui/profile_page.dart';
 import 'package:lumen/ui/settings/models_page.dart';
@@ -387,6 +388,182 @@ void main() {
       ChatPage(state: state, conversationId: state.conversations.first.id),
       '20_chat_landscape',
       logical: const Size(780, 380),
+    );
+  });
+
+  // ---- tour frames (Arabic), one PNG per screen -------------------------
+
+  testWidgets('tour onboarding 2', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(
+        state,
+        OnboardingPage(
+          accent: accentColorOf(state.settings.accent),
+          onDone: () {},
+          onLanguage: (String code) {},
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.textContaining('التالي').first);
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/30_onboarding2.png'),
+    );
+  });
+
+  testWidgets('tour onboarding 3', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(
+        state,
+        OnboardingPage(
+          accent: accentColorOf(state.settings.accent),
+          onDone: () {},
+          onLanguage: (String code) {},
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.textContaining('التالي').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('التالي').first);
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/31_onboarding3.png'),
+    );
+  });
+
+  testWidgets('tour drawer', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(
+        state,
+        Material(
+          type: MaterialType.transparency,
+          child: HomePage(state: state),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.byIcon(Icons.menu_rounded).first);
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/32_drawer.png'),
+    );
+  });
+
+  testWidgets('tour step sheet', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(
+        state,
+        ChatPage(state: state, conversationId: state.conversations.first.id),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 700));
+    final BuildContext ctx = tester.element(find.byType(ChatPage));
+    showStepDetail(
+      ctx,
+      step: ToolStep(action: "Write", target: "car_game.html", millis: 5060),
+      content: 'void main() {\n  runApp(const Lumen());\n}',
+      accent: accentColorOf(state.settings.accent),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/33_step_sheet.png'),
+    );
+  });
+
+  testWidgets('tour chat scrolled', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(
+        state,
+        ChatPage(state: state, conversationId: state.conversations.first.id),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.drag(find.byType(ListView), const Offset(0, 500));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/34_chat_scrolled.png'),
+    );
+  });
+
+  testWidgets('tour behavior', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shoot(tester, state, BehaviorPage(state: state), '35_behavior');
+  });
+
+  testWidgets('tour prompts', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shoot(tester, state, PromptsPage(state: state), '36_prompts');
+  });
+
+  testWidgets('tour attachments', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shoot(tester, state, AttachmentsPage(state: state), '37_attachments');
+  });
+
+  testWidgets('tour data', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shoot(tester, state, DataPage(state: state), '38_data');
+  });
+
+  testWidgets('tour about', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shoot(tester, state, const AboutPage(), '39_about');
+  });
+
+  testWidgets('tour home light', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    state.settings = state.settings.copyWith(themeMode: ThemeMode.light);
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    final AppSettings s = state.settings;
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildAppTheme(s, Brightness.light),
+        locale: const Locale('ar'),
+        supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
+        localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        builder: (BuildContext context, Widget? child) =>
+            L10nScope(l10n: const L10n(true), child: child ?? const SizedBox.shrink()),
+        home: HomePage(state: state),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 700));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/40_home_light.png'),
     );
   });
 }

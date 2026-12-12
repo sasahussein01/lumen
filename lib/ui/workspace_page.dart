@@ -167,7 +167,7 @@ class WorkspacePage extends StatelessWidget {
                       ),
                     ),
                     subtitle: Text(
-                      _size(bytes),
+                      '\u2066${_size(bytes)}\u2069',
                       style: appText(
                         size: 12,
                         color: scheme.onSurface.withValues(alpha: 0.5),
