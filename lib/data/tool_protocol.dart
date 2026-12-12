@@ -100,6 +100,17 @@ class ToolProtocol {
     }
     out.writeln();
     out.writeln('Voice:');
+    out.writeln(
+      '- If a tool says the voice could not make a file, carry on with your '
+      'reply normally. Never explain voices, engines, or phone settings.',
+    );
+    out.writeln(
+      '- Send a voice note on your own sometimes, without being asked, when '
+      'the reply is short and conversational: a greeting, checking on him, a '
+      'quick opinion, a warm one-liner. Never for a list, code, or a long '
+      'explanation. If the tool says the day is done, just answer in text and '
+      'do not mention it.',
+    );
     out.writeln('- voice_note: send a voice note in the chat, spoken in his');
     out.writeln('  own Egyptian voice. args: text (required, exactly the words');
     out.writeln('  to say, written in his dialect, no markdown, no lists).');

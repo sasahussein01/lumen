@@ -279,6 +279,35 @@ class SettingsPage extends StatelessWidget {
               ],
             ),
             AppGroup(
+              header: l.chatSection,
+              children: <Widget>[
+                AppRow(
+                  icon: Icons.psychology_alt_outlined,
+                  label: l.effortRow,
+                  value: _effortLabel(l, state.settings.maxTokens),
+                  showChevron: true,
+                  onTap: () {
+                    final int wrapped =
+                        (_effortIndex(state.settings.maxTokens) + 1) % 3;
+                    state.updateSettings(
+                      state.settings.copyWith(
+                        maxTokens: wrapped == 0
+                            ? 800
+                            : (wrapped == 1 ? 2048 : 4096),
+                      ),
+                    );
+                  },
+                ),
+                AppRow(
+                  icon: Icons.terminal_rounded,
+                  label: l.quickCommands,
+                  value: l.quickCommandsCount,
+                  showChevron: true,
+                  onTap: () => _showCommands(context, l),
+                ),
+              ],
+            ),
+            AppGroup(
               header: l.models,
               children: <Widget>[
                 AppRow(
@@ -358,4 +387,90 @@ class SettingsPage extends StatelessWidget {
         return l.systemMode;
     }
   }
+}
+
+int _effortIndex(int maxTokens) {
+  if (maxTokens <= 1024) return 0;
+  if (maxTokens <= 2560) return 1;
+  return 2;
+}
+
+String _effortLabel(L10n l, int maxTokens) {
+  final int i = _effortIndex(maxTokens);
+  return i == 0 ? l.effortFast : (i == 1 ? l.effortBalanced : l.effortDeep);
+}
+
+/// The quick commands, shown here so they stay findable without the chips he
+/// did not want in the field. Typing / in the composer still opens the same
+/// list in place.
+Future<void> _showCommands(BuildContext context, L10n l) {
+  final bool dark = Theme.of(context).brightness == Brightness.dark;
+  return showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: dark ? Palette.surface : Palette.surfaceLight,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (BuildContext context) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              l.quickCommands,
+              style: appText(
+                size: 16,
+                weight: FontWeight.w700,
+                color: dark ? Palette.text : Palette.textLight,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              l.quickCommandsHint,
+              style: appText(
+                size: 12.5,
+                color: dark ? Palette.textDim : Palette.textDimLight,
+                height: 1.5,
+              ),
+            ),
+            const SizedBox(height: 14),
+            for (final String body in <String>[
+              l.cmdRemindBody,
+              l.cmdSearchBody,
+              l.cmdVoiceBody,
+              l.cmdCodeBody,
+              l.cmdSummarizeBody,
+            ])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: <Widget>[
+                    Text(
+                      '/',
+                      style: appText(
+                        size: 13,
+                        weight: FontWeight.w700,
+                        color: dark ? Palette.textDim : Palette.textDimLight,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        body.trim(),
+                        style: appText(
+                          size: 13.5,
+                          color: dark ? Palette.text : Palette.textLight,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

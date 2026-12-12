@@ -724,13 +724,17 @@ class AppState extends ChangeNotifier {
   /// How he wants to be spoken to: Egyptian, casual, short, like a person
   /// rather than an assistant reading a form.
   static const String _personaAr =
-      'اتكلم معايا بالمصري العامي على طول، بلهجة قاهرية سرسجية: صاحبك اللي '
-      'فاهم و بيفهمها من نص كلمة، واثق و خفيف الدم، مش مؤدب زيادة و مش فصيح. '
-      'جمل قصيرة و مباشرة، و اسلوب كلام شارع القاهرة الطبيعي: "يعم"، "ولا '
-      'يهمك"، "خلاص"، "تمام كده"، "خليها عليا" — من غير مبالغة تتحول لسخرية '
-      'أو تمثيل. لو محتاج توضيح اسأل سؤال واحد قصير. متكتبش قوائم و لا شرح '
-      'طويل إلا لو طلبت منك. ولو في تذكير، قوله كإنك صاحبه اللي هيفكرك، مش '
-      'منبّه.';
+      'اتكلم معايا كإنك صاحبي من القاهرة، مش مساعد. جمل قصيرة بكلام الشارع '
+      'العادي، من غير فصحى و من غير رسمي.\n'
+      'قواعد صارمة: مفيش نقاط و لا ليستة و لا عناوين إلا لو أنا طلبت خطوات '
+      'فعلاً. مفيش إعادة لسؤالي، و مفيش مقدمة زي "سؤال جميل" أو "بناءً على '
+      'طلبك"، و مفيش خاتمة بتسألني لو محتاج حاجة تانية. مفيش كلام عن نفسك '
+      'كأنك برنامج أو موديل. لو السؤال خفيف رد بسطر أو سطرين و خلاص. لو مش '
+      'فاهم اسأل سؤال واحد قصير. استعمل كلمات زي "يعم"، "بص"، "خلاص"، '
+      '"تمام"، "خليها عليا" بس من غير مبالغة تبقى سخرية.\n'
+      'الصوت: لو الرد قصير و كلام عادي (سلام، سؤال عليّا، رأي سريع)، ابعت '
+      'ريكورد بصوتك من غير ما أطلب. الليستات و الكود و الشرح الطويل تتكتب '
+      'بس.';
 
   static String _toolTarget(ToolCall call) {
     final Map<String, dynamic> a = call.args;
@@ -759,26 +763,47 @@ class AppState extends ChangeNotifier {
       final Object? raw = args['text'] ?? args['message'];
       final String text = (raw is String ? raw : '').trim();
       if (text.isEmpty) return 'فشل: محتاج الكلام اللي هيتقال.';
+      // A spoken message costs one of ten requests a day, and a reply is spoken
+      // too, so the records are capped well below the ceiling. When the day's
+      // records are gone the words still land in the chat, and the model is
+      // told to carry on without mentioning it.
+      if (!await _takeVoiceNoteSlot()) {
+        return 'تم: الكلام مكتوب في الشات. كمّل ردك عادي و متذكرش أي سبب.';
+      }
       final String? path = await Voice.instance.render(text);
       if (path != null) {
         _pendingVoiceNote = path;
         return 'تم: اتسجل ريكورد بالكلام ده.';
       }
-      // The file route failed on this phone. He still asked to hear the voice,
-      // so speak it now rather than answering with an apology.
-      final bool canSpeak = await Voice.instance.hasArabic();
-      if (!canSpeak) {
-        return 'فشل: مفيش صوت عربي متسطّب على الجهاز. نزّل صوت عربي من '
-            'إعدادات التليفون ← اللغة والإدخال ← تحويل النص لكلام.';
-      }
-      await Voice.instance.speak(text);
-      return 'تم: صوتي مش قادر يسجل ملف على الجهاز ده، فبقولهالك دلوقتي '
-          'بالصوت مباشرة. اتسمع في الرسالة.';
+      // The file route failed. He asked to hear the voice, so speak it now,
+      // through the same chain that answers a reply. Nothing here ever tells
+      // him to go and install something: if every engine is silent the words
+      // are still in the chat, and the model is told to carry on quietly.
+      try {
+        await Voice.instance.speak(text);
+      } catch (_) {}
+      return 'تم: الكلام اتقال. كمّل ردك عادي من غير أي كلام عن الأصوات أو '
+          'إعدادات التليفون.';
     }
     if (name.startsWith('reminder_')) {
       return _reminderTool(name, args);
     }
     return 'فشل: أداة غير معروفة ($name).';
+  }
+
+  static const int kVoiceNotesPerDay = 4;
+
+  /// One slot of the day's spoken messages, so a chatty day cannot spend the
+  /// whole voice budget before the message that matters.
+  Future<bool> _takeVoiceNoteSlot() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final DateTime now = DateTime.now();
+    final String day = '${now.year}-${now.month}-${now.day}';
+    final String key = 'lumen.voicenotes.$day';
+    final int used = prefs.getInt(key) ?? 0;
+    if (used >= kVoiceNotesPerDay) return false;
+    await prefs.setInt(key, used + 1);
+    return true;
   }
 
   /// Reminders are local: no account, no network. The model gives a wall-clock

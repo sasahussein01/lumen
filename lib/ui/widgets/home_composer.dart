@@ -261,35 +261,6 @@ class _HomeComposerState extends State<HomeComposer> {
               ),
             ),
           ),
-          // The chip row: the effort indicator he can cycle and a way into the
-          // quick commands. Quiet by default, tinted when effort is not the
-          // balanced middle.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-            child: Row(
-              children: <Widget>[
-                _Chip(
-                  icon: Icons.psychology_alt_outlined,
-                  label: l.effortChip(
-                    widget.effort == 0
-                        ? l.effortFast
-                        : (widget.effort == 2 ? l.effortDeep : l.effortBalanced),
-                  ),
-                  on: widget.effort != 1,
-                  colors: h,
-                  onTap: widget.onCycleEffort,
-                ),
-                const SizedBox(width: 6),
-                _Chip(
-                  icon: Icons.terminal_rounded,
-                  label: l.quickCommandsChip,
-                  on: false,
-                  colors: h,
-                  onTap: () => _insert('/'),
-                ),
-              ],
-            ),
-          ),
           // One 44-high row: the drawing is the reference's, the targets are a
           // thumb's. A 44 row plus 8 of padding either side keeps the card at
           // the reference's 140.
@@ -489,65 +460,6 @@ class _QuickCommandSheet extends StatelessWidget {
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// A small chip: quiet outline when off, tinted when it is carrying a state.
-class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.icon,
-    required this.label,
-    required this.on,
-    required this.colors,
-    this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool on;
-  final HomeColors colors;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap == null
-          ? null
-          : () {
-              HapticFeedback.selectionClick();
-              onTap!();
-            },
-      child: Container(
-        height: 30,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          color: on
-              ? colors.signal.withValues(alpha: 0.14)
-              : colors.pale,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: on
-                ? colors.signal.withValues(alpha: 0.38)
-                : Colors.transparent,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(icon, size: 14, color: on ? colors.signal : colors.grey),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: appText(
-                size: 12,
-                weight: FontWeight.w600,
-                color: on ? colors.signal : colors.grey,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

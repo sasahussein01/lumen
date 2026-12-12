@@ -212,6 +212,13 @@ class L10n {
   String get effortBalanced => _s('متوازن', 'Balanced');
   String get effortDeep => _s('عميق', 'Deep');
   String effortChip(String level) => _s('تفكير $level', 'Effort: $level');
+  String get chatSection => _s('المحادثة', 'Chat');
+  String get effortRow => _s('قوة الرد', 'Reply effort');
+  String get quickCommandsCount => _s('٥ أوامر', '5');
+  String get quickCommandsHint => _s(
+    'اكتب / في خانة الكتابة وتطلعلك القايمة على طول.',
+    'Type / in the message field and the same list appears.',
+  );
   String get quickCommands => _s('أوامر سريعة', 'Quick commands');
   String get quickCommandsChip => _s('أوامر', 'Commands');
   String get cmdRemind => _s('تذكير', 'Remind me');
@@ -444,7 +451,7 @@ class L10n {
   );
   String get voiceRow => _s('صوت التطبيق', 'App voice');
   String get voiceRowNote => _s(
-    'دوس تسمع صوت تليفونك. لو مفيش صوت، نزّل صوت عربي من إعدادات الجهاز.',
+    'دوس تسمع الصوت اللي شغال دلوقتي.',
     'Tap to hear the phone voice. If nothing plays, install an Arabic voice in the device settings.',
   );
   String get voiceModelTitle => _s('صوت Lumen', 'Lumen voice');
@@ -499,7 +506,7 @@ class L10n {
   String get voiceTestArabicYes =>
       _s('المحرك بيقول إن العربي متاح.', 'The engine reports Arabic as available.');
   String get voiceTestArabicNo => _s(
-    'مفيش صوت عربي متسطّب. نزّله من إعدادات الجهاز ← تحويل النص لكلام.',
+    'مفيش صوت شغال دلوقتي. جرّب تاني بعد شوية.',
     'No Arabic voice installed. Add one in the device text-to-speech settings.',
   );
   String get voiceTestOnline => _s('الصوت المصري الأونلاين', 'Egyptian online voice');

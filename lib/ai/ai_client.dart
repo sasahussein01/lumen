@@ -150,6 +150,11 @@ class HttpAiClient {
             'generationConfig': <String, dynamic>{
               'temperature': temperature,
               'maxOutputTokens': maxTokens,
+              // On the quick and balanced settings the model was spending most
+              // of its tokens thinking before it said anything. The deep
+              // setting keeps its budget.
+              if (maxTokens < 4096)
+                'thinkingConfig': <String, dynamic>{'thinkingBudget': 0},
             },
           }),
         ),
