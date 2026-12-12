@@ -424,6 +424,28 @@ class L10n {
     'دوس تسمع صوت تليفونك. لو مفيش صوت، نزّل صوت عربي من إعدادات الجهاز.',
     'Tap to hear the phone voice. If nothing plays, install an Arabic voice in the device settings.',
   );
+  String get voiceTestTitle => _s('اختبار الصوت', 'Voice check');
+  String get voiceTestSpeak => _s('النطق المباشر', 'Speaking out loud');
+  String get voiceTestSpeakOk =>
+      _s('المحرك نطق الكلام، يبقى الصوت شغال.', 'The engine spoke the words.');
+  String get voiceTestRender => _s('تسجيل ملف صوتي', 'Recording to a file');
+  String get voiceTestRenderOk => _s(
+    'اتسجل ملف فعلاً، يبقى الريكورد هيشتغل.',
+    'A file was written, so voice notes will work.',
+  );
+  String get voiceTestArabic => _s('الأصوات العربية', 'Arabic voices');
+  String get voiceTestArabicYes =>
+      _s('المحرك بيقول إن العربي متاح.', 'The engine reports Arabic as available.');
+  String get voiceTestArabicNo => _s(
+    'مفيش صوت عربي متسطّب. نزّله من إعدادات الجهاز ← تحويل النص لكلام.',
+    'No Arabic voice installed. Add one in the device text-to-speech settings.',
+  );
+  String get voiceTestEngine => _s('المحرك', 'Engine');
+  String voiceTestChosen(String code) =>
+      _s('اللغة المستخدمة $code', 'using $code');
+  String get voiceTestHear => _s('سمّعني', 'Hear it');
+  String get voiceTestPlayFile => _s('سمّع الملف', 'Play the file');
+  String get voiceTestAgain => _s('جرّب تاني', 'Run it again');
   String get voiceTest => _s(
     'أهلاً يا مصطفى، ده صوتي على تليفونك. لو سمعتني يبقى كل حاجة تمام.',
     'Hello, this is my voice on your phone.',

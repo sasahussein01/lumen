@@ -15,6 +15,7 @@ import '../widgets/common.dart';
 import 'models_page.dart';
 import 'stats_page.dart';
 import 'reminders_page.dart';
+import 'voice_test_sheet.dart';
 import 'settings_subpages.dart';
 
 /// Shared shell for settings and its sub-pages: flat warm background, slim top
@@ -214,6 +215,12 @@ class SettingsPage extends StatelessWidget {
                       : Voice.instance.language,
                   showChevron: true,
                   onTap: () => Voice.instance.speak(l.voiceTest),
+                ),
+                AppRow(
+                  icon: Icons.health_and_safety_outlined,
+                  label: l.voiceTestTitle,
+                  showChevron: true,
+                  onTap: () => VoiceTestSheet.show(context),
                 ),
               ],
             ),

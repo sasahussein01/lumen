@@ -80,6 +80,69 @@ class Voice {
     await _tts.speak(clean);
   }
 
+  /// Runs the whole path the way a reply does and reports what happened in
+  /// words, so a phone where the voice is silent can be diagnosed from the
+  /// phone itself instead of guessed at.
+  Future<VoiceReport> selfTest() async {
+    final VoiceReport report = VoiceReport();
+    await init();
+    report.chosen = language;
+    try {
+      final Object? engines = await _tts.getEngines;
+      if (engines is List) {
+        for (final Object? e in engines) {
+          if (e is Map && e['name'] != null) {
+            report.engines.add(e['name'].toString());
+          }
+        }
+      }
+    } catch (e) {
+      report.enginesError = e.toString();
+    }
+    try {
+      final Object? voices = await _tts.getVoices;
+      if (voices is List) {
+        for (final Object? v in voices) {
+          if (v is! Map) continue;
+          final String locale = (v['locale'] ?? '').toString();
+          if (locale.toLowerCase().startsWith('ar')) {
+            report.arabicVoices.add(
+              '${v['name'] ?? '?'} ($locale)',
+            );
+          }
+        }
+      }
+    } catch (e) {
+      report.voicesError = e.toString();
+    }
+    try {
+      report.arAvailable = await _tts.isLanguageAvailable('ar');
+      report.arEgAvailable = await _tts.isLanguageAvailable('ar-EG');
+    } catch (e) {
+      report.availabilityError = e.toString();
+    }
+    // Speak first: this is the part that must never be silent.
+    try {
+      await _tts.stop();
+      await _tts.speak('أهلاً يا مصطفى، الصوت شغال.');
+      report.spoke = true;
+    } catch (e) {
+      report.speakError = e.toString();
+    }
+    // Then the file route the voice notes use.
+    try {
+      final String? path = await render('ده اختبار التسجيل، لو سمعته يبقى الريكورد شغال.');
+      if (path == null) {
+        report.renderError = 'المحرك رفض يكتب ملف تسجيل.';
+      } else {
+        report.renderPath = path;
+      }
+    } catch (e) {
+      report.renderError = e.toString();
+    }
+    return report;
+  }
+
   /// What the engine can actually do on this phone, for the settings row and
   /// for diagnosing a phone where the voice does not come out.
   Future<Map<String, Object>> diagnose() async {
@@ -185,4 +248,25 @@ class Voice {
     out = out.replaceAll(RegExp(r'\n{3,}'), '\n\n');
     return out.trim();
   }
+}
+
+/// The result of [Voice.selfTest], one line per thing that could be wrong.
+class VoiceReport {
+  final List<String> engines = <String>[];
+  final List<String> arabicVoices = <String>[];
+  String chosen = 'ar';
+  bool? arAvailable;
+  bool? arEgAvailable;
+  bool spoke = false;
+  String? renderPath;
+  String? enginesError;
+  String? voicesError;
+  String? availabilityError;
+  String? speakError;
+  String? renderError;
+
+  bool get renderWorks => renderPath != null;
+  bool get anyArabic => arabicVoices.isNotEmpty ||
+      arAvailable == true ||
+      arEgAvailable == true;
 }
