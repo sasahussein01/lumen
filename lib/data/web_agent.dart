@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' show Random;
 import 'dart:ui' show Color;
 
 import 'package:webview_flutter/webview_flutter.dart';
@@ -106,6 +107,28 @@ class WebAgent {
   bool cancelled = false;
 
   WebViewController get controller => _web ??= _make();
+
+  /// The site being worked on, for saving a login against it.
+  String get host {
+    try {
+      return Uri.parse(url).host;
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /// A password the app made up, so a new account never reuses his own. Never
+  /// shown to the model; the page gets it through fillPassword.
+  static String generatePassword() {
+    const String alphabet =
+        'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final Random rnd = Random.secure();
+    final StringBuffer out = StringBuffer();
+    for (int i = 0; i < 18; i++) {
+      out.write(alphabet[rnd.nextInt(alphabet.length)]);
+    }
+    return out.toString();
+  }
 
   bool get attached => _attached;
 

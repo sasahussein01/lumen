@@ -983,6 +983,18 @@ class AppState extends ChangeNotifier {
         case 'web_scroll':
           await agent.scroll((args['direction'] ?? 'down').toString());
           return await _webResult(agent, await agent.settle(waitMs: 300));
+        case 'web_signup':
+          return await _signupProfile(args);
+        case 'web_fill_password':
+          final int i = _asIndex(args['index']);
+          final SavedLogin? saved =
+              await SavedLogins.instance.get(WebAgent.instance.host);
+          if (saved == null) {
+            return 'فشل: مفيش باسورد محفوظ للموقع ده. اعمل web_signup الأول.';
+          }
+          final String typed = await agent.type(i, saved.password);
+          if (typed != 'typed') return 'فشل: مفيش خانة باسورد بالرقم $i.';
+          return 'اتكتب الباسورد. متطلبوش مني و متقولوش في الشات.';
         case 'web_back':
           _agentNote('برجع لصفحة ورا');
           await agent.back();
@@ -993,6 +1005,29 @@ class AppState extends ChangeNotifier {
     } catch (e) {
       return 'فشل: المتصفح مردّش ($e). جرّب web_map تاني.';
     }
+  }
+
+  /// The profile a new account is made with: his own email, a name, and a
+  /// password the app generates and keeps. The password goes straight into the
+  /// page, so it never passes through the model or the chat.
+  Future<String> _signupProfile(Map<String, dynamic> args) async {
+    final String host = WebAgent.instance.host;
+    if (host.isEmpty) return 'فشل: مفيش صفحة مفتوحة. اعمل web_open الأول.';
+    final String email =
+        (args['email'] ?? await links.googleEmail ?? '').toString().trim();
+    if (email.isEmpty) {
+      return 'فشل: مفيش إيميل مربوط. قوله يربط جوجل أو يبعتلك الإيميل.';
+    }
+    final String name = (args['name'] ?? 'Mostafa Desha').toString().trim();
+    final String password = WebAgent.generatePassword();
+    await SavedLogins.instance.save(
+      SavedLogin(host: host, username: email, password: password),
+    );
+    notifyListeners();
+    return 'الإيميل: $email\nالاسم: $name\n'
+        'الباسورد اتولد و اتخزن مشفر على الموبايل باسم الموقع $host.\n'
+        'اكتب الإيميل بـ web_type، و الباسورد بـ web_fill_password على رقم خانة '
+        'الباسورد. متطلبش الباسورد مني و متكتبهوش في الشات.';
   }
 
   static int _asIndex(Object? raw) {

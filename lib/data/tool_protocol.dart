@@ -106,6 +106,9 @@ class ToolProtocol {
     out.writeln('- web_type: اكتب في خانة بالرقم. args: index, text.');
     out.writeln('- web_submit: ابعت الفورم اللي فيه العنصر. args: index.');
     out.writeln('- web_scroll: انزل أو اطلع في الصفحة. args: direction (up|down).');
+    out.writeln('- web_signup: جّهز حساب جديد على الموقع اللي مفتوح (إيميله');
+    out.writeln('  المربوط و باسورد متولد و متخزن). args: name (اختياري).');
+    out.writeln('- web_fill_password: اكتب الباسورد المحفوظ في خانة. args: index.');
     out.writeln('- web_back: ارجع صفحة ورا.');
     out.writeln('طريقة الشغل: web_open مرة، بعدها web_map و شوف الأرقام، و بعدها');
     out.writeln('خطوة واحدة في كل رد (اضغط أو اكتب أو ابعت). متخمنش رقم عنصر');
@@ -115,8 +118,12 @@ class ToolProtocol {
     out.writeln('لو الصفحة طلبت كابتشا أو كود، التطبيق بيعرضها له و بيكمل لوحده؛');
     out.writeln('متقولش له إنك مش قادر. لو الصفحة فيها دفع أو كارت، وقّف فورًا');
     out.writeln('و قوله إنك مش بتدخل بيانات دفع.');
-    out.writeln('لو عملت حساب جديد، قوله آخر حاجة: اسم الموقع، الإيميل اللي');
-    out.writeln('استعملته، و إن الباسورد محفوظ في المتصفح جوه التطبيق.');
+    out.writeln('لو عملت حساب جديد، آخر سطر في ردك لازم يقول: اسم الموقع،');
+    out.writeln('الإيميل اللي استعملته، و إن الباسورد محفوظ في «المواقع المحفوظة»');
+    out.writeln('جوه التطبيق. متكتبش الباسورد نفسه في الشات أبدًا.');
+    out.writeln('لو الموقع بعت كود تأكيد على الإيميل و جوجل مربوط، دوّر عليه');
+    out.writeln('بـ gmail_search (مثلًا from:الموقع أو subject:verify) و اقراه');
+    out.writeln('بـ gmail_read_message. لو جوجل مش مربوط، سيب التطبيق يسأله.');
     out.writeln();
     out.writeln('Voice:');
     out.writeln(
