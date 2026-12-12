@@ -6,6 +6,7 @@ import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
+import '../backup.dart';
 import '../archive_page.dart';
 import '../starred_page.dart';
 import '../profile_page.dart';
@@ -226,6 +227,24 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                                         ArchivePage(state: widget.state),
                                   ),
                                 );
+                              },
+                            ),
+                            _DrawerRow(
+                              icon: Icons.cloud_upload_outlined,
+                              label: l.backupTitle,
+                              accent: widget.accent,
+                              onTap: () {
+                                widget.onClose();
+                                saveBackup(context, widget.state);
+                              },
+                            ),
+                            _DrawerRow(
+                              icon: Icons.settings_backup_restore_rounded,
+                              label: l.restoreTitle,
+                              accent: widget.accent,
+                              onTap: () {
+                                widget.onClose();
+                                restoreBackup(context, widget.state);
                               },
                             ),
                             _DrawerRow(

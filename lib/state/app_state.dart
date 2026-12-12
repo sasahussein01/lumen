@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -464,6 +465,101 @@ class AppState extends ChangeNotifier {
       workspaceVersion++;
     }
     return steps;
+  }
+
+  /// Rewrites a message he already sent and asks again from that point. The
+  /// old message and everything after it go, so the conversation reads as if
+  /// he had said it that way the first time.
+  Future<void> editAndResend(
+    Conversation conv,
+    String messageId,
+    String text, {
+    bool webSearch = false,
+    bool think = false,
+  }) async {
+    final int index = conv.messages.indexWhere(
+      (ChatMessage m) => m.id == messageId,
+    );
+    if (index < 0) return;
+    final List<Attachment> kept = List<Attachment>.of(
+      conv.messages[index].attachments,
+    );
+    conv.messages.removeRange(index, conv.messages.length);
+    await saveConversation(conv);
+    activeId = conv.id;
+    await send(text, attachments: kept, webSearch: webSearch, think: think);
+  }
+
+  /// Copies one message into another conversation, at the bottom, as a fresh
+  /// message, so rating or deleting it there never touches the original.
+  Future<void> forwardMessage(Conversation target, ChatMessage from) async {
+    final ChatMessage copy = ChatMessage(
+      role: from.role,
+      text: from.text,
+      attachments: List<Attachment>.of(from.attachments),
+      steps: List<ToolStep>.of(from.steps),
+      sources: List<SourceRef>.of(from.sources),
+    );
+    target.messages.add(copy);
+    target.updatedAt = DateTime.now();
+    if (target.title.isEmpty) {
+      final String seed = from.text.trim().isEmpty
+          ? (from.attachments.isEmpty ? 'Lumen' : from.attachments.first.name)
+          : from.text.trim();
+      target.title = seed.length <= 42
+          ? seed
+          : '${seed.substring(0, 42)}\u2026';
+    }
+    _sortConversations();
+    await saveConversation(target);
+    notifyListeners();
+  }
+
+  static const String backupMark = 'lumen.backup';
+
+  /// Every chat in one file he can keep. Settings stay out on purpose, so
+  /// restoring a backup never moves his provider keys or his look.
+  String buildBackup() => jsonEncode(<String, dynamic>{
+    'app': backupMark,
+    'version': 1,
+    'exportedAt': DateTime.now().toIso8601String(),
+    'conversations': conversations
+        .map((Conversation c) => c.toJson())
+        .toList(),
+  });
+
+  /// Merges a backup back in: a chat that is still here is replaced by the
+  /// copy in the file, a chat that was deleted comes back. Returns how many
+  /// chats were read, or -1 when the file is not one of ours.
+  Future<int> restoreBackup(String raw) async {
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(raw);
+    } catch (_) {
+      return -1;
+    }
+    if (decoded is! Map<String, dynamic>) return -1;
+    if (decoded['app'] != backupMark) return -1;
+    final List<dynamic>? list = decoded['conversations'] as List<dynamic>?;
+    if (list == null) return -1;
+    int count = 0;
+    for (final dynamic item in list) {
+      if (item is! Map<String, dynamic>) continue;
+      final Conversation restored = Conversation.fromJson(item);
+      final int index = conversations.indexWhere(
+        (Conversation c) => c.id == restored.id,
+      );
+      if (index >= 0) {
+        conversations[index] = restored;
+      } else {
+        conversations.add(restored);
+      }
+      await repo.saveConversation(restored);
+      count++;
+    }
+    _sortConversations();
+    notifyListeners();
+    return count;
   }
 
   Future<void> retryLast(Conversation conv) async {

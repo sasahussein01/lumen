@@ -2132,6 +2132,122 @@ void _motionTests() {
     );
   });
 
+  testWidgets('edit banner over the composer', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    // A chat that holds one message from him, so the only long press on
+    // screen is the one that offers the edit row.
+    final Conversation conv = state.conversations.firstWhere(
+      (Conversation c) =>
+          c.messages.length == 1 && c.messages.first.role == Role.user,
+    );
+    await _pumpChatLight(tester, state, conv);
+    final Iterable<GestureDetector> presses = tester
+        .widgetList<GestureDetector>(find.byType(GestureDetector))
+        .where((GestureDetector g) => g.onLongPress != null);
+    expect(presses, isNotEmpty);
+    presses.first.onLongPress!.call();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    final ListTile edit = tester.widget<ListTile>(
+      find
+          .ancestor(
+            of: find.text(const L10n(true).editResend),
+            matching: find.byType(ListTile),
+          )
+          .first,
+    );
+    edit.onTap!.call();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 400));
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 200));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/113_edit_banner_light.png'),
+    );
+  });
+
+  testWidgets('forward picker sheet', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    await _pumpChatLight(tester, state, conv);
+    final Finder tile = find
+        .byWidgetPredicate(
+          (Widget w) => w is MessageTile && w.message.text.trim().isNotEmpty,
+        )
+        .first;
+    final GestureDetector press = tester.widget<GestureDetector>(
+      find.ancestor(of: tile, matching: find.byType(GestureDetector)).first,
+    );
+    press.onLongPress!.call();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    final ListTile forward = tester.widget<ListTile>(
+      find
+          .ancestor(
+            of: find.text(const L10n(true).forwardMessage),
+            matching: find.byType(ListTile),
+          )
+          .first,
+    );
+    forward.onTap!.call();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 400));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/114_forward_sheet_light.png'),
+    );
+  });
+
+  testWidgets('a forwarded message lands in the other chat', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation source = state.conversations.first;
+    final ChatMessage picked = source.messages.firstWhere(
+      (ChatMessage m) => m.text.trim().isNotEmpty,
+    );
+    final Conversation target = state.createConversation(open: false);
+    await tester.runAsync(() async {
+      await state.forwardMessage(target, picked);
+    });
+    expect(target.messages.length, 1);
+    expect(target.messages.first.text, picked.text);
+    expect(target.title, isNotEmpty);
+    expect(identical(target.messages.first, picked), isFalse);
+    await _pumpChatLight(tester, state, target);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/115_forwarded_chat_light.png'),
+    );
+  });
+
+  testWidgets('backup and restore', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final int before = state.conversations.length;
+    final String backup = state.buildBackup();
+    expect(backup.contains('lumen.backup'), isTrue);
+    final Conversation doomed = state.conversations.first;
+    final String id = doomed.id;
+    final int messages = doomed.messages.length;
+    await tester.runAsync(() async {
+      await state.deleteConversation(id);
+    });
+    expect(state.conversations.length, before - 1);
+    int restored = 0;
+    await tester.runAsync(() async {
+      restored = await state.restoreBackup(backup);
+    });
+    expect(restored, before);
+    final Conversation back = state.conversations.firstWhere(
+      (Conversation c) => c.id == id,
+    );
+    expect(back.messages.length, messages);
+    int bad = 0;
+    await tester.runAsync(() async {
+      bad = await state.restoreBackup('not a backup at all');
+    });
+    expect(bad, -1);
+  });
+
   testWidgets('composer keeps one shape while replying', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     final Conversation conv = state.conversations.first;

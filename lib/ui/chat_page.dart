@@ -65,6 +65,9 @@ class _ChatPageState extends State<ChatPage> {
   final FlutterTts _tts = FlutterTts();
   bool _listening = false;
 
+  /// The message being rewritten, when the composer is in edit mode.
+  String? _editingId;
+
   Color get _accent => accentColorOf(
     widget.state.settings.accent,
     dark: Theme.of(context).brightness == Brightness.dark,
@@ -247,8 +250,24 @@ class _ChatPageState extends State<ChatPage> {
   void _send() {
     final String text = _controller.text;
     final List<Attachment> attachments = List<Attachment>.of(_attachments);
+    final String? editing = _editingId;
     _controller.clear();
-    setState(_attachments.clear);
+    setState(() {
+      _attachments.clear();
+      _editingId = null;
+    });
+    final Conversation? conv = _conv;
+    if (editing != null && conv != null) {
+      // Sending from edit mode rewrites that message and answers again.
+      widget.state.editAndResend(
+        conv,
+        editing,
+        text,
+        webSearch: _search,
+        think: _think,
+      );
+      return;
+    }
     widget.state.send(
       text,
       attachments: attachments,
@@ -600,6 +619,43 @@ class _ChatPageState extends State<ChatPage> {
                         HapticFeedback.selectionClick();
                       },
                     ),
+                    if (mine)
+                      ListTile(
+                        leading: Icon(
+                          Icons.edit_outlined,
+                          color: scheme.onSurface,
+                        ),
+                        title: Text(
+                          l.editResend,
+                          style: appText(color: scheme.onSurface),
+                        ),
+                        onTap: () {
+                          Navigator.of(sheetContext).pop();
+                          setState(() {
+                            _editingId = message.id;
+                            _controller.text = message.text;
+                            _controller.selection =
+                                TextSelection.collapsed(
+                                  offset: _controller.text.length,
+                                );
+                          });
+                          _chatFocus.requestFocus();
+                        },
+                      ),
+                    ListTile(
+                      leading: Icon(
+                        Icons.forward_rounded,
+                        color: scheme.onSurface,
+                      ),
+                      title: Text(
+                        l.forwardMessage,
+                        style: appText(color: scheme.onSurface),
+                      ),
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        _forwardSheet(message);
+                      },
+                    ),
                     ListTile(
                       leading: Icon(
                         Icons.bookmark_add_outlined,
@@ -681,6 +737,121 @@ class _ChatPageState extends State<ChatPage> {
           ),
         );
       },
+    );
+  }
+
+  /// Picks where a forwarded message should land. Chats already here come
+  /// first, and a fresh one is always one tap away.
+  Future<void> _forwardSheet(ChatMessage message) async {
+    final L10n l = L10nScope.of(context);
+    final List<Conversation> others = widget.state.conversations
+        .where(
+          (Conversation c) => c.id != widget.conversationId && !c.archived,
+        )
+        .toList();
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (BuildContext sheetContext) {
+        final ColorScheme scheme = Theme.of(sheetContext).colorScheme;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Material(
+              color: scheme.surface,
+              borderRadius: BorderRadius.circular(26),
+              clipBehavior: Clip.antiAlias,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.6,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            l.pickChat,
+                            style: appText(
+                              size: 15,
+                              weight: FontWeight.w600,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                        ),
+                      ),
+                      ListTile(
+                        leading: Icon(
+                          Icons.add_comment_outlined,
+                          color: scheme.onSurface,
+                        ),
+                        title: Text(
+                          l.newChat,
+                          style: appText(color: scheme.onSurface),
+                        ),
+                        onTap: () {
+                          Navigator.of(sheetContext).pop();
+                          final Conversation fresh = widget.state
+                              .createConversation(open: false);
+                          widget.state.forwardMessage(fresh, message);
+                          _forwarded(l, fresh);
+                        },
+                      ),
+                      for (final Conversation c in others)
+                        ListTile(
+                          leading: Icon(
+                            Icons.forum_outlined,
+                            color: scheme.onSurface,
+                          ),
+                          title: Text(
+                            c.title.isEmpty ? l.newChat : c.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: appText(color: scheme.onSurface),
+                          ),
+                          onTap: () {
+                            Navigator.of(sheetContext).pop();
+                            widget.state.forwardMessage(c, message);
+                            _forwarded(l, c);
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _forwarded(L10n l, Conversation target) {
+    HapticFeedback.selectionClick();
+    final String title = target.title.isEmpty ? l.newChat : target.title;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('${l.forwardedTo} $title')),
+    );
+  }
+
+  /// A picture he sent opens full screen over the conversation, pinch to zoom.
+  Future<void> _openAttachment(Attachment a) async {
+    if (!a.isImage || !File(a.path).existsSync()) return;
+    HapticFeedback.selectionClick();
+    await Navigator.of(context).push<void>(
+      PageRouteBuilder<void>(
+        opaque: false,
+        barrierColor: const Color(0xEB0E0E0D),
+        transitionDuration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 180),
+        pageBuilder: (BuildContext context, _, _) =>
+            _ImageViewer(path: a.path, name: a.name),
+      ),
     );
   }
 
@@ -822,6 +993,7 @@ class _ChatPageState extends State<ChatPage> {
                                             widget.state.retryLast(conv),
                                         onSaveCode: _saveCode,
                                         onOpenStep: _openStep,
+                                        onOpenAttachment: _openAttachment,
                                         onSpeak: _speak,
                                         onFeedback: (int? value) {
                                           message.feedback = value;
@@ -843,6 +1015,18 @@ class _ChatPageState extends State<ChatPage> {
                   // card, the pale row, the input line, then plus, the model
                   // pill, the mic and the voice circle. Two different fields in
                   // one app was the mistake; there is one.
+                  if (_editingId != null)
+                    _EditBanner(
+                      label: L10nScope.of(context).editingMessage,
+                      cancelLabel: L10nScope.of(context).cancelEdit,
+                      accent: _accent,
+                      onCancel: () {
+                        setState(() {
+                          _editingId = null;
+                          _controller.clear();
+                        });
+                      },
+                    ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
                     child: HomeComposer(
@@ -1091,6 +1275,7 @@ class MessageTile extends StatelessWidget {
     required this.onFeedback,
     required this.onSpeak,
     this.onOpenStep,
+    this.onOpenAttachment,
     this.showAuthor = false,
     this.highlight,
   });
@@ -1102,6 +1287,7 @@ class MessageTile extends StatelessWidget {
   final void Function(int? value) onFeedback;
   final void Function(String text) onSpeak;
   final void Function(ToolStep step)? onOpenStep;
+  final void Function(Attachment attachment)? onOpenAttachment;
   final bool showAuthor;
 
   /// When set and found in the text, the message carries a small accent bar so
@@ -1143,7 +1329,15 @@ class MessageTile extends StatelessWidget {
                         width: 96,
                         height: 96,
                         child: a.isImage && File(a.path).existsSync()
-                            ? Image.file(File(a.path), fit: BoxFit.cover)
+                            ? GestureDetector(
+                                onTap: onOpenAttachment == null
+                                    ? null
+                                    : () => onOpenAttachment!(a),
+                                child: Image.file(
+                                  File(a.path),
+                                  fit: BoxFit.cover,
+                                ),
+                              )
                             : Container(
                                 color: scheme.onSurface.withValues(alpha: 0.06),
                                 child: Icon(
@@ -1706,6 +1900,118 @@ class _FindBar extends StatelessWidget {
             visualDensity: VisualDensity.compact,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Sits just above the composer while a message is being rewritten, so the
+/// next send is obviously an edit and not a new line in the conversation.
+class _EditBanner extends StatelessWidget {
+  const _EditBanner({
+    required this.label,
+    required this.cancelLabel,
+    required this.accent,
+    required this.onCancel,
+  });
+
+  final String label;
+  final String cancelLabel;
+  final Color accent;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 0),
+      child: Container(
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 8, 6),
+        decoration: BoxDecoration(
+          color: dark ? Palette.surfaceAlt : Palette.surfaceLight,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: accent.withValues(alpha: 0.45)),
+        ),
+        child: Row(
+          children: <Widget>[
+            Icon(Icons.edit_outlined, size: 15, color: accent),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                label,
+                style: appText(size: 13, color: scheme.onSurface),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            TextButton(
+              onPressed: onCancel,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 30),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                foregroundColor: accent,
+              ),
+              child: Text(
+                cancelLabel,
+                style: appText(size: 12.5, weight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A picture from the conversation, full screen, over a warm near-black.
+class _ImageViewer extends StatelessWidget {
+  const _ImageViewer({required this.path, required this.name});
+
+  final String path;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        child: Stack(
+          children: <Widget>[
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: () => Navigator.of(context).pop(),
+                child: Center(
+                  child: InteractiveViewer(
+                    minScale: 1,
+                    maxScale: 4,
+                    child: Image.file(File(path), fit: BoxFit.contain),
+                  ),
+                ),
+              ),
+            ),
+            PositionedDirectional(
+              top: 8,
+              end: 12,
+              child: Material(
+                color: const Color(0x33FFFFFF),
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: const Padding(
+                    padding: EdgeInsets.all(10),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: Color(0xFFF4F0E8),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
