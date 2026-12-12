@@ -45,6 +45,7 @@ import 'package:lumen/ui/settings/settings_page.dart';
 import 'package:lumen/ui/settings/voice_picker_sheet.dart';
 import 'package:lumen/ui/settings/terminal_sheet.dart';
 import 'package:lumen/ui/settings/logins_page.dart';
+import 'package:lumen/ui/widgets/agent_card.dart';
 import 'package:lumen/ui/settings/memory_page.dart';
 import 'package:lumen/data/web_reader.dart';
 import 'package:lumen/ui/quran_page.dart';
@@ -785,6 +786,61 @@ void main() {
     await MemoryStore.instance.add('بيشتغل على تطبيق Lumen');
     await MemoryStore.instance.add('مش بيحب الردود الطويلة');
     await _shootLight(tester, state, const MemoryPage(), 'look_memory', pushed: true);
+  });
+
+  testWidgets('the agent working on a page', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shootLight(
+      tester,
+      state,
+      Scaffold(
+        backgroundColor: const Color(0xFFF4F3EE),
+        body: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: <Widget>[
+            AgentCard(
+              step: 'بضغط على Sign up',
+              onCancel: () {},
+              stillPreview: Container(
+                color: const Color(0xFFF7F6F1),
+                alignment: Alignment.topCenter,
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Text(
+                      'aistudio.google.com',
+                      textDirection: TextDirection.ltr,
+                      style: appText(
+                        size: 12,
+                        color: const Color(0xFF8A8578),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Create an API key',
+                      textDirection: TextDirection.ltr,
+                      style: appText(
+                        size: 15,
+                        weight: FontWeight.w700,
+                        color: const Color(0xFF22201D),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            AgentCard(
+              step: 'مستني منك: الموقع طالب كابتشا',
+              paused: true,
+              onCancel: () {},
+              stillPreview: Container(color: const Color(0xFFF7F6F1)),
+            ),
+          ],
+        ),
+      ),
+      'look_agent',
+    );
   });
 
   testWidgets('the logins it holds', (WidgetTester tester) async {

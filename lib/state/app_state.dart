@@ -11,6 +11,7 @@ import '../data/github_tools.dart';
 import '../data/gmail_tools.dart';
 import '../data/links.dart';
 import '../data/memory_store.dart';
+import '../data/web_agent.dart';
 import '../data/web_reader.dart';
 import '../data/prayer_times.dart';
 import '../data/terminal_bridge.dart';
@@ -661,7 +662,13 @@ class AppState extends ChangeNotifier {
     List<AiMessage> wire,
     ProviderConfig provider,
   ) async {
-    for (int round = 0; round < 2; round++) {
+    WebAgent.instance.reset();
+    bool usedWeb = false;
+    // A chat reply gets two tool rounds. A browser task is a chain of small
+    // steps, so it gets the step budget instead, and the same cap stops it.
+    int round = 0;
+    while (round < (usedWeb ? WebAgent.kMaxSteps + 1 : 2)) {
+      round++;
       final ToolCall? call = ToolProtocol.parse(reply.text);
       if (call == null) return;
       final DateTime started = DateTime.now();
@@ -671,6 +678,7 @@ class AppState extends ChangeNotifier {
         startedAt: started,
       );
       notifyListeners();
+      if (call.name.startsWith('web_')) usedWeb = true;
       final String result = await runTool(call.name, call.args);
       reply.running = null;
       // A voice note the model asked for belongs to this reply.
@@ -722,9 +730,14 @@ class AppState extends ChangeNotifier {
         }
       } catch (e) {
         reply.error = e.toString();
-        return;
+        break;
       }
+      if (WebAgent.instance.cancelled) break;
     }
+    agentRunning = false;
+    agentPaused = false;
+    agentStep = '';
+    notifyListeners();
   }
 
   /// How he wants to be spoken to: Egyptian, casual, short, like a person
@@ -751,6 +764,7 @@ class AppState extends ChangeNotifier {
   /// Runs one tool by name against the account it belongs to. Anything without
   /// a linked account says so instead of pretending.
   Future<String> runTool(String name, Map<String, dynamic> args) async {
+    if (name.startsWith('web_')) return _webTool(name, args);
     if (name.startsWith('github_')) {
       final String? token = await links.githubToken;
       if (token == null || token.isEmpty) {
@@ -864,6 +878,33 @@ class AppState extends ChangeNotifier {
   /// Bumped after every terminal run so the UI can show it happened.
   int terminalRuns = 0;
 
+  /// True while the agent is driving a page, so home can show the browser and
+  /// he can watch it work.
+  bool agentRunning = false;
+
+  /// True while the run is waiting on him: a captcha to solve or a code to
+  /// type. The card says so instead of pretending to work.
+  bool agentPaused = false;
+
+  /// What it is doing right now, in one short line.
+  String agentStep = '';
+
+  /// Set by the chat page: puts the live page in front of him so he can clear a
+  /// captcha or type a code, and completes when he is done.
+  Future<void> Function(String site, String reason)? askHumanPage;
+
+  void stopAgent() {
+    WebAgent.instance.cancelled = true;
+    agentStep = '';
+    notifyListeners();
+  }
+
+  void _agentNote(String step, {bool paused = false}) {
+    agentStep = step;
+    agentPaused = paused;
+    notifyListeners();
+  }
+
   Future<bool> _askTerminalApproval(String command) async {
     final Future<bool> Function(String)? ask = askTerminalApproval;
     if (ask == null) return false;
@@ -888,6 +929,111 @@ class AppState extends ChangeNotifier {
     await prefs.setInt(key, used + 1);
     return true;
   }
+
+  /// The agent's hands on the page. Every call is one step, and the step is
+  /// shown in the chat, so a long task looks like watching someone work rather
+  /// than a frozen screen.
+  Future<String> _webTool(String name, Map<String, dynamic> args) async {
+    final WebAgent agent = WebAgent.instance;
+    if (agent.steps >= WebAgent.kMaxSteps) {
+      agentRunning = false;
+      notifyListeners();
+      return 'فشل: خلصت ${WebAgent.kMaxSteps} خطوة على الموقع ده من غير ما أوصل. '
+          'قوله وقفنا فين و اسأله يكمل إزاي.';
+    }
+    if (agent.cancelled) {
+      agentRunning = false;
+      notifyListeners();
+      return 'فشل: هو وقّف المهمة. اسأله لو عايز تكمل.';
+    }
+    agent.steps++;
+    agentRunning = true;
+    try {
+      switch (name) {
+        case 'web_open':
+          final String target = (args['url'] ?? '').toString();
+          _agentNote('بفتح $target');
+          final PageMap page = await agent.open(target);
+          return await _webResult(agent, page);
+        case 'web_map':
+          _agentNote('بقرا الصفحة');
+          return await _webResult(agent, await agent.map());
+        case 'web_click':
+          final int i = _asIndex(args['index']);
+          _agentNote('بضغط عنصر $i');
+          final String r = await agent.click(i);
+          if (r != 'clicked') return 'فشل: مفيش عنصر بالرقم $i. اعمل web_map تاني.';
+          return await _webResult(agent, await agent.settle());
+        case 'web_type':
+          final int i = _asIndex(args['index']);
+          final String text = (args['text'] ?? '').toString();
+          _agentNote('بكتب في الخانة $i');
+          final String r = await agent.type(i, text);
+          if (r == 'not-a-field') {
+            return 'فشل: العنصر $i مش خانة كتابة. اعمل web_map و شوف الأنواع.';
+          }
+          if (r != 'typed') return 'فشل: مفيش عنصر بالرقم $i.';
+          return 'اتكتب. الصفحة زي ما هي، كمّل بضغط أو submit.';
+        case 'web_submit':
+          final int i = _asIndex(args['index']);
+          _agentNote('ببعت الفورم');
+          final String r = await agent.submit(i);
+          if (r == 'no-such-element') return 'فشل: مفيش عنصر بالرقم $i.';
+          return await _webResult(agent, await agent.settle(waitMs: 1600));
+        case 'web_scroll':
+          await agent.scroll((args['direction'] ?? 'down').toString());
+          return await _webResult(agent, await agent.settle(waitMs: 300));
+        case 'web_back':
+          _agentNote('برجع لصفحة ورا');
+          await agent.back();
+          return await _webResult(agent, await agent.settle(waitMs: 900));
+        default:
+          return 'فشل: أداة متصفح مش معروفة: $name';
+      }
+    } catch (e) {
+      return 'فشل: المتصفح مردّش ($e). جرّب web_map تاني.';
+    }
+  }
+
+  static int _asIndex(Object? raw) {
+    if (raw is int) return raw;
+    return int.tryParse(raw?.toString() ?? '') ?? 0;
+  }
+
+  /// What the model gets back after touching the page. A page that demands a
+  /// captcha or a code pauses here and puts it in front of him; only payment
+  /// ends the task outright.
+  Future<String> _webResult(WebAgent agent, PageMap page) async {
+    if (page.blocked) {
+      if (_isPaymentStop(page.stop)) {
+        agentRunning = false;
+        agentStep = '';
+        notifyListeners();
+        return 'STOP: ${page.stop}';
+      }
+      final Future<void> Function(String site, String reason)? ask = askHumanPage;
+      if (ask != null) {
+        _agentNote('مستني منك: ${page.stop}', paused: true);
+        try {
+          await ask(page.url.isEmpty ? agent.url : page.url, page.stop);
+        } catch (_) {}
+        _agentNote('بكمل من نفس المكان', paused: false);
+        final PageMap after = await agent.map();
+        if (!after.blocked) {
+          return 'هو حل اللي كان واقف في طريقي. كمّل من هنا:\n'
+              '${after.describe()}';
+        }
+        agentRunning = false;
+        agentStep = '';
+        notifyListeners();
+        return 'STOP: ${after.stop}';
+      }
+    }
+    return page.describe();
+  }
+
+  static bool _isPaymentStop(String stop) =>
+      stop.contains('دفع') || stop.contains('كارت');
 
   /// Reminders are local: no account, no network. The model gives a wall-clock
   /// time in Cairo and the app schedules the notification on the device.

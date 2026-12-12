@@ -231,6 +231,16 @@ class L10n {
   String get browserUser => _s('اسم المستخدم', 'Username');
   String get browserPass => _s('الباسورد', 'Password');
   String get browserSaved => _s('اتحفظ في تخزين آمن على الموبايل', 'Saved in encrypted storage on the phone');
+  String get agentWorking => _s('شغال على الموقع', 'Working on the page');
+  String get agentCancel => _s('وقّف', 'Stop');
+  String get agentWaitingTitle => _s('محتاجك في حاجة', 'Need you for a second');
+  String get agentDone => _s('خلصت', 'Done');
+  String get agentOpenPage => _s('افتح الصفحة كاملة', 'Open the full page');
+  String get agentWaitingHint => _s(
+    'حل اللي قدامك هنا و اضغط خلصت، و أنا هكمل من نفس المكان.',
+    'Clear what is in front of you here, tap done, and I carry on from the same step.',
+  );
+
   String get loginsTitle => _s('المواقع اللي محفوظ لها دخول', 'Saved logins');
   String get loginsBody => _s(
     'كل موقع حفظت له دخول في المتصفح. الباسوردات متخزنة مشفرة على الموبايل و مش بتتعرض هنا، تقدر تمسح أي واحد.',

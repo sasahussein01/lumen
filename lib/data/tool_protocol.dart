@@ -99,6 +99,25 @@ class ToolProtocol {
       }
     }
     out.writeln();
+    out.writeln('المتصفح (تقدر تنفذ مهمة على أي موقع خطوة بخطوة):');
+    out.writeln('- web_open: افتح لينك أو ابحث. args: url (required).');
+    out.writeln('- web_map: اقرا الصفحة اللي مفتوحة و شوف العناصر المرقّمة.');
+    out.writeln('- web_click: اضغط عنصر بالرقم. args: index (required).');
+    out.writeln('- web_type: اكتب في خانة بالرقم. args: index, text.');
+    out.writeln('- web_submit: ابعت الفورم اللي فيه العنصر. args: index.');
+    out.writeln('- web_scroll: انزل أو اطلع في الصفحة. args: direction (up|down).');
+    out.writeln('- web_back: ارجع صفحة ورا.');
+    out.writeln('طريقة الشغل: web_open مرة، بعدها web_map و شوف الأرقام، و بعدها');
+    out.writeln('خطوة واحدة في كل رد (اضغط أو اكتب أو ابعت). متخمنش رقم عنصر');
+    out.writeln('من غير ما تشوفه في آخر web_map، و لو خطوة فشلت مرتين غيّر');
+    out.writeln('الطريق بدل ما تعيدها. أول ما تلاقي اللي هو طلبه، قوله هو ايه');
+    out.writeln('على طول من غير ما تشرح الخطوات.');
+    out.writeln('لو الصفحة طلبت كابتشا أو كود، التطبيق بيعرضها له و بيكمل لوحده؛');
+    out.writeln('متقولش له إنك مش قادر. لو الصفحة فيها دفع أو كارت، وقّف فورًا');
+    out.writeln('و قوله إنك مش بتدخل بيانات دفع.');
+    out.writeln('لو عملت حساب جديد، قوله آخر حاجة: اسم الموقع، الإيميل اللي');
+    out.writeln('استعملته، و إن الباسورد محفوظ في المتصفح جوه التطبيق.');
+    out.writeln();
     out.writeln('Voice:');
     out.writeln(
       '- If a tool says the voice could not make a file, carry on with your '

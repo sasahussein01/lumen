@@ -22,6 +22,8 @@ import 'widgets/app_shell.dart';
 import 'widgets/common.dart';
 import 'workspace_page.dart';
 import 'settings/models_page.dart';
+import '../data/web_agent.dart';
+import 'widgets/agent_card.dart';
 import 'widgets/home_composer.dart';
 import 'widgets/add_to_chat_sheet.dart';
 import 'widgets/voice_note_sheet.dart';
@@ -94,6 +96,9 @@ class _ChatPageState extends State<ChatPage> {
   bool _listening = false;
   bool _wasStreaming = false;
 
+  /// True while the live page sits in the captcha dialog instead of the card.
+  bool _pageInDialog = false;
+
   /// The message being rewritten, when the composer is in edit mode.
   String? _editingId;
 
@@ -130,6 +135,7 @@ class _ChatPageState extends State<ChatPage> {
     // When he has the "ask before each command" switch on, the terminal tool
     // waits here for his answer instead of running on its own.
     widget.state.askTerminalApproval = _askTerminalApproval;
+    widget.state.askHumanPage = _askHumanPage;
     WidgetsBinding.instance.addPostFrameCallback((_) => _jumpToBottom());
   }
 
@@ -1053,6 +1059,32 @@ class _ChatPageState extends State<ChatPage> {
     );
   }
 
+  /// The run pauses here: the live page goes in front of him so he can clear a
+  /// captcha or type a code, and the agent picks up the same page afterwards
+  /// instead of starting over.
+  Future<void> _askHumanPage(String site, String reason) async {
+    if (!mounted) return;
+    // The page can only be in one widget at a time, so the small card lets go
+    // of it while the dialog holds it.
+    setState(() => _pageInDialog = true);
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    if (!mounted) return;
+    try {
+      await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (BuildContext _) => AgentHumanDialog(
+          site: site,
+          reason: reason,
+          controller: WebAgent.instance.controller,
+          onResume: () async {},
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _pageInDialog = false);
+    }
+  }
+
   /// One command, one yes or no. The command is shown exactly as it will run,
   /// in the same mono face the step detail uses, so nothing is hidden behind a
   /// summary.
@@ -1269,6 +1301,13 @@ class _ChatPageState extends State<ChatPage> {
                           _controller.clear();
                         });
                       },
+                    ),
+                  if (widget.state.agentRunning)
+                    AgentCard(
+                      step: widget.state.agentStep,
+                      paused: widget.state.agentPaused,
+                      showPreview: !_pageInDialog,
+                      onCancel: widget.state.stopAgent,
                     ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
