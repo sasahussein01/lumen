@@ -165,6 +165,25 @@ class AppState extends ChangeNotifier {
     await saveConversation(conv);
   }
 
+  /// Out of the list, still on disk.
+  Future<void> toggleArchive(Conversation conv) async {
+    conv.archived = !conv.archived;
+    await saveConversation(conv);
+  }
+
+  /// Removes one message and keeps the rest of the conversation.
+  Future<void> deleteMessage(Conversation conv, String messageId) async {
+    conv.messages.removeWhere((ChatMessage m) => m.id == messageId);
+    await saveConversation(conv);
+  }
+
+  /// Everything still in the list: archived chats are shown on their own page.
+  List<Conversation> get visibleConversations =>
+      conversations.where((Conversation c) => !c.archived).toList();
+
+  List<Conversation> get archivedConversations =>
+      conversations.where((Conversation c) => c.archived).toList();
+
   /// Keeps what he has typed but not sent, so leaving a chat and coming back
   /// finds the words still there.
   Future<void> setDraft(Conversation conv, String text) async {

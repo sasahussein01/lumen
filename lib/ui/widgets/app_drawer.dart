@@ -6,6 +6,7 @@ import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
+import '../archive_page.dart';
 import '../profile_page.dart';
 import '../settings/models_page.dart';
 import '../settings/settings_page.dart';
@@ -199,6 +200,20 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                               },
                             ),
                             _DrawerRow(
+                              icon: Icons.archive_outlined,
+                              label: l.archiveTitle,
+                              accent: widget.accent,
+                              onTap: () {
+                                widget.onClose();
+                                Navigator.of(context).push<void>(
+                                  GlassPageRoute(
+                                    builder: (BuildContext context) =>
+                                        ArchivePage(state: widget.state),
+                                  ),
+                                );
+                              },
+                            ),
+                            _DrawerRow(
                               icon: Icons.settings_outlined,
                               label: l.settings,
                               accent: widget.accent,
@@ -294,7 +309,7 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                                   ),
                                 ),
                                 Text(
-                                  '${_query.isEmpty ? widget.state.conversations.length : widget.state.conversations.where((Conversation c) => _matches(c, _query)).length}',
+                                  '${_query.isEmpty ? widget.state.visibleConversations.length : widget.state.visibleConversations.where((Conversation c) => _matches(c, _query)).length}',
                                   style: appText(
                                     size: 12.5,
                                     color: scheme.onSurface.withValues(
@@ -477,7 +492,7 @@ class _RecentsList extends StatelessWidget {
   Widget build(BuildContext context) {
     final L10n l = L10nScope.of(context);
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final List<Conversation> hits = state.conversations
+    final List<Conversation> hits = state.visibleConversations
         .where((Conversation c) => _matches(c, query))
         .toList();
     if (hits.isEmpty) {
@@ -656,6 +671,22 @@ Future<void> _chatSheet(
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     state.togglePin(conv);
+                  },
+                ),
+                ListTile(
+                  leading: Icon(
+                    conv.archived
+                        ? Icons.unarchive_outlined
+                        : Icons.archive_outlined,
+                    color: scheme.onSurface,
+                  ),
+                  title: Text(
+                    conv.archived ? l.unarchiveChat : l.archiveChat,
+                    style: appText(color: scheme.onSurface),
+                  ),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    state.toggleArchive(conv);
                   },
                 ),
                 ListTile(

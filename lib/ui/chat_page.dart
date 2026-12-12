@@ -53,6 +53,10 @@ class _ChatPageState extends State<ChatPage> {
   bool _search = false;
   bool _think = false;
   final SpeechToText _speech = SpeechToText();
+  final TextEditingController _find = TextEditingController();
+  final Map<String, GlobalKey> _msgKeys = <String, GlobalKey>{};
+  bool _findOpen = false;
+  int _matchIndex = 0;
   final FlutterTts _tts = FlutterTts();
   bool _listening = false;
 
@@ -97,6 +101,7 @@ class _ChatPageState extends State<ChatPage> {
   void dispose() {
     widget.state.removeListener(_onState);
     _controller.removeListener(_saveDraft);
+    _find.dispose();
     _controller.dispose();
     _scroll.dispose();
     super.dispose();
@@ -388,6 +393,36 @@ class _ChatPageState extends State<ChatPage> {
                   ),
                   ListTile(
                     leading: Icon(
+                      Icons.search_rounded,
+                      color: scheme.onSurface,
+                    ),
+                    title: Text(
+                      l.findInChat,
+                      style: appText(color: scheme.onSurface),
+                    ),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      setState(() => _findOpen = true);
+                    },
+                  ),
+                  ListTile(
+                    leading: Icon(
+                      conv.archived
+                          ? Icons.unarchive_outlined
+                          : Icons.archive_outlined,
+                      color: scheme.onSurface,
+                    ),
+                    title: Text(
+                      conv.archived ? l.unarchiveChat : l.archiveChat,
+                      style: appText(color: scheme.onSurface),
+                    ),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      widget.state.toggleArchive(conv);
+                    },
+                  ),
+                  ListTile(
+                    leading: Icon(
                       Icons.cleaning_services_rounded,
                       color: scheme.onSurface,
                     ),
@@ -434,6 +469,137 @@ class _ChatPageState extends State<ChatPage> {
                     },
                   ),
                 ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  List<ChatMessage> _matches(Conversation conv) {
+    final String q = _find.text.trim().toLowerCase();
+    if (q.isEmpty) return <ChatMessage>[];
+    return conv.messages
+        .where((ChatMessage m) => m.text.toLowerCase().contains(q))
+        .toList();
+  }
+
+  void _jumpTo(int index, Conversation conv) {
+    final List<ChatMessage> hits = _matches(conv);
+    if (hits.isEmpty) return;
+    final int wrapped = ((index % hits.length) + hits.length) % hits.length;
+    setState(() => _matchIndex = wrapped);
+    final BuildContext? target = _msgKeys[hits[wrapped].id]?.currentContext;
+    if (target != null) {
+      Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+        alignment: 0.2,
+      );
+    }
+  }
+
+  /// Long-press on any message: the actions that make sense for it, without
+  /// leaving the conversation.
+  Future<void> _messageSheet(Conversation conv, ChatMessage message) async {
+    final L10n l = L10nScope.of(context);
+    final bool mine = message.role == Role.user;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext sheetContext) {
+        final ColorScheme scheme = Theme.of(sheetContext).colorScheme;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Material(
+              color: scheme.surface,
+              borderRadius: BorderRadius.circular(26),
+              clipBehavior: Clip.antiAlias,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    ListTile(
+                      leading: Icon(
+                        Icons.content_copy_rounded,
+                        color: scheme.onSurface,
+                      ),
+                      title: Text(
+                        l.copy,
+                        style: appText(color: scheme.onSurface),
+                      ),
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        Clipboard.setData(ClipboardData(text: message.text));
+                        HapticFeedback.selectionClick();
+                      },
+                    ),
+                    ListTile(
+                      leading: Icon(
+                        Icons.bookmark_add_outlined,
+                        color: scheme.onSurface,
+                      ),
+                      title: Text(
+                        l.saveToWorkspace,
+                        style: appText(color: scheme.onSurface),
+                      ),
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        _saveCode(message.text, 'md');
+                      },
+                    ),
+                    if (!mine)
+                      ListTile(
+                        leading: Icon(
+                          Icons.volume_up_outlined,
+                          color: scheme.onSurface,
+                        ),
+                        title: Text(
+                          l.speakLabel,
+                          style: appText(color: scheme.onSurface),
+                        ),
+                        onTap: () {
+                          Navigator.of(sheetContext).pop();
+                          _speak(message.text);
+                        },
+                      ),
+                    if (!mine)
+                      ListTile(
+                        leading: Icon(
+                          Icons.refresh_rounded,
+                          color: scheme.onSurface,
+                        ),
+                        title: Text(
+                          l.retryLabel,
+                          style: appText(color: scheme.onSurface),
+                        ),
+                        onTap: () {
+                          Navigator.of(sheetContext).pop();
+                          widget.state.retryLast(conv);
+                        },
+                      ),
+                    ListTile(
+                      leading: Icon(
+                        Icons.delete_outline_rounded,
+                        color: scheme.error,
+                      ),
+                      title: Text(
+                        l.deleteMessage,
+                        style: appText(color: scheme.error),
+                      ),
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        widget.state.deleteMessage(conv, message.id);
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -541,25 +707,57 @@ class _ChatPageState extends State<ChatPage> {
                                   (index == 0 ||
                                       messages[index - 1].role !=
                                           Role.assistant);
+                              final bool newDay =
+                                  index == 0 ||
+                                  !_sameDay(
+                                    messages[index - 1].createdAt,
+                                    message.createdAt,
+                                  );
                               return MessageAppear(
                                 key: ValueKey<String>(message.id),
-                                child: MessageTile(
-                                  message: message,
-                                  accent: _accent,
-                                  showAuthor: firstOfReply,
-                                  highlight: widget.highlight,
-                                  onRetry: () => widget.state.retryLast(conv),
-                                  onSaveCode: _saveCode,
-                                  onOpenStep: _openStep,
-                                  onSpeak: _speak,
-                                  onFeedback: (int? value) {
-                                    message.feedback = value;
-                                    HapticFeedback.selectionClick();
-                                    widget.state.bumpWorkspace();
-                                    // Written to disk so the rating is still there
-                                    // the next time the app opens.
-                                    widget.state.saveConversation(conv);
-                                  },
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: <Widget>[
+                                    if (newDay)
+                                      _DayLabel(
+                                        at: message.createdAt,
+                                        scheme: scheme,
+                                      ),
+                                    GestureDetector(
+                                      key: _msgKeys.putIfAbsent(
+                                        message.id,
+                                        () => GlobalKey(),
+                                      ),
+                                      onLongPress: () {
+                                        HapticFeedback.mediumImpact();
+                                        _messageSheet(conv, message);
+                                      },
+                                      child: MessageTile(
+                                        message: message,
+                                        accent: _accent,
+                                        showAuthor: firstOfReply,
+                                        highlight:
+                                            _findOpen &&
+                                                _find.text.trim().isNotEmpty
+                                            ? _find.text.trim()
+                                            : widget.highlight,
+                                        onRetry: () =>
+                                            widget.state.retryLast(conv),
+                                        onSaveCode: _saveCode,
+                                        onOpenStep: _openStep,
+                                        onSpeak: _speak,
+                                        onFeedback: (int? value) {
+                                          message.feedback = value;
+                                          HapticFeedback.selectionClick();
+                                          widget.state.bumpWorkspace();
+                                          // Written to disk so the rating is still there
+                                          // the next time the app opens.
+                                          widget.state.saveConversation(conv);
+                                        },
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               );
                             },
@@ -627,6 +825,26 @@ class _ChatPageState extends State<ChatPage> {
                   onMore: () => _showMenu(conv),
                 ),
               ),
+              if (_findOpen)
+                Positioned(
+                  top: 78,
+                  left: 14,
+                  right: 14,
+                  child: _FindBar(
+                    controller: _find,
+                    accent: _accent,
+                    count: _matches(conv).length,
+                    index: _matchIndex,
+                    onChanged: () => setState(() => _matchIndex = 0),
+                    onPrev: () => _jumpTo(_matchIndex - 1, conv),
+                    onNext: () => _jumpTo(_matchIndex + 1, conv),
+                    onClose: () => setState(() {
+                      _findOpen = false;
+                      _find.clear();
+                      _matchIndex = 0;
+                    }),
+                  ),
+                ),
             ],
           ),
         );
@@ -1252,6 +1470,157 @@ class _SourcesRow extends StatelessWidget {
                 ),
               );
             }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A day heading between messages: today, yesterday, or the date, so a long
+/// conversation has landmarks instead of one unbroken column.
+class _DayLabel extends StatelessWidget {
+  const _DayLabel({required this.at, required this.scheme});
+
+  final DateTime at;
+  final ColorScheme scheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final L10n l = L10nScope.of(context);
+    final DateTime now = DateTime.now();
+    final DateTime today = DateTime(now.year, now.month, now.day);
+    final DateTime day = DateTime(at.year, at.month, at.day);
+    final int diff = today.difference(day).inDays;
+    final String label = diff == 0
+        ? l.today
+        : (diff == 1 ? l.yesterday : '${at.day}/${at.month}/${at.year}');
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 14),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: scheme.onSurface.withValues(alpha: 0.05),
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Text(
+            label,
+            style: appText(
+              size: 10.5,
+              weight: FontWeight.w600,
+              color: scheme.onSurface.withValues(alpha: 0.45),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The find bar: a query, how many matches it has, and arrows that walk them
+/// in order, wrapping at the ends.
+class _FindBar extends StatelessWidget {
+  const _FindBar({
+    required this.controller,
+    required this.accent,
+    required this.count,
+    required this.index,
+    required this.onChanged,
+    required this.onPrev,
+    required this.onNext,
+    required this.onClose,
+  });
+
+  final TextEditingController controller;
+  final Color accent;
+  final int count;
+  final int index;
+  final VoidCallback onChanged;
+  final VoidCallback onPrev;
+  final VoidCallback onNext;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final L10n l = L10nScope.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final String counter = controller.text.trim().isEmpty
+        ? ''
+        : (count == 0
+              ? l.findNoMatches
+              : '${(index % (count == 0 ? 1 : count)) + 1} ${l.matchOf} $count');
+    return Container(
+      height: 46,
+      padding: const EdgeInsetsDirectional.only(start: 12, end: 6),
+      decoration: BoxDecoration(
+        color: dark ? Palette.surface : Palette.surfaceLight,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: dark ? Palette.stroke : const Color(0x11000000),
+        ),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: dark ? const Color(0x33000000) : const Color(0x14000000),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(
+            Icons.search_rounded,
+            size: 18,
+            color: scheme.onSurface.withValues(alpha: 0.4),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              key: const Key('chat-find'),
+              controller: controller,
+              autofocus: true,
+              onChanged: (_) => onChanged(),
+              style: appText(size: 14, color: scheme.onSurface),
+              cursorColor: accent,
+              decoration: InputDecoration.collapsed(
+                hintText: l.findInChat,
+                hintStyle: appText(
+                  size: 14,
+                  color: scheme.onSurface.withValues(alpha: 0.35),
+                ),
+              ),
+            ),
+          ),
+          if (counter.isNotEmpty)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 6, end: 2),
+              child: Text(
+                counter,
+                style: appText(
+                  size: 11.5,
+                  color: scheme.onSurface.withValues(alpha: 0.45),
+                ),
+              ),
+            ),
+          IconButton(
+            onPressed: count == 0 ? null : onPrev,
+            icon: const Icon(Icons.keyboard_arrow_up_rounded, size: 20),
+            color: scheme.onSurface.withValues(alpha: 0.6),
+            visualDensity: VisualDensity.compact,
+          ),
+          IconButton(
+            onPressed: count == 0 ? null : onNext,
+            icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
+            color: scheme.onSurface.withValues(alpha: 0.6),
+            visualDensity: VisualDensity.compact,
+          ),
+          IconButton(
+            onPressed: onClose,
+            icon: const Icon(Icons.close_rounded, size: 18),
+            color: scheme.onSurface.withValues(alpha: 0.6),
+            visualDensity: VisualDensity.compact,
           ),
         ],
       ),

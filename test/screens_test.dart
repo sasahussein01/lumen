@@ -40,6 +40,7 @@ import 'package:lumen/ui/search_page.dart';
 import 'package:lumen/ui/settings/licenses_page.dart';
 import 'package:lumen/ui/settings/stats_page.dart';
 import 'package:lumen/ui/lock_page.dart';
+import 'package:lumen/ui/archive_page.dart';
 import 'package:lumen/data/app_lock.dart';
 
 const String kSampleReply = '''
@@ -404,6 +405,33 @@ Future<void> _homeState(
     find.byType(MaterialApp),
     matchesGoldenFile('goldens/$name.png'),
   );
+}
+
+Future<void> _pumpChatLight(
+  WidgetTester tester,
+  AppState state,
+  Conversation conv,
+) async {
+  tester.view.physicalSize = const Size(720, 1560);
+  tester.view.devicePixelRatio = 2.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    _host(
+      state,
+      ChatPage(state: state, conversationId: conv.id),
+      light: true,
+      still: true,
+    ),
+  );
+  await tester.runAsync(() async {
+    final ByteData data = await rootBundle.load('assets/brand/app-mark.png');
+    await precacheImage(
+      MemoryImage(data.buffer.asUint8List()),
+      tester.element(find.byType(MaterialApp)),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+  });
+  await tester.pump(const Duration(milliseconds: 900));
 }
 
 void main() {
@@ -1875,6 +1903,18 @@ void _motionTests() {
       state,
       LockPage(lock: lock),
       '98_lock',
+      light: true,
+    );
+  });
+
+  testWidgets('archive page', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    state.conversations.last.archived = true;
+    await _shoot(
+      tester,
+      state,
+      ArchivePage(state: state),
+      '102_archive',
       light: true,
     );
   });

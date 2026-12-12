@@ -192,8 +192,6 @@ class L10n {
   String get errorOccurred => _s('حصل خطأ', 'Something went wrong');
   String get noModelSelected =>
       _s('اختار نموذج من الإعدادات الأول', 'Pick a model in settings first');
-  String get today => _s('النهاردة', 'Today');
-  String get yesterday => _s('امبارح', 'Yesterday');
   String get clearChat => _s('مسح المحادثة', 'Clear chat');
   String get chatDetails => _s('تفاصيل المحادثة', 'Chat details');
   String get chatTitle => _s('العنوان', 'Title');
@@ -247,6 +245,19 @@ class L10n {
       _s('يلا نبني حاجة جديدة.', 'Let us build something new.');
   String get greetingAsk => _s('اسألني أي حاجة.', 'Ask me anything.');
   String get searchChats => _s('ابحث في المحادثات', 'Search chats');
+  String get findInChat => _s('ابحث في المحادثة', 'Find in chat');
+  String get today => _s('النهاردة', 'Today');
+  String get yesterday => _s('امبارح', 'Yesterday');
+  String get findNoMatches => _s('مفيش نتايج', 'No matches');
+  String get matchOf => _s('من', 'of');
+  String get deleteMessage => _s('امسح الرسالة', 'Delete message');
+  String get messageActions => _s('الرسالة', 'Message');
+  String get archiveChat => _s('أرشف المحادثة', 'Archive chat');
+  String get unarchiveChat => _s('رجّعها من الأرشيف', 'Unarchive');
+  String get archiveTitle => _s('الأرشيف', 'Archive');
+  String get archiveEmpty => _s('مفيش محادثات في الأرشيف', 'Nothing archived');
+  String get archivedNote =>
+      _s('المحادثات المؤرشفة مخفية من القايمة', 'Archived chats are hidden from the list');
   String get suggestionExplain => _s('اشرحلي فكرة', 'Explain an idea');
   String get suggestionBuild => _s('ابني صفحة HTML', 'Build an HTML page');
   String get suggestionWrite => _s('اكتبلي رسالة', 'Draft a message');

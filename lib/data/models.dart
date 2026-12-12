@@ -167,6 +167,7 @@ class Conversation {
     this.model = '',
     this.pinned = false,
     this.draft = '',
+    this.archived = false,
   }) : id = id ?? newId(),
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now(),
@@ -186,6 +187,9 @@ class Conversation {
   /// the chat does not throw it away.
   String draft;
 
+  /// Out of the way but not deleted: archived chats live on their own page.
+  bool archived;
+
   ChatMessage? get lastMessage => messages.isEmpty ? null : messages.last;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -198,6 +202,7 @@ class Conversation {
     'model': model,
     'pinned': pinned,
     'draft': draft,
+    'archived': archived,
     'messages': messages.map((ChatMessage m) => m.toJson()).toList(),
   };
 
@@ -211,6 +216,7 @@ class Conversation {
     model: json['model'] as String? ?? '',
     pinned: json['pinned'] as bool? ?? false,
     draft: json['draft'] as String? ?? '',
+    archived: json['archived'] as bool? ?? false,
     messages: (json['messages'] as List<dynamic>? ?? <dynamic>[])
         .map((dynamic e) => ChatMessage.fromJson(e as Map<String, dynamic>))
         .toList(),
