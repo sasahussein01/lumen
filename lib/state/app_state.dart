@@ -758,6 +758,11 @@ class AppState extends ChangeNotifier {
 
   static String _toolTarget(ToolCall call) {
     final Map<String, dynamic> a = call.args;
+    if (call.name.startsWith('web_')) {
+      final Object? url = a['url'];
+      if (url is String && url.isNotEmpty) return url;
+      return WebAgent.instance.host;
+    }
     final Object? path = a['path'] ?? a['repo'] ?? a['query'] ?? a['id'];
     return path == null ? '' : path.toString();
   }
@@ -956,8 +961,9 @@ class AppState extends ChangeNotifier {
     if (agent.steps >= WebAgent.kMaxSteps) {
       agentRunning = false;
       notifyListeners();
-      return 'فشل: خلصت ${WebAgent.kMaxSteps} خطوة على الموقع ده من غير ما أوصل. '
-          'قوله وقفنا فين و اسأله يكمل إزاي.';
+      return 'فشل: وصلنا ${WebAgent.kMaxSteps} خطوة على الموقع ده و لسه ما '
+          'خلصتش. قوله إحنا وقفنا فين، و قوله يقدر يقول «كمّل» و أنا أكمل من '
+          'نفس الصفحة.';
     }
     if (agent.cancelled) {
       agentRunning = false;

@@ -794,6 +794,43 @@ void main() {
     Weather.instance.debugSet(temp: null, weatherCode: null);
   });
 
+  testWidgets('a task on a site, in the chat', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = Conversation(
+      title: 'مفتاح API',
+      messages: <ChatMessage>[
+        ChatMessage(
+          role: Role.user,
+          text: 'روح على موقع و جيب لي مفتاح API',
+        ),
+        ChatMessage(
+          role: Role.assistant,
+          text: 'جبت المفتاح و خزنته، و الحساب اتعمل على aistudio.google.com. '
+              'تقدر تشوفه في مفاتيح API.',
+          steps: <ToolStep>[
+            ToolStep(action: 'web_open', target: 'aistudio.google.com', millis: 2140),
+            ToolStep(action: 'web_map', target: 'aistudio.google.com', millis: 380),
+            ToolStep(action: 'web_click', target: 'aistudio.google.com', millis: 2650),
+            ToolStep(action: 'web_signup', target: 'aistudio.google.com', millis: 210),
+            ToolStep(action: 'web_type', target: 'aistudio.google.com', millis: 320),
+            ToolStep(action: 'web_fill_password', target: 'aistudio.google.com', millis: 300),
+            ToolStep(action: 'web_submit', target: 'aistudio.google.com', millis: 3400),
+            ToolStep(action: 'web_capture_key', target: 'aistudio.google.com', millis: 260),
+          ],
+        ),
+      ],
+    );
+    state.conversations.add(conv);
+    state.activeId = conv.id;
+    await _shoot(
+      tester,
+      state,
+      ChatPage(state: state, conversationId: conv.id),
+      'look_agent_chat',
+      light: true,
+    );
+  });
+
   testWidgets('the quran list', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     await _shootLight(tester, state, const QuranPage(), 'look_quran', pushed: true);

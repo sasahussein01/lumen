@@ -28,6 +28,21 @@ String stepLabel(String action) {
   };
   final String? known = labels[action];
   if (known != null) return known;
+  if (action.startsWith('web_')) {
+    const Map<String, String> web = <String, String>{
+      'web_open': 'فتح الموقع',
+      'web_map': 'قرأ الصفحة',
+      'web_click': 'ضغط',
+      'web_type': 'كتب',
+      'web_submit': 'بعت الفورم',
+      'web_scroll': 'نزل في الصفحة',
+      'web_back': 'رجع لصفحة ورا',
+      'web_signup': 'جهّز حساب',
+      'web_fill_password': 'حط الباسورد',
+      'web_capture_key': 'خد المفتاح',
+    };
+    return web[action] ?? 'اشتغل على الصفحة';
+  }
   if (action.startsWith('gmail_')) return 'عملية على الجيميل';
   if (action.startsWith('github_')) return 'عملية على جيت هاب';
   return action.replaceAll('_', ' ');
@@ -71,6 +86,21 @@ class StepGroup extends StatefulWidget {
 
 class _StepGroupState extends State<StepGroup> {
   bool _open = true;
+
+  /// When every step in the group is on the same site, the site is named once
+  /// in the header instead of on every row.
+  String get _site {
+    final List<ToolStep> web = widget.steps
+        .where((ToolStep s) => s.action.startsWith('web_'))
+        .toList();
+    if (web.isEmpty || web.length != widget.steps.length) return '';
+    final String host = web.first.target;
+    if (host.isEmpty) return '';
+    for (final ToolStep s in web) {
+      if (s.target != host) return '';
+    }
+    return host;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -121,6 +151,18 @@ class _StepGroupState extends State<StepGroup> {
                       color: fg,
                     ),
                   ),
+                  if (_site.isNotEmpty) ...<Widget>[
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        _site,
+                        textDirection: TextDirection.ltr,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: appText(size: 12, color: dim),
+                      ),
+                    ),
+                  ],
                   if (!_open && live != null) ...<Widget>[
                     const SizedBox(width: 8),
                     Flexible(
@@ -193,9 +235,18 @@ class _StepGroupState extends State<StepGroup> {
                                   ),
                                 ),
                               ),
-                              if (step.target.isNotEmpty) ...<Widget>[
+                              if (step.target.isNotEmpty &&
+                                  !(step.action.startsWith('web_') &&
+                                      step.target == _site)) ...<Widget>[
                                 const SizedBox(width: 6),
-                                FileTypeIcon(name: step.target, size: 14),
+                                if (step.action.startsWith('web_'))
+                                  Icon(
+                                    Icons.language_rounded,
+                                    size: 14,
+                                    color: dim,
+                                  )
+                                else
+                                  FileTypeIcon(name: step.target, size: 14),
                                 const SizedBox(width: 5),
                                 Flexible(
                                   child: Text(
