@@ -19,6 +19,7 @@ class LinkStore {
   static const String _kGoogle = 'lumen.google.email';
   static const String _kGoogleAt = 'lumen.google.linked_at';
   static const String _kGithubAt = 'lumen.github.linked_at';
+  static const String _kGoogleToken = 'lumen.google.access_token';
 
   /// A keystore that is missing or unhappy must never take the app down, so
   /// every read and write goes through here and a failure reads as "no link".
@@ -48,6 +49,13 @@ class LinkStore {
   Future<String?> get githubLogin => _read(_kGithubLogin);
   Future<String?> get googleEmail => _read(_kGoogle);
   Future<String?> get googleLinkedAt => _read(_kGoogleAt);
+
+  /// The Gmail access token, kept only while it is fresh enough to use.
+  Future<String?> get googleAccessToken => _read(_kGoogleToken);
+
+  Future<void> saveGoogleToken(String token) => _write(_kGoogleToken, token);
+
+  Future<void> clearGoogleToken() => _delete(_kGoogleToken);
   Future<String?> get githubLinkedAt => _read(_kGithubAt);
 
   Future<void> saveGoogle(String email) async {
@@ -58,6 +66,7 @@ class LinkStore {
   Future<void> clearGoogle() async {
     await _delete(_kGoogle);
     await _delete(_kGoogleAt);
+    await _delete(_kGoogleToken);
   }
 
   Future<void> saveGithub({

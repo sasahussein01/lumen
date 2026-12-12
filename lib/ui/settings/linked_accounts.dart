@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import '../../core/app_settings.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
+import '../../data/github_device.dart';
+import 'device_sheet.dart';
 import '../../data/links.dart';
 
 /// The two account rows in settings, drawn with the real marks and telling him
@@ -174,6 +176,45 @@ class _LinkedAccountsState extends State<LinkedAccounts> {
   }
 
   Future<void> _linkGithub() async {
+    final L10n l = L10nScope.of(context);
+    final String? login = await _deviceFlow(l);
+    if (login != null) {
+      await _load();
+      return;
+    }
+    if (!mounted) return;
+    await _linkGithubWithToken();
+  }
+
+  /// The real device flow: GitHub gives a short code, he approves it on
+  /// github.com, and the token comes back to the phone. No secret in the APK.
+  Future<String?> _deviceFlow(L10n l) async {
+    GithubCode code;
+    try {
+      code = await GithubDevice.requestCode();
+    } catch (_) {
+      return null; // no network: the paste route is still there
+    }
+    if (!mounted) return null;
+    final String? result = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : null,
+      builder: (BuildContext sheetContext) {
+        return DeviceSheet(code: code, l: l);
+      },
+    );
+    if (result == null || !mounted) return null;
+    await widget.store.saveGithub(token: result, login: await _loginFor(result) ?? '');
+    return result;
+  }
+
+  Future<String?> _loginFor(String token) => LinkStore.verifyGithub(token);
+
+  Future<void> _linkGithubWithToken() async {
     final L10n l = L10nScope.of(context);
     _token.clear();
     setState(() => _error = null);

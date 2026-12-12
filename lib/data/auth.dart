@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// One account held on the device.
@@ -71,6 +72,10 @@ class AuthResult {
 /// deleting the account removes the record and the session together. It is real
 /// enough to sign in, sign out and come back to your own profile, and it says
 /// so plainly rather than pretending there is a backend behind it.
+/// The one Gmail scope this app asks for: read, search, label, archive and
+/// send, and nothing that can change the account itself.
+const String kGmailScope = 'https://www.googleapis.com/auth/gmail.modify';
+
 class AuthService {
   AuthService(this._prefs);
 
@@ -183,6 +188,24 @@ class AuthService {
 
   /// Signs in an account that came back from Google. There is no password to
   /// check here: the identity came from the Google sign-in result.
+  /// Asks Google for the Gmail scope on top of the sign-in. Returns the
+  /// access token, or null when he did not grant it. The token is short lived
+  /// by design; the app asks again rather than keeping it forever.
+  Future<String?> gmailAccess({required String clientId}) async {
+    if (clientId.isEmpty) return null;
+    try {
+      final GoogleSignIn signIn = GoogleSignIn.instance;
+      await signIn.initialize(serverClientId: clientId);
+      final GoogleSignInAccount account = await signIn.authenticate();
+      final GoogleSignInClientAuthorization authz = await account
+          .authorizationClient
+          .authorizeScopes(<String>[kGmailScope]);
+      return authz.accessToken;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<AuthResult> signInWithGoogle({
     required String email,
     required String name,

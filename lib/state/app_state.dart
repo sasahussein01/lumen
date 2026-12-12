@@ -7,7 +7,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ai/ai_client.dart';
 import '../core/app_settings.dart';
+import '../data/github_tools.dart';
+import '../data/gmail_tools.dart';
 import '../data/links.dart';
+import '../data/tool_protocol.dart';
 import '../data/models.dart';
 import '../data/web_search.dart';
 import '../data/repository.dart';
@@ -319,7 +322,15 @@ class AppState extends ChangeNotifier {
     final String systemPrompt = conv.systemPrompt.trim().isEmpty
         ? settings.defaultSystemPrompt.trim()
         : conv.systemPrompt.trim();
+    final String? githubToken = await links.githubToken;
+    final String? gmailToken = await links.googleAccessToken;
+    final String protocol = ToolProtocol.instructions(
+      gmail: gmailToken != null && gmailToken.isNotEmpty,
+      github: githubToken != null && githubToken.isNotEmpty,
+      language: settings.language == 'ar' ? 'العربية' : 'English',
+    );
     final String extras = <String>[
+      if (protocol.isNotEmpty) protocol,
       ...searchContext,
       if (think)
         'Think the problem through step by step before you answer, and keep '
@@ -388,6 +399,7 @@ class AppState extends ChangeNotifier {
       }
       final List<ToolStep> steps = executeFileBlocks(conv, reply);
       reply.steps.addAll(steps);
+      await _toolRound(conv, reply, wire, provider);
     } catch (e) {
       reply.error = e.toString();
     } finally {
@@ -582,6 +594,90 @@ class AppState extends ChangeNotifier {
     _sortConversations();
     notifyListeners();
     return count;
+  }
+
+  /// Runs what a model asked for and asks again with the result. Two rounds
+  /// at most, so a model that keeps asking never loops on his data.
+  Future<void> _toolRound(
+    Conversation conv,
+    ChatMessage reply,
+    List<AiMessage> wire,
+    ProviderConfig provider,
+  ) async {
+    for (int round = 0; round < 2; round++) {
+      final ToolCall? call = ToolProtocol.parse(reply.text);
+      if (call == null) return;
+      final DateTime started = DateTime.now();
+      final String result = await runTool(call.name, call.args);
+      final String cleaned = reply.text
+          .replaceAll(
+            RegExp(r'```(?:tool|json)[\s\S]*?```', multiLine: true),
+            '',
+          )
+          .trim();
+      reply.text = cleaned;
+      reply.steps.add(
+        ToolStep(
+          action: call.name,
+          target: _toolTarget(call),
+          millis: DateTime.now().difference(started).inMilliseconds,
+          ok: !result.startsWith('فشل'),
+          detail: result.length > 400 ? result.substring(0, 400) : result,
+        ),
+      );
+      notifyListeners();
+      final List<AiMessage> followUp = <AiMessage>[
+        ...wire,
+        AiMessage(role: 'assistant', text: cleaned),
+        AiMessage(
+          role: 'user',
+          text: 'نتيجة الأداة ${call.name}:\n$result\n\n'
+              'كمّل الرد على طلبي بالاعتماد على النتيجة دي. متذكرش '
+              'اسم الأداة و لا شكل الاستدعاء.',
+        ),
+      ];
+      try {
+        final Stream<String> stream = client.stream(
+          provider: provider,
+          messages: followUp,
+          temperature: settings.temperature,
+          maxTokens: settings.maxTokens,
+        );
+        await for (final String piece in stream) {
+          reply.text += piece;
+          notifyListeners();
+        }
+      } catch (e) {
+        reply.error = e.toString();
+        return;
+      }
+    }
+  }
+
+  static String _toolTarget(ToolCall call) {
+    final Map<String, dynamic> a = call.args;
+    final Object? path = a['path'] ?? a['repo'] ?? a['query'] ?? a['id'];
+    return path == null ? '' : path.toString();
+  }
+
+  /// Runs one tool by name against the account it belongs to. Anything without
+  /// a linked account says so instead of pretending.
+  Future<String> runTool(String name, Map<String, dynamic> args) async {
+    if (name.startsWith('github_')) {
+      final String? token = await links.githubToken;
+      if (token == null || token.isEmpty) {
+        return 'فشل: حساب جيت هاب مش مربوط.';
+      }
+      return GitHubTools(token: token).call(name, args);
+    }
+    if (name.startsWith('gmail_')) {
+      final String? token = await links.googleAccessToken;
+      if (token == null || token.isEmpty) {
+        return 'فشل: حساب جوجل مش مربوط أو صلاحيته انتهت.';
+      }
+      return GmailTools(accessToken: token).call(name, args);
+    }
+    return 'فشل: أداة غير معروفة ($name).';
   }
 
   Future<void> retryLast(Conversation conv) async {

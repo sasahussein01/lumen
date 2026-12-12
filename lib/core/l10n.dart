@@ -111,6 +111,23 @@ class L10n {
     'اعمل توكن من جيت هاب بصلاحية repo و الصقه هنا. بيتخزن مشفر على الجهاز و مش بيتبعت لحد.',
     'Create a GitHub token with repo scope and paste it here. It is stored encrypted on this device and never sent anywhere else.',
   );
+  String get githubDeviceTitle => _s('ربط جيت هاب', 'Link GitHub');
+  String get githubDeviceBody => _s(
+    'افتح الرابط ده على الموبايل أو أي جهاز و اكتب الكود:',
+    'Open this link on your phone or any device and enter the code:',
+  );
+  String get githubDeviceOpen => _s('افتح github.com/login/device', 'Open github.com/login/device');
+  String get githubDeviceWaiting => _s('مستني الموافقة…', 'Waiting for approval…');
+  String get githubDeviceDone => _s('اتربط', 'Linked');
+  String get githubDeviceExpired => _s(
+    'الكود انتهت صلاحيته، جرب تاني.',
+    'The code expired. Try again.',
+  );
+  String get githubDeviceDenied => _s(
+    'الطلب اترفض على جيت هاب.',
+    'The request was denied on GitHub.',
+  );
+  String get githubTokenRoute => _s('أو الصق توكن بدل كده', 'Or paste a token instead');
   String get githubTokenBad => _s(
     'التوكن مش مظبوط أو مش شغال.',
     'That token is not valid.',

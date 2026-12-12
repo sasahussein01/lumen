@@ -180,6 +180,14 @@ class SettingsPage extends StatelessWidget {
                             auth: auth,
                             onSignedIn: (AuthAccount account) async {
                               await state.links.saveGoogle(account.email);
+                              // Then the Gmail scope, so the models can act
+                              // on mail and not only know the address.
+                              final String? token = await auth.gmailAccess(
+                                clientId: kGoogleClientId,
+                              );
+                              if (token != null) {
+                                await state.links.saveGoogleToken(token);
+                              }
                               if (context.mounted) {
                                 Navigator.of(context).maybePop();
                               }
