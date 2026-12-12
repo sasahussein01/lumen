@@ -13,6 +13,9 @@ import 'package:lumen/core/theme.dart';
 import 'package:lumen/data/link_preview.dart';
 import 'package:lumen/data/models.dart';
 import 'package:lumen/data/web_image.dart';
+import 'package:lumen/data/auth.dart';
+import 'package:lumen/ui/auth/auth_page.dart';
+import 'package:lumen/ui/auth/account_page.dart';
 import 'package:lumen/data/repository.dart';
 import 'package:lumen/state/app_state.dart';
 import 'package:lumen/ui/chat_page.dart';
@@ -202,6 +205,53 @@ Future<void> _shoot(
     find.byType(MaterialApp),
     matchesGoldenFile('goldens/$name.png'),
   );
+}
+
+Future<void> _shootLight(
+  WidgetTester tester,
+  AppState state,
+  Widget page,
+  String name,
+) async {
+  tester.view.physicalSize = const Size(720, 1560);
+  tester.view.devicePixelRatio = 2.0;
+  addTearDown(tester.view.reset);
+  final AppSettings s = state.settings.copyWith(themeMode: ThemeMode.light);
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildAppTheme(s, Brightness.light),
+      locale: const Locale('ar'),
+      supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      builder: (BuildContext context, Widget? child) => L10nScope(
+        l10n: const L10n(true),
+        child: child ?? const SizedBox.shrink(),
+      ),
+      home: page,
+    ),
+  );
+  await tester.runAsync(() async {
+    for (final String path in kFileIconAssets.values) {
+      final ByteData data = await rootBundle.load(path);
+      await precacheImage(
+        MemoryImage(data.buffer.asUint8List()),
+        tester.element(find.byType(MaterialApp)),
+      );
+    }
+    final ByteData g = await rootBundle.load('assets/brand/google-g.png');
+    await precacheImage(
+      MemoryImage(g.buffer.asUint8List()),
+      tester.element(find.byType(MaterialApp)),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+  });
+  await tester.pump(const Duration(milliseconds: 800));
+  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name.png'));
 }
 
 void main() {
@@ -1134,5 +1184,22 @@ void main() {
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/57_formatted_reply.png'),
     );
+  });
+
+  testWidgets('tour auth login', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final AuthService auth = await AuthService.load();
+    await _shootLight(tester, state, AuthPage(auth: auth), '64_auth_login');
+  });
+
+  testWidgets('tour account page', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final AuthService auth = await AuthService.load();
+    await auth.signUp(
+      name: 'مصطفى',
+      email: 'mostafa@example.com',
+      password: 'lumen12345',
+    );
+    await _shootLight(tester, state, AccountPage(auth: auth), '65_account');
   });
 }

@@ -29,12 +29,19 @@ class Palette {
   static const Color textDim = Color(0xFFB6B0A6);
   static const Color textFaint = Color(0xFF8D877E);
 
-  static const Color bgLight = Color(0xFFF4F0E7);
-  static const Color surfaceLight = Color(0xFFFCFAF5);
-  static const Color surfaceAltLight = Color(0xFFEDE6D9);
-  static const Color textLight = Color(0xFF1B1815);
-  static const Color textDimLight = Color(0xFF57504A);
-  static const Color textFaintLight = Color(0xFF8B8378);
+  // Light mode is the Claude palette he sent: cream page, white cards, warm
+  // grey for anything muted. Ink and the mid grey are the two values the
+  // palette did not give, so they are set here: #262521 is the warm near-black
+  // that keeps body text at full contrast on white, and #6B675C is a blend of
+  // that ink and the given grey, used where the grey itself would be too faint
+  // to read.
+  static const Color bgLight = Color(0xFFF4F3EE);
+  static const Color surfaceLight = Color(0xFFFFFFFF);
+  static const Color surfaceAltLight = Color(0xFFFFFFFF);
+  static const Color textLight = Color(0xFF262521);
+  static const Color textDimLight = Color(0xFF6B675C);
+  static const Color textFaintLight = Color(0xFFB1ADA1);
+  static const Color borderLight = Color(0xFFB1ADA1);
 }
 
 /// Accent seeds from the design system's A2 table. Frost Gray is the default and
@@ -53,10 +60,25 @@ const Map<AccentChoice, int> kAccentSeeds = <AccentChoice, int>{
 /// contrast.
 Color accentColorOf(AccentChoice choice, {bool dark = true}) {
   final Color seed = Color(
-    kAccentSeeds[choice] ?? kAccentSeeds[AccentChoice.sand]!,
+    dark
+        ? (kAccentSeeds[choice] ?? kAccentSeeds[AccentChoice.sand]!)
+        : (kAccentSeedsLight[choice] ?? kAccentSeedsLight[AccentChoice.sand]!),
   );
+  // Light mode uses the seed as it is: a mid-dark accent on cream keeps every
+  // button label readable without lifting it.
   return dark ? _lift(seed, .82) : seed;
 }
+
+/// The same accent choices seen in light mode. The identity accent becomes
+/// Claude clay here, because that is the accent the light palette is built
+/// around; the other choices keep their own colour.
+const Map<AccentChoice, int> kAccentSeedsLight = <AccentChoice, int>{
+  AccentChoice.sand: 0xFFC15F3C, // Claude clay
+  AccentChoice.sage: 0xFF1B6B4A,
+  AccentChoice.amber: 0xFF8A5A00,
+  AccentChoice.clay: 0xFF8C4B3B,
+  AccentChoice.rose: 0xFF86506E,
+};
 
 Color _lift(Color c, double amount) => Color.fromARGB(
   255,

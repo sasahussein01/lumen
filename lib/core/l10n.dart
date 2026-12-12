@@ -56,6 +56,40 @@ class L10n {
         'details to see why.',
   );
   String get errorDetails => _s('التفاصيل', 'Details');
+  String get authWelcome => _s('أهلاً بيك في Lumen', 'Welcome to Lumen');
+  String get authWelcomeBack => _s('نورت تاني', 'Welcome back');
+  String get authSub => _s(
+    'اعمل حساب على جهازك و ابدأ. بياناتك مش بتطلع من الموبايل.',
+    'Make an account on this device and start. Your data stays on your phone.',
+  );
+  String get authSubBack => _s(
+    'ادخل بحسابك و كمّل من حيث ما وقفت.',
+    'Sign in and pick up where you left off.',
+  );
+  String get authName => _s('الاسم', 'Name');
+  String get authEmail => _s('الإيميل', 'Email');
+  String get authPassword => _s('كلمة السر', 'Password');
+  String get authCreate => _s('اعمل حساب', 'Create account');
+  String get authSignIn => _s('دخول', 'Sign in');
+  String get authOr => _s('أو', 'or');
+  String get authGoogle => _s('المتابعة بجوجل', 'Continue with Google');
+  String get authApple => _s('المتابعة بآبل', 'Continue with Apple');
+  String get authAppleLater => _s('آبل متاحة على آيفون بس.', 'Apple sign-in is iOS only.');
+  String get authHaveAccount => _s('عندك حساب؟ ادخل', 'Already have an account? Sign in');
+  String get authNoAccount => _s('مفيش حساب؟ اعمل واحد', 'No account? Create one');
+  String get accountTitle => _s('الحساب', 'Account');
+  String get accountHeading => _s('بياناتك', 'Your details');
+  String get accountSaved => _s('اتحفظ', 'Saved');
+  String get accountViaGoogle => _s('الحساب ده داخل بجوجل.', 'This account signs in with Google.');
+  String get accountLocalOnly => _s(
+    'الحساب محفوظ على الجهاز ده بس، و كلمة السر متخزنة مشفّرة.',
+    'This account lives on this device only, and the password is stored hashed.',
+  );
+  String get accountDelete => _s('حذف الحساب', 'Delete account');
+  String get accountDeleteBody => _s(
+    'هيتشال الحساب و الجلسة من الجهاز. مفيش رجوع بعد كده.',
+    'The account and the session are removed from this device. This cannot be undone.',
+  );
   String get licensesIntro => _s(
     'دي الحاجات اللي التطبيق بيستخدمها فعلاً و الترخيص اللي بتشتغل تحته. '
         'مفيش هنا أي حاجة مش موجودة في التطبيق.',

@@ -4,6 +4,8 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../state/app_state.dart';
+import '../auth/auth_page.dart';
+import '../../data/auth.dart';
 import '../profile_page.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/common.dart';
@@ -139,6 +141,31 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ),
               ),
+            ),
+            AppGroup(
+              header: l.accountTitle,
+              children: <Widget>[
+                AppRow(
+                  icon: Icons.person_outline_rounded,
+                  label: l.accountTitle,
+                  value: state.settings.userName,
+                  showChevron: true,
+                  onTap: () async {
+                    final AuthService auth = await AuthService.load();
+                    if (!context.mounted) return;
+                    if (auth.signedIn) {
+                      openAccount(context, auth);
+                    } else {
+                      Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(
+                          builder: (BuildContext context) =>
+                              AuthPage(auth: auth),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ],
             ),
             AppGroup(
               header: l.appearance,
