@@ -129,6 +129,15 @@ class _VoiceTestSheetState extends State<VoiceTestSheet> {
                         : r.arabicVoices.take(4).join(' · '),
                   ),
                   _Line(
+                    ok: r.online,
+                    title: l.voiceTestOnline,
+                    detail: r.online
+                        ? (r.onlineError == null
+                              ? l.voiceTestOnlineOk(r.onlineVoice, r.onlineLeft)
+                              : humanErrorText(r.onlineError))
+                        : l.voiceTestOnlineOff,
+                  ),
+                  _Line(
                     ok: r.bundledWorks || !r.bundled,
                     title: l.voiceTestBundled,
                     detail: r.bundled

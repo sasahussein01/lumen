@@ -17,6 +17,7 @@ import 'models_page.dart';
 import 'stats_page.dart';
 import 'reminders_page.dart';
 import 'voice_model_sheet.dart';
+import 'voice_picker_sheet.dart';
 import 'voice_test_sheet.dart';
 import 'settings_subpages.dart';
 
@@ -214,7 +215,7 @@ class SettingsPage extends StatelessWidget {
                   label: l.voiceRow,
                   value: Voice.instance.label,
                   showChevron: true,
-                  onTap: () => Voice.instance.speak(l.voiceTest),
+                  onTap: () => VoicePickerSheet.show(context),
                 ),
                 AppRow(
                   icon: Icons.download_for_offline_outlined,

@@ -462,6 +462,24 @@ class L10n {
     'لو النت قطع، التحميل بيكمل من الأول لما ترجع تجرب. مش بيأثر على أي حاجة تانية في التطبيق.',
     'If the connection drops, try again later. Nothing else in the app is affected.',
   );
+  String get voicePickerTitle => _s('صوت Lumen', 'Lumen voice');
+  String get voicePickerBody => _s(
+    'اختار الصوت اللي يكلّمك. جرّب أي واحد الأول، واللي تختاره هو اللي هيكلّمك بعد كده.',
+    'Pick the voice that talks to you. Try any of them first; the one you pick speaks from then on.',
+  );
+  String get voicePickerNoKey => _s(
+    'الصوت الأونلاين مش متظبط في النسخة دي، فالتطبيق بينطق بالصوت المدمج.',
+    'The online voice is not set up in this build, so the bundled voice speaks.',
+  );
+  String get voicePlayOne => _s('سمّعني', 'Play');
+  String voiceLeftToday(int n) => _s(
+    'فاضل $n طلبات النهاردة. الأمثلة بتتخزن، فتسميعها تاني مش بياخد حصة.',
+    '$n requests left today. Samples are cached, so replaying them costs nothing.',
+  );
+  String get voiceLeftNone => _s(
+    'خلصت حصة النهاردة. الصوت المدمج هيشتغل لحد بكرة.',
+    'Today is used up. The bundled voice speaks until tomorrow.',
+  );
   String get voiceTestTitle => _s('اختبار الصوت', 'Voice check');
   String get voiceTestSpeak => _s('النطق المباشر', 'Speaking out loud');
   String get voiceTestSpeakOk =>
@@ -477,6 +495,15 @@ class L10n {
   String get voiceTestArabicNo => _s(
     'مفيش صوت عربي متسطّب. نزّله من إعدادات الجهاز ← تحويل النص لكلام.',
     'No Arabic voice installed. Add one in the device text-to-speech settings.',
+  );
+  String get voiceTestOnline => _s('الصوت المصري الأونلاين', 'Egyptian online voice');
+  String voiceTestOnlineOk(String name, int left) => _s(
+    '$name شغال، فاضل $left طلبات النهاردة',
+    '$name is live, $left requests left today',
+  );
+  String get voiceTestOnlineOff => _s(
+    'مش متظبط في النسخة دي، فالتطبيق بيستعمل الصوت اللي تحته',
+    'Not set up in this build, so the app uses the voice below it',
   );
   String get voiceTestBundled => _s('الصوت المدمج', 'Built-in voice');
   String get voiceTestBundledOk => _s(

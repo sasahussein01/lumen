@@ -37,9 +37,16 @@ jobs:
         # The Google client id is baked in here so the published APK carries it.
         # It is the web client id, used as serverClientId on Android; a client
         # id is public, the client secret is not and is never needed here.
+        # The speech key is a secret, so it comes from the repo's secrets and
+        # is compiled in at build time; it never appears in a commit and never
+        # in the workflow file. With no secret set the app simply runs on the
+        # bundled engine, which is the fallback anyway.
+        env:
+          LUMEN_TTS_KEY: ${{ secrets.LUMEN_TTS_KEY }}
         run: >
           flutter build apk --release
           --dart-define=GOOGLE_CLIENT_ID=835244552915-nab12uvarsiji05q86jn4757cn1tpa9i.apps.googleusercontent.com
+          --dart-define=LUMEN_TTS_KEY=$LUMEN_TTS_KEY
       - uses: actions/upload-artifact@v4
         with:
           name: lumen-apk

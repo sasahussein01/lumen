@@ -4,6 +4,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'bundled_voice.dart';
+import 'egyptian_voice.dart';
 
 /// Speaking replies out loud, on the device, offline, with no key and no
 /// limits. The Egyptian character comes from two places: the words the model
@@ -36,8 +37,16 @@ class Voice {
   /// True when the downloaded voice is the one speaking.
   bool get bundled => _bundled;
 
-  /// What the settings row shows: the voice that is actually in use.
-  String get label => _bundled ? 'Lumen · kareem' : language;
+  /// The Egyptian voice over the network, when this build has a key for it.
+  bool get online => EgyptianVoice.instance.configured;
+
+  /// What the settings row shows: the voice that is actually in use, in the
+  /// order the app tries them.
+  String get label {
+    if (online) return 'مصري · ${EgyptianVoice.instance.option.name}';
+    if (_bundled) return 'Lumen · kareem';
+    return language;
+  }
 
   Future<void> init() async {
     if (_ready) return;
@@ -88,6 +97,10 @@ class Voice {
     final String clean = speakable(text);
     if (clean.isEmpty) return;
     await init();
+    // The Egyptian voice first: it is the one that sounds like a person from
+    // Cairo. The bundled model is next, and the phone's own voice last, so a
+    // reply is spoken even with no connection and no download.
+    if (online && await EgyptianVoice.instance.speak(clean)) return;
     if (_bundled) {
       final bool spoke = await BundledVoice.instance.speak(clean);
       if (spoke) return;
@@ -113,6 +126,10 @@ class Voice {
     report.bundled = _bundled;
     report.engine = label;
     report.bundledError = BundledVoice.instance.error;
+    report.online = online;
+    report.onlineVoice = EgyptianVoice.instance.option.name;
+    report.onlineLeft = await EgyptianVoice.instance.leftToday();
+    report.onlineError = EgyptianVoice.instance.lastError;
     try {
       final Object? engines = await _tts.getEngines;
       if (engines is List) {
@@ -213,6 +230,10 @@ class Voice {
     final String clean = speakable(text);
     if (clean.isEmpty) return null;
     await init();
+    if (online) {
+      final String? path = await EgyptianVoice.instance.render(clean);
+      if (path != null) return path;
+    }
     if (_bundled) {
       final String? path = await BundledVoice.instance.render(clean);
       if (path != null) return path;
@@ -264,6 +285,7 @@ class Voice {
 
   Future<void> stop() async {
     _speaking = false;
+    await EgyptianVoice.instance.stop();
     await BundledVoice.instance.stop();
     await _tts.stop();
   }
@@ -299,6 +321,10 @@ class VoiceReport {
   final List<String> arabicVoices = <String>[];
   String chosen = 'ar';
   bool bundled = false;
+  bool online = false;
+  String onlineVoice = '';
+  int onlineLeft = 0;
+  String? onlineError;
   String engine = 'ar';
   String? bundledPath;
   String? bundledError;

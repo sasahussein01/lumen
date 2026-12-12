@@ -40,6 +40,7 @@ import 'package:lumen/ui/settings/models_page.dart';
 import 'package:lumen/ui/settings/device_sheet.dart';
 import 'package:lumen/ui/settings/linked_accounts.dart';
 import 'package:lumen/ui/settings/settings_page.dart';
+import 'package:lumen/ui/settings/voice_picker_sheet.dart';
 import 'package:lumen/ui/settings/settings_subpages.dart';
 import 'package:lumen/ui/workspace_page.dart';
 import 'package:lumen/ui/search_page.dart';
@@ -578,6 +579,19 @@ void main() {
         ),
       ),
       'look_slash',
+      light: true,
+    );
+  });
+
+  testWidgets('the voice picker lists the four Egyptian voices', (
+    WidgetTester tester,
+  ) async {
+    final AppState state = await _state(tester);
+    await _shoot(
+      tester,
+      state,
+      const Scaffold(body: SizedBox.expand(child: VoicePickerSheet())),
+      'look_voice_picker',
       light: true,
     );
   });
