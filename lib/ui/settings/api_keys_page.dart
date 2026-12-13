@@ -44,6 +44,57 @@ class _ApiKeysPageState extends State<ApiKeysPage> {
     setState(() => _used = entry.host);
   }
 
+  /// Pasting his own key, for the day the build stops carrying one.
+  Future<void> _add() async {
+    final TextEditingController field = TextEditingController();
+    final String? saved = await showDialog<String>(
+      context: context,
+      builder: (BuildContext context) {
+        final bool dark = Theme.of(context).brightness == Brightness.dark;
+        return AlertDialog(
+          backgroundColor: dark ? Palette.surface : Palette.surfaceLight,
+          title: Text(
+            L10nScope.of(context).apiKeysAddTitle,
+            style: appText(
+              size: 15.5,
+              weight: FontWeight.w700,
+              color: dark ? Palette.text : Palette.textLight,
+            ),
+          ),
+          content: TextField(
+            controller: field,
+            textDirection: TextDirection.ltr,
+            obscureText: true,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: L10nScope.of(context).apiKeysField,
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(L10nScope.of(context).cancel),
+            ),
+            TextButton(
+              onPressed: () =>
+                  Navigator.of(context).pop(field.text.trim()),
+              child: Text(L10nScope.of(context).save),
+            ),
+          ],
+        );
+      },
+    );
+    field.dispose();
+    if (saved == null || saved.isEmpty) return;
+    final String host = saved.startsWith('AIza') ? 'aistudio.google.com' : 'other';
+    await ApiKeys.instance.save(
+      host: host,
+      key: saved,
+      label: saved.startsWith('AIza') ? 'Gemini' : '',
+    );
+    await _load();
+  }
+
   Future<void> _delete(ApiKeyEntry entry) async {
     await ApiKeys.instance.remove(entry.host);
     await _load();
@@ -66,6 +117,13 @@ class _ApiKeysPageState extends State<ApiKeysPage> {
           l.apiKeysTitle,
           style: appText(size: 17, weight: FontWeight.w700, color: ink),
         ),
+        actions: <Widget>[
+          IconButton(
+            onPressed: _add,
+            tooltip: l.apiKeysAdd,
+            icon: Icon(Icons.add_rounded, size: 22, color: accent),
+          ),
+        ],
       ),
       body: SafeArea(
         top: false,

@@ -244,6 +244,9 @@ class L10n {
     'لسه مفيش مفاتيح. قوله «جيب لي مفتاح API من الموقع ده» و هو هيجبه.',
     'No keys yet. Tell it "get me an API key from this site" and it will.',
   );
+  String get apiKeysAdd => _s('ضيف مفتاح', 'Add a key');
+  String get apiKeysAddTitle => _s('الصق مفتاحك', 'Paste your key');
+  String get apiKeysField => _s('المفتاح', 'Key');
   String get apiKeysDelete => _s('امسح', 'Delete');
   String get apiKeysUse => _s('استخدمه في Lumen', 'Use it in Lumen');
   String get apiKeysInUse => _s('شغال في Lumen', 'In use');

@@ -83,6 +83,19 @@ class AppState extends ChangeNotifier {
     onboarded = (await repo.prefs).getBool('onboarded') ?? false;
     authDone = (await repo.prefs).getBool('lumen.auth.done') ?? false;
     providers = await repo.loadProviders();
+    // A key he pasted himself beats nothing: it fills the Gemini provider when
+    // the build carries no key of its own.
+    try {
+      final List<ApiKeyEntry> keys = await ApiKeys.instance.list();
+      for (final ApiKeyEntry k in keys) {
+        if (!k.looksLikeGemini) continue;
+        final ProviderConfig? gem = providerById('gemini');
+        if (gem != null && gem.apiKey.isEmpty) {
+          await useApiKeyForGemini(k.key);
+        }
+        break;
+      }
+    } catch (_) {}
     try {
       await ReminderService.instance.silencePassed();
     } catch (_) {}
