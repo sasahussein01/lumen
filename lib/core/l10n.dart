@@ -250,6 +250,9 @@ class L10n {
   String get apiKeysDelete => _s('امسح', 'Delete');
   String get apiKeysUse => _s('استخدمه في Lumen', 'Use it in Lumen');
   String get apiKeysInUse => _s('شغال في Lumen', 'In use');
+  String get suggestApi => _s('هات لي API قرآن', 'Bring me a Quran API');
+  String get suggestPage => _s('لخص لي صفحة', 'Summarise a page for me');
+  String get suggestAccount => _s('اعمل حساب على موقع', 'Make an account on a site');
   String get capTitle => _s('قدرات Lumen', 'What Lumen can do');
   String get capBody => _s(
     'مش شات بس. دوس على أي واحدة و هو يمشيها لوحده على الموقع و يرجعلك بالنتيجة.',

@@ -402,6 +402,21 @@ class HomePageState extends State<HomePage> with SingleTickerProviderStateMixin 
                                 const TodayLine(),
                                 dy: 8,
                               ),
+                              const SizedBox(height: 18),
+                              _rise(
+                                _aHead,
+                                _Suggestions(
+                                  onPick: (String text) {
+                                    _controller.text = text;
+                                    _controller.selection =
+                                        TextSelection.collapsed(
+                                      offset: text.length,
+                                    );
+                                    _focus.requestFocus();
+                                  },
+                                ),
+                                dy: 10,
+                              ),
                             ],
                           ),
                         ),
@@ -556,4 +571,63 @@ class _BreathingBurstState extends State<BreathingBurst>
     ),
     child: Starburst(size: widget.size, color: widget.color),
   );
+}
+
+/// Three things he can tap instead of wondering what to say. They only fill the
+/// composer, so nothing is sent behind his back.
+class _Suggestions extends StatelessWidget {
+  const _Suggestions({required this.onPick});
+
+  final void Function(String text) onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final L10n l = L10nScope.of(context);
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final Color ink = dark ? Palette.text : Palette.textLight;
+    final List<String> items = <String>[
+      l.suggestApi,
+      l.suggestPage,
+      l.suggestAccount,
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Wrap(
+      spacing: 7,
+      runSpacing: 7,
+      alignment: WrapAlignment.center,
+      children: <Widget>[
+        for (final String text in items)
+          Material(
+            color: dark ? Palette.surface : Palette.surfaceLight,
+            borderRadius: BorderRadius.circular(999),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(999),
+              onTap: () => onPick(text),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: dark ? Palette.stroke : const Color(0x11000000),
+                  ),
+                ),
+                child: Text(
+                  text,
+                  style: appText(
+                    size: 11.5,
+                    weight: FontWeight.w500,
+                    color: ink,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+      ),
+    );
+  }
 }
