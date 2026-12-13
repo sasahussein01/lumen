@@ -18,6 +18,7 @@ import 'package:lumen/data/link_preview.dart';
 import 'package:lumen/data/github_device.dart';
 import 'package:lumen/data/models.dart';
 import 'package:lumen/data/voice.dart';
+import 'package:lumen/data/quran_progress.dart';
 import 'package:lumen/data/web_image.dart';
 import 'package:lumen/data/auth.dart';
 import 'package:lumen/ui/auth/auth_gate.dart';
@@ -958,6 +959,45 @@ void main() {
       'look_quran',
       pushed: true,
     );
+  });
+
+  testWidgets('the quran offers to continue where he stopped', (
+    WidgetTester tester,
+  ) async {
+    final AppState state = await _state(tester);
+    // Saved through the same door the reader uses, not by planting keys, so
+    // this also proves the save and the card agree.
+    await QuranProgress.instance.save(2, 255);
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(state, const QuranPage(), light: true, still: true),
+    );
+    // The mark is read from the phone, so the frame waits for it.
+    await tester.runAsync(
+      () async => Future<void>.delayed(const Duration(milliseconds: 80)),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text(const L10n(true).quranContinue), findsOneWidget);
+    expect(find.text('سورة البقرة · آية ٢٥٥'), findsOneWidget);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/look_quran_continue.png'),
+    );
+    // With no mark there is no card at all.
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    SharedPreferences.resetStatic();
+    // A fresh page, so the old mark cannot survive in the state.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(
+      _host(state, const QuranPage(), light: true, still: true),
+    );
+    await tester.runAsync(
+      () async => Future<void>.delayed(const Duration(milliseconds: 80)),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text(const L10n(true).quranContinue), findsNothing);
   });
 
   testWidgets('what it remembers', (WidgetTester tester) async {

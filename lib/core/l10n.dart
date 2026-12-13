@@ -576,6 +576,10 @@ class L10n {
   String get onDevice => _s('على الجهاز', 'On this device');
   String get storageUsed => _s('المساحة المستخدمة', 'Storage used');
   String get about => _s('حول التطبيق', 'About');
+  String get quranContinue => _s('كمّل من حيث وقفت', 'Continue where you left off');
+  String get quranFromStart => _s('من الأول', 'From the start');
+  String get quranAyah => _s('آية', 'Ayah');
+  String get quranOpenedAt => _s('تبدأ من هنا', 'Starting here');
   String get credits => _s('الحقوق', 'Credits');
   String get madeBy => _s('التطبيق لـ', 'Made for');
   String get telegram => _s('تلجرام', 'Telegram');

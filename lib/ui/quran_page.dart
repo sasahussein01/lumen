@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/app_settings.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
+import '../data/quran_progress.dart';
 import 'quran_reader_page.dart';
 
 /// The 114 surahs, in order, with the recitation of Mishary al-Afasy. Playback
@@ -24,6 +25,7 @@ class _QuranPageState extends State<QuranPage> {
   final TextEditingController _search = TextEditingController();
 
   int? _playing;
+  QuranMark? _mark;
   bool _busy = false;
   String? _error;
   final Set<int> _saved = <int>{};
@@ -149,6 +151,7 @@ class _QuranPageState extends State<QuranPage> {
   void initState() {
     super.initState();
     _loadSaved();
+    _loadMark();
     _player.playerStateStream.listen((PlayerState s) {
       if (!mounted) return;
       if (s.processingState == ProcessingState.completed) {
@@ -180,6 +183,27 @@ class _QuranPageState extends State<QuranPage> {
     } catch (_) {
       // No storage in a test or before the first save: the list still works.
     }
+  }
+
+  /// Opens a surah, from the top or from the ayah he stopped at, and picks the
+  /// mark up again when he comes back.
+  Future<void> _openReader(int surah, int? fromAyah) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (BuildContext _) => QuranReaderPage(
+          number: surah,
+          name: _names[surah - 1],
+          fromAyah: fromAyah,
+        ),
+      ),
+    );
+    await _loadMark();
+  }
+
+  Future<void> _loadMark() async {
+    final QuranMark? mark = await QuranProgress.instance.load();
+    if (!mounted) return;
+    setState(() => _mark = mark);
   }
 
   static String remoteUrl(int n) =>
@@ -268,6 +292,49 @@ class _QuranPageState extends State<QuranPage> {
         top: false,
         child: Column(
           children: <Widget>[
+            if (_mark != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                child: GestureDetector(
+                  onTap: () => _openReader(_mark!.surah, _mark!.ayah),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: accent.withValues(alpha: 0.30)),
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        Icon(Icons.bookmark_rounded, size: 17, color: accent),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                l.quranContinue,
+                                style: appText(
+                                  size: 13.5,
+                                  weight: FontWeight.w600,
+                                  color: accent,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'سورة ${_names[_mark!.surah - 1]} · '
+                                '${l.quranAyah} ${l.num(_mark!.ayah)}',
+                                style: appText(size: 12, color: dim),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.chevron_left_rounded, size: 18, color: dim),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: TextField(
@@ -339,14 +406,7 @@ class _QuranPageState extends State<QuranPage> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: InkWell(
-                            onTap: () => Navigator.of(context).push<void>(
-                              MaterialPageRoute<void>(
-                                builder: (BuildContext _) => QuranReaderPage(
-                                  number: n,
-                                  name: _names[n - 1],
-                                ),
-                              ),
-                            ),
+                            onTap: () => _openReader(n, null),
                             child: Text(
                               _names[n - 1],
                               style: appText(
