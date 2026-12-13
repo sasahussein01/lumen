@@ -11,6 +11,9 @@ import 'ui/lock_gate.dart';
 import 'ui/auth/auth_gate.dart';
 import 'ui/onboarding.dart';
 import 'ui/widgets/common.dart';
+import 'data/share_inbox.dart';
+import 'data/models.dart';
+import 'ui/chat_page.dart';
 
 class LumenApp extends StatefulWidget {
   const LumenApp({super.key});
@@ -21,13 +24,34 @@ class LumenApp extends StatefulWidget {
 
 class _LumenAppState extends State<LumenApp> with WidgetsBindingObserver {
   final Repository _repo = Repository();
+  final GlobalKey<NavigatorState> _nav = GlobalKey<NavigatorState>();
   late final AppState state = AppState(_repo);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // A picture shared from another app opens a new chat with it already in
+    // the field, so he only has to say what he wants done with it.
+    ShareInbox.instance.onImage = _openShared;
+    ShareInbox.instance.wire();
     state.load();
+  }
+
+  void _openShared(String path) {
+    final String name = path.split('/').last;
+    final Conversation conv = state.createConversation();
+    _nav.currentState?.push<void>(
+      MaterialPageRoute<void>(
+        builder: (BuildContext _) => ChatPage(
+          state: state,
+          conversationId: conv.id,
+          initialAttachments: <Attachment>[
+            Attachment(path: path, name: name, isImage: true),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -55,6 +79,7 @@ class _LumenAppState extends State<LumenApp> with WidgetsBindingObserver {
             : (s.language == 'en' ? const Locale('en') : null);
         return MaterialApp(
           title: 'Lumen',
+          navigatorKey: _nav,
           debugShowCheckedModeBanner: false,
           theme: buildAppTheme(s, Brightness.light),
           darkTheme: buildAppTheme(s, Brightness.dark),

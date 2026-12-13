@@ -71,6 +71,7 @@ class ChatPage extends StatefulWidget {
     required this.conversationId,
     this.highlight,
     this.onExit,
+    this.initialAttachments = const <Attachment>[],
   });
 
   final AppState state;
@@ -83,6 +84,10 @@ class ChatPage extends StatefulWidget {
   /// Text to mark inside the conversation, set when the chat was opened from
   /// the search page so the match is visible without hunting for it.
   final String? highlight;
+
+  /// Pictures that arrived from another app's share sheet, already waiting in
+  /// the field so he only has to say what he wants done with them.
+  final List<Attachment> initialAttachments;
 
   @override
   State<ChatPage> createState() => _ChatPageState();
@@ -150,6 +155,7 @@ class _ChatPageState extends State<ChatPage> {
   @override
   void initState() {
     super.initState();
+    _attachments.addAll(widget.initialAttachments);
     widget.state.addListener(_onState);
     // Pick up whatever he had typed here and left unsent.
     final Conversation? existing = _conv;
