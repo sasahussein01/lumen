@@ -6,6 +6,7 @@ import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/errors.dart';
 
 /// Where the voice model is kept, how it arrives, and how it is removed.
 ///
@@ -113,8 +114,9 @@ class VoiceModel {
         if (total > 0) _progress = got / total;
       });
       if (archiveSha256.isNotEmpty) {
-        final String digest =
-            sha256.convert(await part.readAsBytes()).toString();
+        final String digest = sha256
+            .convert(await part.readAsBytes())
+            .toString();
         if (digest.toLowerCase() != archiveSha256.toLowerCase()) {
           part.deleteSync();
           _error = 'الملف اللي نزل مش مطابق. جرّب تاني.';
@@ -122,7 +124,9 @@ class VoiceModel {
           return false;
         }
       }
-      final Archive archive = ZipDecoder().decodeBytes(await part.readAsBytes());
+      final Archive archive = ZipDecoder().decodeBytes(
+        await part.readAsBytes(),
+      );
       extractArchiveToDiskSync(archive, dir.path);
       part.deleteSync();
       if (!await _installed()) {
@@ -157,6 +161,8 @@ class VoiceModel {
   }
 
   static String _short(Object e) {
+    // A download failure he can read: the exception itself is plumbing.
+    if (e is! String) return friendlyError(e);
     final String raw = e.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
     return raw.length > 140 ? '${raw.substring(0, 140)}…' : raw;
   }

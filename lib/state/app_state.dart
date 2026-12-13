@@ -815,7 +815,7 @@ class AppState extends ChangeNotifier {
           notifyListeners();
         }
       } catch (e) {
-        reply.error = e.toString();
+        reply.error = friendlyError(e);
         break;
       }
       if (WebAgent.instance.cancelled) break;

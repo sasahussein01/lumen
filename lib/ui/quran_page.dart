@@ -5,6 +5,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/app_settings.dart';
+import '../../core/errors.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../data/quran_progress.dart';
@@ -228,7 +229,7 @@ class _QuranPageState extends State<QuranPage> {
       await _player.play();
       if (mounted) setState(() => _playing = n);
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -259,7 +260,7 @@ class _QuranPageState extends State<QuranPage> {
       }
       if (mounted) setState(() => _saved.add(n));
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

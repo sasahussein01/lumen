@@ -7,6 +7,7 @@ import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../core/app_settings.dart';
+import '../core/errors.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../data/models.dart';
@@ -181,7 +182,7 @@ class _VoiceCallPageState extends State<VoiceCallPage> {
       if (!mounted || _closed) return;
       setState(() {
         _phase = _Phase.blocked;
-        _error = e.toString();
+        _error = friendlyError(e);
       });
     }
   }

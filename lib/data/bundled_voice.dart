@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
 import 'voice_model.dart';
+import '../core/errors.dart';
 
 /// The voice that runs on the phone itself: the model he approved, spoken by a
 /// small engine that runs inside the app. No key, no network, no device voice.
@@ -169,6 +170,8 @@ class BundledVoice {
   }
 
   static String _short(Object e) {
+    // A download failure he can read: the exception itself is plumbing.
+    if (e is! String) return friendlyError(e);
     final String raw = e.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
     return raw.length > 160 ? '${raw.substring(0, 160)}…' : raw;
   }
