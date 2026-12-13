@@ -645,6 +645,13 @@ void main() {
       'look_voice_picker',
       light: true,
     );
+    await _shootLight(
+      tester,
+      state,
+      const Scaffold(body: SizedBox.expand(child: VoicePickerSheet())),
+      'look_voice_picker_dark',
+      dark: true,
+    );
   });
 
   testWidgets('the drawer moves one way, at a steady speed', (
@@ -731,6 +738,13 @@ void main() {
       const Scaffold(body: SizedBox.expand(child: VoicePickerSheet())),
       'look_voice_picker',
       light: true,
+    );
+    await _shootLight(
+      tester,
+      state,
+      const Scaffold(body: SizedBox.expand(child: VoicePickerSheet())),
+      'look_voice_picker_dark',
+      dark: true,
     );
   });
 
@@ -978,6 +992,14 @@ void main() {
       'look_apikeys',
       pushed: true,
     );
+    await _shootLight(
+      tester,
+      state,
+      ApiKeysPage(state: state),
+      'look_apikeys_dark',
+      pushed: true,
+      dark: true,
+    );
     ApiKeys.instance.debugSet(<ApiKeyEntry>[]);
   });
 
@@ -989,6 +1011,14 @@ void main() {
       SavedLogin(host: 'x.com', username: '@mostafa', password: 'x'),
     ]);
     await _shootLight(tester, state, const LoginsPage(), 'look_logins', pushed: true);
+    await _shootLight(
+      tester,
+      state,
+      const LoginsPage(),
+      'look_logins_dark',
+      pushed: true,
+      dark: true,
+    );
     SavedLogins.instance.debugSet(<SavedLogin>[]);
   });
 
@@ -3260,6 +3290,14 @@ void _motionTests() {
       RemindersPage(state: state),
       '127_reminders_page_light',
       light: true,
+    );
+    await _shootLight(
+      tester,
+      state,
+      RemindersPage(state: state),
+      'look_reminders_dark',
+      pushed: true,
+      dark: true,
     );
   });
 

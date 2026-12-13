@@ -114,7 +114,7 @@ class L10n {
   String get reminderFollowUps =>
       _s('متابعة لو مردتش', 'Follow up if I do not answer');
   String get reminderFollowUpsNote => _s(
-    'لو التذكير جه و مجاوبتش، هيبعتلك تاني بعد ١٢ و ٣٠ و ٦٠ دقيقة.',
+    'لو التذكير جه و مجاوبتش، هيبعتلك تاني بعد ١٢ دقيقة، وبعدها ٣٠، وبعدها ٦٠.',
     'If a reminder fires and you do not answer, it comes back after 12, 30 and 60 minutes.',
   );
   String get googleConsentTitle => _s(
@@ -262,7 +262,7 @@ class L10n {
   );
   String get apiKeysTitle => _s('مفاتيح API', 'API keys');
   String get apiKeysBody => _s(
-    'المفاتيح اللي Lumen جابها من المواقع و هو شغال. متخزنة مشفرة على الموبايل، مش بتظهر كاملة و لا بتتبعت لحاجة.',
+    'المفاتيح اللي Lumen جابها من المواقع و هو شغال. متخزنة مشفرة على الموبايل، مش بتظهر كاملة ولا بتتبعت لحاجة.',
     'Keys Lumen picked up from sites while working. They sit encrypted on the phone, never shown in full and never sent anywhere.',
   );
   String get apiKeysEmpty => _s(
