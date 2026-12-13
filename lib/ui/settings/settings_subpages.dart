@@ -12,6 +12,7 @@ import '../widgets/app_shell.dart';
 import '../widgets/common.dart';
 import 'settings_page.dart';
 import 'licenses_page.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class _SliderRow extends StatelessWidget {
   const _SliderRow({
@@ -693,6 +694,28 @@ class AboutPage extends StatelessWidget {
             ),
           ),
         ],
+        AppGroup(
+          header: l.credits,
+          children: <Widget>[
+            AppRow(
+              icon: Icons.person_outline_rounded,
+              label: l.madeBy,
+              value: 'ديشا',
+            ),
+            AppRow(
+              icon: Icons.send_rounded,
+              label: l.telegram,
+              // The handle is Latin inside an Arabic list, so it is isolated
+              // to keep the @ from jumping to the wrong end of the line.
+              value: '\u2066@Mostafa_Desha1\u2069',
+              showChevron: true,
+              onTap: () => launchUrl(
+                Uri.parse('https://t.me/Mostafa_Desha1'),
+                mode: LaunchMode.externalApplication,
+              ),
+            ),
+          ],
+        ),
         AppGroup(
           header: l.about,
           footer: 'IBM Plex Sans Arabic · IBM Plex Sans · JetBrains Mono',

@@ -576,6 +576,10 @@ class L10n {
   String get onDevice => _s('على الجهاز', 'On this device');
   String get storageUsed => _s('المساحة المستخدمة', 'Storage used');
   String get about => _s('حول التطبيق', 'About');
+  String get credits => _s('الحقوق', 'Credits');
+  String get madeBy => _s('التطبيق لـ', 'Made for');
+  String get telegram => _s('تلجرام', 'Telegram');
+  String get drawerCredit => _s('Lumen · ديشا', 'Lumen · Desha');
   String get version => _s('الإصدار', 'Version');
   String get licenses => _s('التراخيص', 'Licenses');
   String get advanced => _s('متقدم', 'Advanced');
