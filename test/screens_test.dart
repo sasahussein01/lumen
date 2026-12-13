@@ -1640,6 +1640,14 @@ void main() {
   testWidgets('tour data', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     await _shoot(tester, state, DataPage(state: state), '38_data');
+    await _shootLight(
+      tester,
+      state,
+      DataPage(state: state),
+      'look_data_dark',
+      pushed: true,
+      dark: true,
+    );
   });
 
   testWidgets('tour about', (WidgetTester tester) async {
@@ -2143,6 +2151,14 @@ void main() {
   testWidgets('tour licenses', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     await _shoot(tester, state, const LicensesPage(), '54_licenses');
+    await _shootLight(
+      tester,
+      state,
+      const LicensesPage(),
+      'look_licenses_dark',
+      pushed: true,
+      dark: true,
+    );
   });
 
   testWidgets('tour error panel', (WidgetTester tester) async {
@@ -2788,6 +2804,14 @@ void _motionTests() {
       StatsPage(state: state),
       '97_stats',
       light: true,
+    );
+    await _shootLight(
+      tester,
+      state,
+      StatsPage(state: state),
+      'look_stats_dark',
+      pushed: true,
+      dark: true,
     );
   });
 
