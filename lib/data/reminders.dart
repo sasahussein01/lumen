@@ -60,9 +60,10 @@ class Reminder {
 /// phone's own clock setting says.
 ///
 /// A reminder is not one notification. It fires when he asked, and if he does
-/// not come back to the app it follows up twice more on its own: those are
-/// scheduled up front, so they still arrive with the app closed, killed or
-/// never opened. Opening the app after the reminder stops the rest.
+/// not come back to the app it follows up three more times on its own, at the
+/// minutes in [followUpMinutes]: those are scheduled up front, so they still
+/// arrive with the app closed, killed or never opened. Opening the app after
+/// the reminder stops the rest.
 class ReminderService {
   ReminderService._();
 
@@ -98,7 +99,8 @@ class ReminderService {
 
   /// A follow-up id is derived from its reminder so cancelling one cancels the
   /// whole chain without a second store.
-  static int followUpId(int reminderId, int index) => reminderId * 10 + index + 1;
+  static int followUpId(int reminderId, int index) =>
+      reminderId * 10 + index + 1;
 
   Future<void> init() async {
     if (_ready) return;
@@ -165,7 +167,9 @@ class ReminderService {
     final List<Reminder> all = await pending();
     final int id = all.isEmpty
         ? 1
-        : all.map((Reminder r) => r.id).reduce((int a, int b) => a > b ? a : b) +
+        : all
+                  .map((Reminder r) => r.id)
+                  .reduce((int a, int b) => a > b ? a : b) +
               1;
 
     await _scheduleOne(
