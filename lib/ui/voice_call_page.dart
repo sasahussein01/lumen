@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:math';
+import 'dart:ui' show PointMode;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
@@ -413,11 +416,17 @@ class _VoiceCallPageState extends State<VoiceCallPage> {
   }
 }
 
+/// When this is set the sphere is drawn at that moment instead of running,
+/// so a still frame is the same every time.
+@visibleForTesting
+double? debugOrbTime;
+
 /// The sphere. It is not a painted disc: it is a dark glass body with one
-/// light source, a thin rim of light and a shadow that gives it weight, and
-/// the loudness in the room is carried by its light and its size, never by a
-/// colour.
-class _Orb extends StatelessWidget {
+/// light source, light moving inside it, a thin rim and a shadow that gives it
+/// weight. The loudness in the room is carried by its light and its size,
+/// never by a colour, and the three states differ in the material so a glance
+/// from across the room is enough.
+class _Orb extends StatefulWidget {
   const _Orb({
     required this.dark,
     required this.phase,
@@ -431,12 +440,74 @@ class _Orb extends StatelessWidget {
   final double? debugLevel;
 
   @override
-  Widget build(BuildContext context) {
-    final bool listening = phase == 'listening';
-    final bool speaking = phase == 'speaking';
-    final bool thinking = phase == 'thinking';
-    final ValueNotifier<double> source = listening ? mic : AudioLevel.value;
+  State<_Orb> createState() => _OrbState();
+}
 
+class _OrbState extends State<_Orb> with SingleTickerProviderStateMixin {
+  final ValueNotifier<int> _frame = ValueNotifier<int>(0);
+  Ticker? _ticker;
+  Duration _last = Duration.zero;
+  double _t = 0;
+  double _level = 0;
+  double _listen = 0;
+  double _think = 0;
+  double _speak = 0;
+  late final List<Offset> _grain;
+
+  @override
+  void initState() {
+    super.initState();
+    final Random r = Random(11);
+    _grain = List<Offset>.generate(96, (int _) {
+      final double a = r.nextDouble() * 2 * pi;
+      final double d = sqrt(r.nextDouble()) * 0.95;
+      return Offset(cos(a) * d, sin(a) * d);
+    });
+    _level = _target();
+    _listen = widget.phase == 'listening' ? 1 : 0;
+    _think = widget.phase == 'thinking' ? 1 : 0;
+    _speak = widget.phase == 'speaking' ? 1 : 0;
+    if (debugOrbTime != null) {
+      _t = debugOrbTime!;
+    } else {
+      _ticker = createTicker(_onTick)..start();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker?.dispose();
+    _frame.dispose();
+    super.dispose();
+  }
+
+  double _target() {
+    if (widget.debugLevel != null) return widget.debugLevel!;
+    if (widget.phase == 'listening') return widget.mic.value;
+    if (widget.phase == 'speaking') {
+      return AudioLevel.live.value ? AudioLevel.value.value : 0;
+    }
+    return 0;
+  }
+
+  static double _ease(double from, double to, double dt, double tau) =>
+      from + (to - from) * (1 - exp(-dt / tau));
+
+  void _onTick(Duration elapsed) {
+    final double dt = ((elapsed - _last).inMicroseconds / 1e6).clamp(0.0, 0.1);
+    _last = elapsed;
+    if (dt == 0) return;
+    _t += dt;
+    // Sound moves the sphere quickly; the state it is in morphs gently.
+    _level = _ease(_level, _target(), dt, 0.07);
+    _listen = _ease(_listen, widget.phase == 'listening' ? 1 : 0, dt, 0.18);
+    _think = _ease(_think, widget.phase == 'thinking' ? 1 : 0, dt, 0.18);
+    _speak = _ease(_speak, widget.phase == 'speaking' ? 1 : 0, dt, 0.18);
+    _frame.value++;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return SizedBox(
       width: 300,
       height: 300,
@@ -445,33 +516,13 @@ class _Orb extends StatelessWidget {
         children: <Widget>[
           Positioned.fill(
             child: RepaintBoundary(
-              child: AnimatedBuilder(
-                animation: source,
-                builder: (BuildContext context, Widget? _) {
-                  // Speaking without a file to measure (the phone's own
-                  // engine) stays still rather than pulsing at nothing.
-                  final bool measured = debugLevel != null ||
-                      listening ||
-                      (speaking && AudioLevel.live.value);
-                  final double level = (debugLevel ??
-                          (listening || speaking ? source.value : 0))
-                      .clamp(0.0, 1.0);
-                  return CustomPaint(
-                    painter: _OrbPainter(
-                      dark: dark,
-                      level: measured ? level : 0,
-                      measured: measured,
-                      thinking: thinking,
-                    ),
-                  );
-                },
-              ),
+              child: CustomPaint(painter: _OrbPainter(this, widget.dark)),
             ),
           ),
           Icon(
-            thinking
+            widget.phase == 'thinking'
                 ? Icons.more_horiz_rounded
-                : (speaking
+                : (widget.phase == 'speaking'
                       ? Icons.graphic_eq_rounded
                       : Icons.mic_rounded),
             size: 44,
@@ -484,36 +535,43 @@ class _Orb extends StatelessWidget {
 }
 
 class _OrbPainter extends CustomPainter {
-  _OrbPainter({
-    required this.dark,
-    required this.level,
-    required this.measured,
-    required this.thinking,
-  });
+  _OrbPainter(this.orb, this.dark) : super(repaint: orb._frame);
 
+  final _OrbState orb;
   final bool dark;
-  final double level;
-  final bool measured;
-  final bool thinking;
 
   @override
   void paint(Canvas canvas, Size size) {
     final Offset c = Offset(size.width / 2, size.height / 2);
     final double r = size.shortestSide / 2 - 34;
-    final double radius = r * (measured ? 1 + 0.09 * level : 1.0);
+    final double level = orb._level;
+    final double listen = orb._listen;
+    final double think = orb._think;
+    final double speak = orb._speak;
+    final double t = orb._t;
+
+    // Idle life: at silence the sphere breathes very slowly, and the breath
+    // fades out the moment there is a real level to follow, so it can never
+    // look like it is hearing something that is not there.
+    final double breath =
+        (sin(2 * pi * t / 5.0) + 1) / 2 * (1 - level) * listen;
+    final double radius =
+        r * (1 + 0.09 * level + 0.010 * breath + 0.006 * think);
     final Rect body = Rect.fromCircle(center: c, radius: radius);
-    final double lift = measured ? level : 0;
 
     // The light the sphere throws into the page.
     if (dark) {
-      final double halo = radius + 34 + 26 * lift;
+      final double halo = radius + 34 + 26 * level;
+      final double thinkingLight = think * (0.02 + 0.02 * sin(t / 1.7));
       canvas.drawCircle(
         c,
         halo,
         Paint()
           ..shader = RadialGradient(
             colors: <Color>[
-              Colors.white.withValues(alpha: 0.04 + 0.12 * lift),
+              Colors.white.withValues(
+                alpha: 0.05 + 0.17 * level + 0.02 * speak + thinkingLight,
+              ),
               Colors.white.withValues(alpha: 0.0),
             ],
             stops: const <double>[0.35, 1.0],
@@ -536,20 +594,22 @@ class _OrbPainter extends CustomPainter {
       );
     }
 
-    // The body. Dark is near-black glass; light is a graphite pearl, a shade
-    // lighter so it does not read as a hole punched in the cream page.
+    // The body. Dark is near-black glass, lifted enough to separate from the
+    // page; light is a graphite pearl so it does not read as a hole.
     canvas.drawCircle(
       c,
       radius,
       Paint()
         ..shader = RadialGradient(
-          center: dark ? const Alignment(0, -0.2) : const Alignment(-0.35, -0.45),
+          center: dark
+              ? const Alignment(0, -0.2)
+              : const Alignment(-0.35, -0.45),
           radius: dark ? 1.05 : 1.25,
           colors: dark
               ? const <Color>[
-                  Color(0xFF1B1A19),
-                  Color(0xFF0B0B0B),
-                  Color(0xFF050505),
+                  Color(0xFF232221),
+                  Color(0xFF121211),
+                  Color(0xFF0A0A0A),
                 ]
               : const <Color>[
                   Color(0xFF4A4845),
@@ -562,9 +622,49 @@ class _OrbPainter extends CustomPainter {
         ).createShader(body),
     );
 
+    // Inside the glass: two slow lobes of light that never sit still, and a
+    // fixed grain, so the surface reads as a material and not as a blend.
+    canvas.save();
+    canvas.clipPath(Path()..addOval(body));
+    for (final (double phase, double speed, double a) in <(double, double, double)>[
+      (0.0, 0.34, 0.055),
+      (2.1, -0.21, 0.045),
+    ]) {
+      final Offset p = c +
+          Offset(cos(t * speed + phase) * 0.40 * radius,
+              sin(t * speed + phase) * 0.32 * radius);
+      final Rect lobe = Rect.fromCircle(center: p, radius: 0.66 * radius);
+      canvas.drawCircle(
+        p,
+        0.66 * radius,
+        Paint()
+          ..shader = RadialGradient(
+            colors: <Color>[
+              Colors.white.withValues(alpha: a + 0.03 * level),
+              Colors.white.withValues(alpha: 0.0),
+            ],
+            stops: const <double>[0.0, 1.0],
+          ).createShader(lobe),
+      );
+    }
+    canvas.drawPoints(
+      PointMode.points,
+      <Offset>[
+        for (final Offset g in orb._grain)
+          c + Offset(g.dx * radius * 0.92, g.dy * radius * 0.92),
+      ],
+      Paint()
+        ..strokeWidth = 1.2
+        ..strokeCap = StrokeCap.round
+        ..color = Colors.white.withValues(alpha: dark ? 0.05 : 0.045),
+    );
+    canvas.restore();
+
     // Light gathers in the middle while he speaks or while it answers.
     final double innerAlpha =
-        measured ? 0.03 + 0.26 * lift : (thinking ? 0.05 : 0.0);
+        (0.04 + 0.36 * level) * (0.35 + 0.65 * (listen + speak)) +
+            0.06 * speak +
+            0.05 * think;
     if (innerAlpha > 0.001) {
       final Rect inner = Rect.fromCircle(center: c, radius: radius * 0.82);
       canvas.drawCircle(
@@ -591,8 +691,10 @@ class _OrbPainter extends CustomPainter {
         ..color = Colors.white.withValues(alpha: dark ? 0.035 : 0.06),
     );
 
-    // The edge itself, brighter on the lit side and brighter with the voice.
-    final double rimTop = (dark ? 0.44 : 0.40) * (1 + 0.55 * lift);
+    // The edge, brighter on the lit side and brighter with the voice.
+    final double rimTop = (dark ? 0.44 : 0.40) * (1 + 0.55 * level) +
+        0.08 * speak +
+        0.04 * breath;
     canvas.drawCircle(
       c,
       radius - 0.6,
@@ -611,6 +713,27 @@ class _OrbPainter extends CustomPainter {
         ).createShader(body),
     );
 
+    // Thinking: one arc of light travels the rim, one turn every three
+    // seconds, so waiting never looks like listening.
+    if (think > 0.01) {
+      canvas.drawCircle(
+        c,
+        radius - 0.6,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.4
+          ..shader = SweepGradient(
+            colors: <Color>[
+              Colors.white.withValues(alpha: 0.0),
+              Colors.white.withValues(alpha: 0.60 * think),
+              Colors.white.withValues(alpha: 0.0),
+            ],
+            stops: const <double>[0.0, 0.5, 1.0],
+            transform: GradientRotation(t * 2 * pi / 3),
+          ).createShader(body),
+      );
+    }
+
     // One small, hard piece of light, and a soft bloom under it: this is what
     // makes the surface read as glass rather than as a filled circle.
     final Offset hot = c + Offset(-radius * 0.44, -radius * 0.52);
@@ -622,7 +745,7 @@ class _OrbPainter extends CustomPainter {
       Paint()
         ..shader = RadialGradient(
           colors: <Color>[
-            Colors.white.withValues(alpha: (dark ? 0.26 : 0.22) + 0.06 * lift),
+            Colors.white.withValues(alpha: (dark ? 0.26 : 0.22) + 0.06 * level),
             Colors.white.withValues(alpha: 0.0),
           ],
           stops: const <double>[0.0, 1.0],
@@ -644,11 +767,7 @@ class _OrbPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_OrbPainter old) =>
-      old.dark != dark ||
-      old.level != level ||
-      old.measured != measured ||
-      old.thinking != thinking;
+  bool shouldRepaint(_OrbPainter old) => old.dark != dark;
 }
 
 class _CircleButton extends StatelessWidget {

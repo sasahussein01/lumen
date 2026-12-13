@@ -1031,6 +1031,10 @@ void main() {
   ) async {
     final AppState state = await _state(tester);
     final Conversation conv = state.conversations.first;
+    // One fixed moment for the light inside the glass, so a still frame is
+    // the same every run.
+    debugOrbTime = 1.35;
+    addTearDown(() => debugOrbTime = null);
     Future<void> shoot(
       String phase,
       String name, {
