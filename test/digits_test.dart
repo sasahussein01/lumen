@@ -32,4 +32,21 @@ void main() {
     expect(const L10n(true).percent(85), '٨٥٪');
     expect(const L10n(false).percent(85), '85%');
   });
+
+  test('a size is words, not a byte count', () {
+    const L10n ar = L10n(true);
+    const L10n en = L10n(false);
+    expect(ar.size(21), contains('بايت'));
+    expect(ar.size(21), contains('٢١'));
+    expect(ar.size(2048), contains('كيلو'));
+    expect(ar.size(2048), contains('٢٫٠'));
+    expect(ar.size(3 * 1024 * 1024), contains('ميجا'));
+    expect(en.size(21), contains('B'));
+    expect(en.size(2048), contains('2.0 KB'));
+  });
+
+  test('a chat count keeps the digits of the language', () {
+    expect(const L10n(true).chatsCount(3), '٣ محادثة');
+    expect(const L10n(false).chatsCount(3), '3 chats');
+  });
 }

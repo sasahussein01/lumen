@@ -558,14 +558,6 @@ class _DataPageState extends State<DataPage> {
     if (mounted) setState(() => _bytes = bytes);
   }
 
-  String get _size {
-    if (_bytes < 1024) return '\u2066$_bytes B\u2069';
-    if (_bytes < 1024 * 1024) {
-      return '\u2066${(_bytes / 1024).toStringAsFixed(1)} KB\u2069';
-    }
-    return '\u2066${(_bytes / (1024 * 1024)).toStringAsFixed(1)} MB\u2069';
-  }
-
   Future<bool> _confirm(String title, String message) async {
     final L10n l = L10nScope.of(context);
     final bool? ok = await showDialog<bool>(
@@ -604,12 +596,12 @@ class _DataPageState extends State<DataPage> {
             AppRow(
               icon: Icons.storage_rounded,
               label: l.storageUsed,
-              value: _size,
+              value: l.size(_bytes),
             ),
             AppRow(
               icon: Icons.forum_outlined,
               label: l.recentChats,
-              value: '${widget.state.conversations.length}',
+              value: l.chatsCount(widget.state.conversations.length),
             ),
           ],
         ),

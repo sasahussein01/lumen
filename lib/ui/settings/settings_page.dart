@@ -27,6 +27,7 @@ import 'terminal_sheet.dart';
 import 'api_keys_page.dart';
 import 'capabilities_page.dart';
 import 'memory_page.dart';
+import '../workspace_page.dart';
 import '../quran_page.dart';
 import '../browser_page.dart';
 import '../../data/memory_store.dart';
@@ -400,7 +401,7 @@ class SettingsPage extends StatelessWidget {
                 AppRow(
                   icon: Icons.insights_rounded,
                   label: l.statistics,
-                  value: '${state.conversations.length}',
+                  value: l.num(state.conversations.length),
                   showChevron: true,
                   onTap: () => push(StatsPage(state: state)),
                 ),
@@ -430,7 +431,7 @@ class SettingsPage extends StatelessWidget {
                   icon: Icons.folder_open_rounded,
                   label: l.workspace,
                   showChevron: true,
-                  onTap: () => push(const SizedBox.shrink()),
+                  onTap: () => push(WorkspacePage(state: state)),
                 ),
               ],
             ),

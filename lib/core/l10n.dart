@@ -384,6 +384,29 @@ class L10n {
   /// A percentage in the script of the interface, with the Arabic percent sign
   /// when the page is Arabic.
   String percent(int n) => arabic ? '${num(n)}٪' : '$n%';
+
+  /// A file size a person reads, not the byte count a computer prints.
+  String size(int bytes) {
+    String number(double v) {
+      final String raw = v.toStringAsFixed(1);
+      return arabic ? arabicDigits(raw).replaceAll('.', '٫') : raw;
+    }
+
+    final String unit;
+    final String amount;
+    if (bytes < 1024) {
+      unit = _s('بايت', 'B');
+      amount = num(bytes);
+    } else if (bytes < 1024 * 1024) {
+      unit = _s('كيلو', 'KB');
+      amount = number(bytes / 1024);
+    } else {
+      unit = _s('ميجا', 'MB');
+      amount = number(bytes / (1024 * 1024));
+    }
+    return '\u2066$amount $unit\u2069';
+  }
+
   String get quickCommandsHint => _s(
     'اكتب / في خانة الكتابة وتطلعلك القايمة على طول.',
     'Type / in the message field and the same list appears.',
@@ -744,9 +767,9 @@ class L10n {
   String get newChatHint => _s('اسأل أي حاجة', 'Ask anything');
 
   String chatsCount(int n) =>
-      arabic ? '$n محادثة' : (n == 1 ? '1 chat' : '$n chats');
+      arabic ? '${num(n)} محادثة' : (n == 1 ? '1 chat' : '$n chats');
   String messagesCount(int n) =>
-      arabic ? '$n رسالة' : (n == 1 ? '1 message' : '$n messages');
+      arabic ? '${num(n)} رسالة' : (n == 1 ? '1 message' : '$n messages');
   String get pinnedLabel => _s('مثبتة', 'Pinned');
   String get pinChat => _s('ثبّت المحادثة', 'Pin chat');
   String get unpinChat => _s('شيل التثبيت', 'Unpin chat');

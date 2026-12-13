@@ -1078,6 +1078,54 @@ void main() {
     );
   });
 
+  testWidgets('every row in settings opens something', (WidgetTester tester) async {
+    // The workspace row used to push an empty page: a chevron that looked live
+    // and went nowhere. It opens the workspace now, and this keeps it that way.
+    final AppState state = await _state(tester);
+    await tester.pumpWidget(
+      _host(state, SettingsPage(state: state), light: true),
+    );
+    await tester.pumpAndSettle();
+    final Finder row = find.text(const L10n(true).workspace);
+    await tester.scrollUntilVisible(
+      row,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byType(WorkspacePage), findsOneWidget);
+  });
+
+  testWidgets('the quick command sheet', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(state, SettingsPage(state: state), light: true),
+    );
+    await tester.pumpAndSettle();
+    final Finder row = find.text(const L10n(true).quickCommands);
+    await tester.scrollUntilVisible(
+      row,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.ancestor(of: row, matching: find.byType(AppRow)),
+      warnIfMissed: false,
+    );
+    await tester.pumpAndSettle();
+    // The sheet is the thing being looked at: it has to actually be up.
+    expect(find.text(const L10n(true).quickCommandsHint), findsOneWidget);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/look_commands_sheet.png'),
+    );
+  });
+
   testWidgets('the strip under the browser page', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     Widget frame({required bool dark}) {
