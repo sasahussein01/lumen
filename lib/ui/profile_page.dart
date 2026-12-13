@@ -105,7 +105,7 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
             const SizedBox(height: 24),
             Padding(
-              padding: const EdgeInsets.only(left: 4, bottom: 6),
+              padding: const EdgeInsetsDirectional.only(start: 4, bottom: 6),
               child: Text(
                 l.profileName,
                 style: appText(
@@ -115,43 +115,54 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ),
             ),
-            GlassTextField(
-              controller: _name,
-              placeholder: l.profileName,
-              surfaceStyle: GlassSurfaceStyle.solid,
-            ),
-            const SizedBox(height: 16),
             Padding(
-              padding: const EdgeInsets.only(left: 4, bottom: 6),
-              child: Text(
-                l.profileBio,
-                style: appText(
-                  size: 12,
-                  weight: FontWeight.w600,
-                  color: scheme.onSurface.withValues(alpha: 0.55),
-                ),
-              ),
-            ),
-            GlassTextField(
-              controller: _bio,
-              placeholder: l.profileBio,
-              surfaceStyle: GlassSurfaceStyle.solid,
-            ),
-            const SizedBox(height: 22),
-            GlassTextButton(
-              icon: const Icon(Icons.check_rounded),
-              label: l.save,
-              prominent: true,
-              tintColor: accent,
-              onTap: () async {
-                await widget.state.updateSettings(
-                  s.copyWith(
-                    userName: _name.text.trim(),
-                    userBio: _bio.text.trim(),
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  GlassTextField(
+                    controller: _name,
+                    placeholder: l.profileName,
+                    surfaceStyle: GlassSurfaceStyle.solid,
                   ),
-                );
-                if (context.mounted) Navigator.of(context).pop();
-              },
+                  const SizedBox(height: 16),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: 4,
+                      bottom: 6,
+                    ),
+                    child: Text(
+                      l.profileBio,
+                      style: appText(
+                        size: 12,
+                        weight: FontWeight.w600,
+                        color: scheme.onSurface.withValues(alpha: 0.55),
+                      ),
+                    ),
+                  ),
+                  GlassTextField(
+                    controller: _bio,
+                    placeholder: l.profileBio,
+                    surfaceStyle: GlassSurfaceStyle.solid,
+                  ),
+                  const SizedBox(height: 22),
+                  GlassTextButton(
+                    icon: const Icon(Icons.check_rounded),
+                    label: l.save,
+                    prominent: true,
+                    tintColor: accent,
+                    onTap: () async {
+                      await widget.state.updateSettings(
+                        s.copyWith(
+                          userName: _name.text.trim(),
+                          userBio: _bio.text.trim(),
+                        ),
+                      );
+                      if (context.mounted) Navigator.of(context).pop();
+                    },
+                  ),
+                ],
+              ),
             ),
           ],
         );
