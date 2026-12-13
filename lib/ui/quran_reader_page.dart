@@ -144,7 +144,7 @@ class _QuranReaderPageState extends State<QuranReaderPage> {
                                   borderRadius: BorderRadius.circular(9),
                                 ),
                                 child: Text(
-                                  '\u2066${ayah.numberInSurah}\u2069',
+                                  '\u2066${arabicDigits(ayah.numberInSurah)}\u2069',
                                   style: appText(
                                     size: 11,
                                     weight: FontWeight.w700,

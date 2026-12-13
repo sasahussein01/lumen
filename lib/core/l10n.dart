@@ -1,5 +1,18 @@
 import 'package:flutter/widgets.dart';
 
+/// The same number in Arabic-Indic digits, for places that stay Arabic whatever
+/// the interface language is, like the ayah numbers in a mushaf.
+String arabicDigits(Object value) {
+  const String latin = '0123456789';
+  const String hindi = '٠١٢٣٤٥٦٧٨٩';
+  final StringBuffer out = StringBuffer();
+  for (final int rune in '$value'.runes) {
+    final int at = latin.indexOf(String.fromCharCode(rune));
+    out.write(at == -1 ? String.fromCharCode(rune) : hindi[at]);
+  }
+  return out.toString();
+}
+
 /// Tiny two-language string table. Arabic is the default; English is complete.
 class L10n {
   const L10n(this.arabic);
@@ -7,6 +20,10 @@ class L10n {
   final bool arabic;
 
   String _s(String ar, String en) => arabic ? ar : en;
+
+  /// Digits in the script the interface is in. A page that mixes `2` and `٥`
+  /// reads as unfinished, so every count goes through here.
+  String num(Object value) => arabic ? arabicDigits(value) : '$value';
 
   String get appName => 'Lumen';
   String get tagline =>
@@ -363,7 +380,10 @@ class L10n {
   );
 
   String get effortRow => _s('قوة الرد', 'Reply effort');
-  String get quickCommandsCount => _s('٥ أوامر', '5');
+  String quickCommandsCount(int n) => arabic ? '${num(n)} أوامر' : '$n commands';
+  /// A percentage in the script of the interface, with the Arabic percent sign
+  /// when the page is Arabic.
+  String percent(int n) => arabic ? '${num(n)}٪' : '$n%';
   String get quickCommandsHint => _s(
     'اكتب / في خانة الكتابة وتطلعلك القايمة على طول.',
     'Type / in the message field and the same list appears.',

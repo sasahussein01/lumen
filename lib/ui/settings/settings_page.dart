@@ -285,7 +285,7 @@ class SettingsPage extends StatelessWidget {
                 AppRow(
                   icon: Icons.image_outlined,
                   label: l.attachments,
-                  value: '${state.settings.imageQuality}%',
+                  value: l.percent(state.settings.imageQuality),
                   showChevron: true,
                   onTap: () => push(AttachmentsPage(state: state)),
                 ),
@@ -326,7 +326,7 @@ class SettingsPage extends StatelessWidget {
                 AppRow(
                   icon: Icons.auto_awesome_outlined,
                   label: l.memoryRow,
-                  value: '${MemoryStore.instance.notes.length}',
+                  value: l.num(MemoryStore.instance.notes.length),
                   showChevron: true,
                   onTap: () => push(const MemoryPage()),
                 ),
@@ -337,7 +337,7 @@ class SettingsPage extends StatelessWidget {
                   onTap: () => push(ApiKeysPage(state: state)),
                 ),
                 AppRow(
-                  icon: Icons.bolt_rounded,
+                  icon: Icons.grid_view_rounded,
                   label: l.capTitle,
                   showChevron: true,
                   onTap: () => push(
@@ -376,7 +376,7 @@ class SettingsPage extends StatelessWidget {
                 AppRow(
                   icon: Icons.bolt_rounded,
                   label: l.quickCommands,
-                  value: l.quickCommandsCount,
+                  value: l.quickCommandsCount(_commandBodies(l).length),
                   showChevron: true,
                   onTap: () => _showCommands(context, l),
                 ),
@@ -478,6 +478,14 @@ String _effortLabel(L10n l, int maxTokens) {
 /// The quick commands, shown here so they stay findable without the chips he
 /// did not want in the field. Typing / in the composer still opens the same
 /// list in place.
+List<String> _commandBodies(L10n l) => <String>[
+  l.cmdRemindBody,
+  l.cmdSearchBody,
+  l.cmdVoiceBody,
+  l.cmdCodeBody,
+  l.cmdSummarizeBody,
+];
+
 Future<void> _showCommands(BuildContext context, L10n l) {
   final bool dark = Theme.of(context).brightness == Brightness.dark;
   return showModalBottomSheet<void>(
@@ -511,13 +519,7 @@ Future<void> _showCommands(BuildContext context, L10n l) {
               ),
             ),
             const SizedBox(height: 14),
-            for (final String body in <String>[
-              l.cmdRemindBody,
-              l.cmdSearchBody,
-              l.cmdVoiceBody,
-              l.cmdCodeBody,
-              l.cmdSummarizeBody,
-            ])
+            for (final String body in _commandBodies(l))
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Row(
