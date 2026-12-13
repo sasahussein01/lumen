@@ -1,19 +1,27 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../core/app_settings.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
+import '../data/models.dart';
 import '../data/web_reader.dart';
+import '../state/app_state.dart';
+import 'chat_page.dart';
 import 'settings/logins_page.dart';
 
 /// A browser inside Lumen. He can open anything, the model can read what is on
 /// the page, and a login he saved fills with one tap. Payment pages are the one
 /// thing this deliberately does not help with.
 class BrowserPage extends StatefulWidget {
-  const BrowserPage({super.key, this.startUrl = ''});
+  const BrowserPage({super.key, this.startUrl = '', this.state});
 
   final String startUrl;
+
+  /// Given when the browser is opened from a screen that knows the app state,
+  /// which is what lets him hand the page to Lumen in one tap.
+  final AppState? state;
 
   @override
   State<BrowserPage> createState() => _BrowserPageState();
@@ -250,12 +258,91 @@ class _BrowserPageState extends State<BrowserPage> {
           const SizedBox(width: 4),
         ],
       ),
-      body: Stack(
+      body: Column(
         children: <Widget>[
-          WebViewWidget(controller: _web),
-          if (_loading)
-            const LinearProgressIndicator(minHeight: 2),
+          if (_loading) const LinearProgressIndicator(minHeight: 2),
+          Expanded(
+            child: WebViewWidget(controller: _web),
+          ),
+          _controls(context, l, dark, ink, dim, accent),
         ],
+      ),
+    );
+  }
+
+  /// Back, forward, reload, and the one button that matters: hand this page to
+  /// Lumen with a question about it.
+  Widget _controls(
+    BuildContext context,
+    L10n l,
+    bool dark,
+    Color ink,
+    Color dim,
+    Color accent,
+  ) {
+    final AppState? state = widget.state;
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
+        decoration: BoxDecoration(
+          color: dark ? Palette.surface : Palette.surfaceLight,
+          border: Border(
+            top: BorderSide(
+              color: dark ? Palette.stroke : const Color(0x11000000),
+            ),
+          ),
+        ),
+        child: Row(
+          children: <Widget>[
+            IconButton(
+              onPressed: () => _web.goBack(),
+              icon: Icon(Icons.arrow_forward_rounded, size: 20, color: dim),
+              tooltip: l.browserBack,
+            ),
+            IconButton(
+              onPressed: () => _web.goForward(),
+              icon: Icon(Icons.arrow_back_rounded, size: 20, color: dim),
+              tooltip: l.browserForward,
+            ),
+            IconButton(
+              onPressed: () => _web.reload(),
+              icon: Icon(Icons.refresh_rounded, size: 20, color: dim),
+              tooltip: l.browserReload,
+            ),
+            const Spacer(),
+            if (state != null)
+              FilledButton.icon(
+                onPressed: () {
+                  final Conversation conv = state.createConversation();
+                  conv.draft = l.browserAskDraft;
+                  unawaited(state.saveConversation(conv));
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (BuildContext _) => ChatPage(
+                        state: state,
+                        conversationId: conv.id,
+                      ),
+                    ),
+                  );
+                },
+                icon: Icon(Icons.auto_awesome_rounded, size: 15, color: Colors.white),
+                label: Text(
+                  l.browserAsk,
+                  style: appText(
+                    size: 12.5,
+                    weight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: accent,
+                  minimumSize: const Size(0, 38),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

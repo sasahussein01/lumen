@@ -221,6 +221,14 @@ class L10n {
   );
   String get memoryAddHint => _s('اكتب حاجة تفتكرها', 'Add something to remember');
   String get memoryEmpty => _s('مفيش حاجة متسجلة لسه', 'Nothing saved yet');
+  String get browserBack => _s('رجوع', 'Back');
+  String get browserForward => _s('قدام', 'Forward');
+  String get browserReload => _s('تحديث', 'Reload');
+  String get browserAsk => _s('اسأل Lumen عن الصفحة', 'Ask Lumen about this page');
+  String get browserAskDraft => _s(
+    'لخص لي الصفحة اللي فاتحة في المتصفح',
+    'Summarise the page I have open in the browser',
+  );
   String get browserRow => _s('المتصفح', 'Browser');
   String get browserFill => _s('املأ الدخول', 'Fill login');
   String get browserSave => _s('احفظ دخول', 'Save login');

@@ -315,7 +315,7 @@ class SettingsPage extends StatelessWidget {
                   icon: Icons.public_rounded,
                   label: l.browserRow,
                   showChevron: true,
-                  onTap: () => push(const BrowserPage()),
+                  onTap: () => push(BrowserPage(state: state)),
                 ),
                 AppRow(
                   icon: Icons.menu_book_rounded,
