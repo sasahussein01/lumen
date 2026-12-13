@@ -979,6 +979,50 @@ void main() {
     SavedLogins.instance.debugSet(<SavedLogin>[]);
   });
 
+  testWidgets('the home screen in the dark', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    Weather.instance.debugSet(temp: 19, weatherCode: 1);
+    await _shoot(
+      tester,
+      state,
+      HomePage(state: state),
+      'look_home_dark_now',
+      light: false,
+    );
+    Weather.instance.debugSet(temp: null, weatherCode: null);
+  });
+
+  testWidgets('a task on a site in the dark', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = Conversation(
+      title: 'مفتاح API',
+      messages: <ChatMessage>[
+        ChatMessage(
+          role: Role.user,
+          text: 'روح على موقع و جيب لي مفتاح API',
+        ),
+        ChatMessage(
+          role: Role.assistant,
+          text: 'جبت المفتاح و خزنته، تقدر تشوفه في مفاتيح API.',
+          steps: <ToolStep>[
+            ToolStep(action: 'web_find', target: '', millis: 1240),
+            ToolStep(action: 'web_open', target: 'aistudio.google.com', millis: 2140),
+            ToolStep(action: 'web_capture_key', target: 'aistudio.google.com', millis: 260),
+          ],
+        ),
+      ],
+    );
+    state.conversations.add(conv);
+    state.activeId = conv.id;
+    await _shoot(
+      tester,
+      state,
+      ChatPage(state: state, conversationId: conv.id),
+      'look_agent_chat_dark',
+      light: false,
+    );
+  });
+
   testWidgets('the quran list in the dark', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     await _shootLight(
