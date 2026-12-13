@@ -238,7 +238,12 @@ class _SoundGroup extends StatelessWidget {
                         style: appText(
                           size: 12.5,
                           weight: FontWeight.w600,
-                          color: c.id == current ? Colors.white : ink,
+                          // On dark the accent is a light sand, so white words
+                          // on it would disappear: the chosen chip flips to the
+                          // dark ink instead.
+                          color: c.id == current
+                              ? (dark ? const Color(0xFF141311) : Colors.white)
+                              : ink,
                         ),
                       ),
                     ),
