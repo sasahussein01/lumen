@@ -36,6 +36,7 @@ import 'package:lumen/ui/browser_page.dart';
 import 'package:lumen/ui/home_page.dart';
 import 'package:lumen/ui/settings/reminders_page.dart';
 import 'package:lumen/data/reminders.dart';
+import 'package:lumen/data/stats.dart';
 import 'package:lumen/ui/widgets/home_composer.dart';
 import 'package:lumen/ui/widgets/app_drawer.dart';
 import 'package:lumen/ui/profile_page.dart';
@@ -2725,6 +2726,37 @@ void _motionTests() {
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/96_drawer_search.png'),
     );
+  });
+
+  testWidgets('the stats page figures are the real ones', (
+    WidgetTester tester,
+  ) async {
+    final AppState state = await _state(tester);
+    final LumenStats stats = LumenStats.of(state.conversations);
+    // One dataset behind every figure: three chats, five messages between
+    // them, so the longest chat cannot be longer than the total.
+    expect(stats.chats, 3);
+    expect(stats.messages, 5);
+    expect(stats.longestChat, 2);
+    expect(stats.messages, greaterThanOrEqualTo(stats.longestChat));
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_host(state, StatsPage(state: state)));
+    await tester.pump(const Duration(milliseconds: 600));
+    // The big figure is Arabic-Indic five (U+0665), not a zero (U+0660): they
+    // are easy to confuse in a serif face, so the page is checked for the
+    // character it actually renders.
+    expect(find.text('\u0665'), findsOneWidget);
+    expect(find.text(const L10n(true).statsMessages), findsOneWidget);
+    // Exactly one zero on the page, the pinned-chats row, and one active day:
+    // both are real figures from the same count, not a second data source.
+    expect(stats.pinned, 0);
+    expect(find.text('\u0660'), findsOneWidget);
+    expect(stats.daysActive, 1);
+    expect(find.text('\u0661'), findsOneWidget);
+    expect(find.text(const L10n(true).messagesCount(2)), findsOneWidget);
+    expect(find.text(const L10n(true).num(3)), findsOneWidget);
   });
 
   testWidgets('stats page', (WidgetTester tester) async {
