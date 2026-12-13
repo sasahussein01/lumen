@@ -591,7 +591,9 @@ class _DataPageState extends State<DataPage> {
       ),
       children: <Widget>[
         AppGroup(
-          header: l.storageUsed,
+          // The row underneath already says what it counts, so the header says
+          // where it lives instead of repeating the row's words.
+          header: l.onDevice,
           children: <Widget>[
             AppRow(
               icon: Icons.storage_rounded,
