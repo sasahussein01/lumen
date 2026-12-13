@@ -35,7 +35,7 @@ class StatsPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
-                '${stats.messages}',
+                l.num(stats.messages),
                 style: appSerif(size: 64, color: fg, height: 1.0),
               ),
               const SizedBox(height: 4),
@@ -49,22 +49,22 @@ class StatsPage extends StatelessWidget {
             AppRow(
               icon: Icons.forum_outlined,
               label: l.statsChats,
-              value: '${stats.chats}',
+              value: l.num(stats.chats),
             ),
             AppRow(
               icon: Icons.short_text_rounded,
               label: l.statsWords,
-              value: '${stats.words}',
+              value: l.num(stats.words),
             ),
             AppRow(
               icon: Icons.push_pin_outlined,
               label: l.statsPinned,
-              value: '${stats.pinned}',
+              value: l.num(stats.pinned),
             ),
             AppRow(
               icon: Icons.event_available_outlined,
               label: l.statsDays,
-              value: '${stats.daysActive}',
+              value: l.num(stats.daysActive),
             ),
             AppRow(
               icon: Icons.memory_rounded,
@@ -73,14 +73,16 @@ class StatsPage extends StatelessWidget {
               // inside an Arabic row.
               value: stats.topModel.isEmpty
                   ? l.statsNone
-                  : '\u2066${stats.topModel} · ${stats.topModelCount}\u2069',
+                  : '\u2066${stats.topModel} · ${l.num(stats.topModelCount)}\u2069',
             ),
             AppRow(
               icon: Icons.notes_rounded,
               label: l.statsLongest,
+              // A bare number here does not say what it counts, so it says
+              // messages out loud.
               value: stats.longestChat == 0
                   ? l.statsNone
-                  : '${stats.longestChat}',
+                  : l.messagesCount(stats.longestChat),
             ),
           ],
         ),
@@ -88,7 +90,7 @@ class StatsPage extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 22),
           child: Text(
-            '${stats.characters} حرف',
+            '${l.num(stats.characters)} حرف',
             style: appText(size: 13, color: dim),
           ),
         ),
