@@ -45,9 +45,29 @@ class _LoginsPageState extends State<LoginsPage> {
   }
 
   Future<void> _delete(SavedLogin login) async {
+    final L10n l = L10nScope.of(context);
+    // A saved password cannot be restored, so one tap does not remove it.
+    final bool? yes = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        content: Text(l.loginsDeleteAsk),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l.delete),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
     try {
       await SavedLogins.instance.remove(login.host);
     } catch (_) {}
+    if (!mounted) return;
     await _load();
   }
 
@@ -167,7 +187,7 @@ class _LoginsPageState extends State<LoginsPage> {
                             onPressed: () => _delete(one),
                             tooltip: l.loginsDelete,
                             icon: Icon(
-                              Icons.close_rounded,
+                              Icons.delete_outline_rounded,
                               size: 18,
                               color: dim,
                             ),

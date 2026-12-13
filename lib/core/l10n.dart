@@ -324,6 +324,10 @@ class L10n {
     'No saved logins yet. Open a site in the browser and tap the save icon.',
   );
   String get loginsDelete => _s('امسح', 'Delete');
+  String get loginsDeleteAsk => _s(
+    'تمسح بيانات الدخول دي من التطبيق؟ مش هقدر أرجّعها.',
+    'Delete this saved login from the app? It cannot be restored.',
+  );
   String get browserLogins => _s('الدخولات المحفوظة', 'Saved logins');
   String get quranRow => _s('القرآن', 'Quran');
   String get quranTitle => _s('القرآن الكريم', 'Quran');
