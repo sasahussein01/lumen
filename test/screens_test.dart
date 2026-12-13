@@ -17,6 +17,7 @@ import 'package:lumen/core/theme.dart';
 import 'package:lumen/data/link_preview.dart';
 import 'package:lumen/data/github_device.dart';
 import 'package:lumen/data/models.dart';
+import 'package:lumen/data/voice.dart';
 import 'package:lumen/data/web_image.dart';
 import 'package:lumen/data/auth.dart';
 import 'package:lumen/ui/auth/auth_gate.dart';
@@ -3190,6 +3191,31 @@ void _motionTests() {
     await tester.tap(find.text(const L10n(true).delete));
     await tester.pump(const Duration(milliseconds: 500));
     expect(state.conversations.first.messages.length, before - 1);
+  });
+
+  testWidgets('the reply that is talking offers a stop', (
+    WidgetTester tester,
+  ) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    final String said = conv.messages
+        .firstWhere((ChatMessage m) => m.role == Role.assistant)
+        .text;
+    addTearDown(() => Voice.instance.speakingText.value = null);
+    Voice.instance.speakingText.value = Voice.speakable(said);
+    await _pumpChatLight(tester, state, conv);
+    await tester.pump(const Duration(milliseconds: 300));
+    // The reply being read aloud shows a stop in place of its play button.
+    expect(find.byIcon(Icons.stop_circle_outlined), findsOneWidget);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/121_speaking_stop_light.png'),
+    );
+    final int plays = find.byIcon(Icons.volume_up_outlined).evaluate().length;
+    Voice.instance.speakingText.value = null;
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byIcon(Icons.stop_circle_outlined), findsNothing);
+    expect(find.byIcon(Icons.volume_up_outlined).evaluate().length, plays + 1);
   });
 
   testWidgets('chatbox provider in the field', (WidgetTester tester) async {

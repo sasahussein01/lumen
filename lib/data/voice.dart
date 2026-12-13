@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -27,6 +28,10 @@ class Voice {
   bool _bundled = false;
 
   bool get speaking => _speaking;
+
+  /// The words being spoken right now, so the screen can show which reply is
+  /// talking and offer to stop it. Null when nothing is speaking.
+  final ValueNotifier<String?> speakingText = ValueNotifier<String?>(null);
 
   /// The locale actually in use, for the settings line: ar-EG when the phone
   /// has it, otherwise whatever Arabic it does have.
@@ -83,9 +88,18 @@ class Voice {
       await _tts.setSpeechRate(0.45);
       await _tts.setPitch(1.0);
       await _tts.setVolume(1.0);
-      _tts.setCompletionHandler(() => _speaking = false);
-      _tts.setCancelHandler(() => _speaking = false);
-      _tts.setErrorHandler((Object? _) => _speaking = false);
+      _tts.setCompletionHandler(() {
+        _speaking = false;
+        speakingText.value = null;
+      });
+      _tts.setCancelHandler(() {
+        _speaking = false;
+        speakingText.value = null;
+      });
+      _tts.setErrorHandler((Object? _) {
+        _speaking = false;
+        speakingText.value = null;
+      });
       _language = chosen;
       _ready = true;
     } catch (_) {
@@ -100,6 +114,7 @@ class Voice {
     // The Egyptian voice first: it is the one that sounds like a person from
     // Cairo. The bundled model is next, and the phone's own voice last, so a
     // reply is spoken even with no connection and no download.
+    speakingText.value = clean;
     if (online && await EgyptianVoice.instance.speak(clean)) return;
     if (_bundled) {
       final bool spoke = await BundledVoice.instance.speak(clean);
@@ -149,9 +164,7 @@ class Voice {
           if (v is! Map) continue;
           final String locale = (v['locale'] ?? '').toString();
           if (locale.toLowerCase().startsWith('ar')) {
-            report.arabicVoices.add(
-              '${v['name'] ?? '?'} ($locale)',
-            );
+            report.arabicVoices.add('${v['name'] ?? '?'} ($locale)');
           }
         }
       }
@@ -174,8 +187,9 @@ class Voice {
     }
     if (_bundled) {
       try {
-        final String? direct =
-            await BundledVoice.instance.render('ده اختبار الصوت المدمج.');
+        final String? direct = await BundledVoice.instance.render(
+          'ده اختبار الصوت المدمج.',
+        );
         report.bundledPath = direct;
         if (direct == null) {
           report.bundledError = BundledVoice.instance.error;
@@ -186,7 +200,9 @@ class Voice {
     }
     // Then the file route the voice notes use.
     try {
-      final String? path = await render('ده اختبار التسجيل، لو سمعته يبقى الريكورد شغال.');
+      final String? path = await render(
+        'ده اختبار التسجيل، لو سمعته يبقى الريكورد شغال.',
+      );
       if (path == null) {
         report.renderError = 'المحرك رفض يكتب ملف تسجيل.';
       } else {
@@ -285,6 +301,7 @@ class Voice {
 
   Future<void> stop() async {
     _speaking = false;
+    speakingText.value = null;
     await EgyptianVoice.instance.stop();
     await BundledVoice.instance.stop();
     await _tts.stop();
@@ -340,7 +357,6 @@ class VoiceReport {
 
   bool get renderWorks => renderPath != null;
   bool get bundledWorks => bundled && bundledPath != null;
-  bool get anyArabic => arabicVoices.isNotEmpty ||
-      arAvailable == true ||
-      arEgAvailable == true;
+  bool get anyArabic =>
+      arabicVoices.isNotEmpty || arAvailable == true || arEgAvailable == true;
 }

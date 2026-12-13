@@ -59,6 +59,7 @@ class L10n {
   String get codeTab => _s('الكود', 'Code');
   String get previewTab => _s('معاينة', 'Preview');
   String get speakLabel => _s('نطق', 'Speak');
+  String get stopSpeak => _s('وقّف الكلام', 'Stop speaking');
   String get muteLabel => _s('كتم', 'Mute');
   String get searchHint =>
       _s('دوّر على رسالة أو محادثة', 'Search messages and chats');

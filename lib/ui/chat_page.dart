@@ -1938,11 +1938,26 @@ class MessageTile extends StatelessWidget {
                     onTap: () => onFeedback(message.feedback == -1 ? null : -1),
                   ),
                   const SizedBox(width: 2),
-                  _MiniIcon(
-                    icon: Icons.volume_up_outlined,
-                    label: l.speakLabel,
-                    color: scheme.onSurface.withValues(alpha: 0.38),
-                    onTap: () => onSpeak(message.text),
+                  ValueListenableBuilder<String?>(
+                    valueListenable: Voice.instance.speakingText,
+                    builder: (BuildContext context, String? talking, _) {
+                      final bool mine =
+                          talking != null &&
+                          talking == Voice.speakable(message.text);
+                      return _MiniIcon(
+                        icon: mine
+                            ? Icons.stop_circle_outlined
+                            : Icons.volume_up_outlined,
+                        label: mine ? l.stopSpeak : l.speakLabel,
+                        active: mine,
+                        color: mine
+                            ? accent
+                            : scheme.onSurface.withValues(alpha: 0.38),
+                        onTap: () => mine
+                            ? Voice.instance.stop()
+                            : onSpeak(message.text),
+                      );
+                    },
                   ),
                   const SizedBox(width: 2),
                   _MiniIcon(
