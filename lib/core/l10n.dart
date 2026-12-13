@@ -60,6 +60,10 @@ class L10n {
   String get previewTab => _s('معاينة', 'Preview');
   String get speakLabel => _s('نطق', 'Speak');
   String get stopSpeak => _s('وقّف الكلام', 'Stop speaking');
+  String get cutOffNote => _s(
+    'الرد اتقطع عند حد الطول.',
+    'The reply was cut off at the length limit.',
+  );
   String get muteLabel => _s('كتم', 'Mute');
   String get searchHint =>
       _s('دوّر على رسالة أو محادثة', 'Search messages and chats');

@@ -53,6 +53,7 @@ class AppState extends ChangeNotifier {
       ..addAll(all);
     notifyListeners();
   }
+
   String? activeId;
   bool loading = true;
   bool streaming = false;
@@ -305,6 +306,14 @@ class AppState extends ChangeNotifier {
     client.cancel();
   }
 
+  /// Picks a cut-off reply back up where it stopped, without making him type
+  /// the ask himself.
+  Future<void> continueLast(Conversation conv) async {
+    await send(
+      'كمّل من حيث وقفت، وكمّل الجملة اللي اتقطعت من غير ما تعيد اللي كتبته.',
+    );
+  }
+
   Future<void> send(
     String text, {
     List<Attachment> attachments = const <Attachment>[],
@@ -455,6 +464,10 @@ class AppState extends ChangeNotifier {
             continue;
           }
           if (reply.text.trim().isNotEmpty && !_isServerApology(reply.text)) {
+            // The provider says when it stopped because it ran out of room.
+            // Saying nothing would leave a half answer looking finished.
+            final String? why = client.lastFinishReason;
+            reply.cutOff = why == 'length' || why == 'MAX_TOKENS';
             answered = true;
             answeredBy = pv;
             reply.error = null;
@@ -465,7 +478,8 @@ class AppState extends ChangeNotifier {
       }
       if (_isServerApology(reply.text)) {
         reply.text = '';
-        reply.error = 'السيرفر مردّش رد حقيقي المرة دي. جرّب تبعت الرسالة تاني.';
+        reply.error =
+            'السيرفر مردّش رد حقيقي المرة دي. جرّب تبعت الرسالة تاني.';
       }
       if (reply.text.trim().isEmpty && reply.error == null) {
         reply.error = 'Empty response from ${answeredBy.name}';
@@ -630,9 +644,7 @@ class AppState extends ChangeNotifier {
     'app': backupMark,
     'version': 1,
     'exportedAt': DateTime.now().toIso8601String(),
-    'conversations': conversations
-        .map((Conversation c) => c.toJson())
-        .toList(),
+    'conversations': conversations.map((Conversation c) => c.toJson()).toList(),
   });
 
   /// Merges a backup back in: a chat that is still here is replaced by the
@@ -728,7 +740,8 @@ class AppState extends ChangeNotifier {
         AiMessage(role: 'assistant', text: cleaned),
         AiMessage(
           role: 'user',
-          text: 'نتيجة الأداة ${call.name}:\n$result\n\n'
+          text:
+              'نتيجة الأداة ${call.name}:\n$result\n\n'
               'كمّل الرد على طلبي بالاعتماد على النتيجة دي. متذكرش '
               'اسم الأداة ولا شكل الاستدعاء.',
         ),
@@ -863,7 +876,9 @@ class AppState extends ChangeNotifier {
       }
       final PrayerTime? next = PrayerTimes.instance.next;
       if (next != null) {
-        out.writeln('اللي جاي: ${next.label} ${PrayerTimes.instance.untilText(next.at)}');
+        out.writeln(
+          'اللي جاي: ${next.label} ${PrayerTimes.instance.untilText(next.at)}',
+        );
       }
       return out.toString().trim();
     }
@@ -929,9 +944,7 @@ class AppState extends ChangeNotifier {
     if (key.trim().isEmpty) return;
     final List<ProviderConfig> next = <ProviderConfig>[];
     for (final ProviderConfig p in providers) {
-      next.add(
-        p.id == 'gemini' ? p.copyWith(apiKey: key.trim()) : p,
-      );
+      next.add(p.id == 'gemini' ? p.copyWith(apiKey: key.trim()) : p);
     }
     providers
       ..clear()
@@ -1020,7 +1033,9 @@ class AppState extends ChangeNotifier {
           final int i = _asIndex(args['index']);
           _agentNote('بضغط عنصر $i');
           final String r = await agent.click(i);
-          if (r != 'clicked') return 'فشل: مفيش عنصر بالرقم $i. اعمل web_map تاني.';
+          if (r != 'clicked') {
+            return 'فشل: مفيش عنصر بالرقم $i. اعمل web_map تاني.';
+          }
           return await _webResult(agent, await agent.settle());
         case 'web_type':
           final int i = _asIndex(args['index']);
@@ -1083,8 +1098,9 @@ class AppState extends ChangeNotifier {
           return await _signupProfile(args);
         case 'web_fill_password':
           final int i = _asIndex(args['index']);
-          final SavedLogin? saved =
-              await SavedLogins.instance.get(WebAgent.instance.host);
+          final SavedLogin? saved = await SavedLogins.instance.get(
+            WebAgent.instance.host,
+          );
           if (saved == null) {
             return 'فشل: مفيش باسورد محفوظ للموقع ده. اعمل web_signup الأول.';
           }
@@ -1109,8 +1125,9 @@ class AppState extends ChangeNotifier {
   Future<String> _signupProfile(Map<String, dynamic> args) async {
     final String host = WebAgent.instance.host;
     if (host.isEmpty) return 'فشل: مفيش صفحة مفتوحة. اعمل web_open الأول.';
-    final String email =
-        (args['email'] ?? await links.googleEmail ?? '').toString().trim();
+    final String email = (args['email'] ?? await links.googleEmail ?? '')
+        .toString()
+        .trim();
     if (email.isEmpty) {
       return 'فشل: مفيش إيميل مربوط. قوله يربط جوجل أو يبعتلك الإيميل.';
     }
@@ -1136,14 +1153,15 @@ class AppState extends ChangeNotifier {
   /// ends the task outright.
   Future<String> _webResult(WebAgent agent, PageMap page) async {
     if (page.unreadable) {
-      final Future<void> Function(String site, String reason)? ask = askHumanPage;
+      final Future<void> Function(String site, String reason)? ask =
+          askHumanPage;
       if (ask != null) {
         _agentNote('مستني منك: الصفحة مش مقروءة', paused: true);
         try {
           await ask(
             page.url.isEmpty ? agent.url : page.url,
             'الصفحة دي مرسومة بطريقة مش بقدر أقراها. اتعامل معاها بنفسك '
-                'و اضغط خلصت.',
+            'و اضغط خلصت.',
           );
         } catch (_) {}
         _agentNote('بكمل من نفس المكان', paused: false);
@@ -1162,7 +1180,8 @@ class AppState extends ChangeNotifier {
         notifyListeners();
         return 'STOP: ${page.stop}';
       }
-      final Future<void> Function(String site, String reason)? ask = askHumanPage;
+      final Future<void> Function(String site, String reason)? ask =
+          askHumanPage;
       if (ask != null) {
         _agentNote('مستني منك: ${page.stop}', paused: true);
         try {
@@ -1201,7 +1220,8 @@ class AppState extends ChangeNotifier {
           if (when == null) {
             return 'فشل: محتاج وقت صريح بصيغة YYYY-MM-DDTHH:MM بتوقيت القاهرة.';
           }
-          final String message = (rawMessage is String ? rawMessage : '').trim();
+          final String message = (rawMessage is String ? rawMessage : '')
+              .trim();
           if (message.isEmpty) {
             return 'فشل: محتاج نص التذكير.';
           }

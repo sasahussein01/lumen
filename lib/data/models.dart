@@ -75,7 +75,10 @@ class SourceRef {
     }
   }
 
-  Map<String, dynamic> toJson() => <String, dynamic>{'title': title, 'url': url};
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'title': title,
+    'url': url,
+  };
 
   static SourceRef fromJson(Map<String, dynamic> json) => SourceRef(
     title: json['title'] as String? ?? '',
@@ -86,7 +89,11 @@ class SourceRef {
 /// A step the app is in the middle of: what it is doing and when it started.
 /// It is not stored; it exists so the row can tick while the work happens.
 class RunningStep {
-  RunningStep({required this.action, required this.target, required this.startedAt});
+  RunningStep({
+    required this.action,
+    required this.target,
+    required this.startedAt,
+  });
 
   final String action;
   final String target;
@@ -106,6 +113,7 @@ class ChatMessage {
     List<SourceRef>? sources,
     this.feedback,
     this.starred = false,
+    this.cutOff = false,
   }) : id = id ?? newId(),
        createdAt = createdAt ?? DateTime.now(),
        attachments = attachments ?? <Attachment>[],
@@ -140,6 +148,11 @@ class ChatMessage {
   /// Kept in the saved list, out of the conversation's way.
   bool starred;
 
+  /// True when the provider said it stopped because it hit the length limit,
+  /// so the answer ends mid-thought. The chat says so and offers to continue
+  /// instead of letting a cut reply look finished.
+  bool cutOff = false;
+
   /// Pages the reply was built from when live search ran for this message.
   final List<SourceRef> sources;
 
@@ -152,6 +165,7 @@ class ChatMessage {
     'steps': steps.map((ToolStep s) => s.toJson()).toList(),
     if (feedback != null) 'feedback': feedback,
     if (starred) 'starred': true,
+    if (cutOff) 'cutOff': true,
     if (sources.isNotEmpty)
       'sources': sources.map((SourceRef s) => s.toJson()).toList(),
   };
@@ -170,6 +184,7 @@ class ChatMessage {
         .toList(),
     feedback: (json['feedback'] as num?)?.toInt(),
     starred: json['starred'] as bool? ?? false,
+    cutOff: json['cutOff'] as bool? ?? false,
     sources: (json['sources'] as List<dynamic>? ?? <dynamic>[])
         .map((dynamic e) => SourceRef.fromJson(e as Map<String, dynamic>))
         .toList(),
@@ -272,9 +287,8 @@ class ProviderConfig {
   bool get isFlorate => kind == 'florate';
 
   /// Which search engine its func_scopes should ask for.
-  String get searchModel => isFlorate && models.contains('sonar-pro')
-      ? 'sonar-pro'
-      : 'sonar';
+  String get searchModel =>
+      isFlorate && models.contains('sonar-pro') ? 'sonar-pro' : 'sonar';
 
   /// Present so the file scope can be switched on per provider without a
   /// rebuild.

@@ -31,6 +31,9 @@ class FlorateClient {
 
   bool get isCancelled => _cancelled;
 
+  /// The provider's word for why it stopped, when it sent one.
+  String? lastFinishReason;
+
   void cancel() {
     _cancelled = true;
     _client?.close(force: true);
@@ -51,7 +54,9 @@ class FlorateClient {
     final List<int> b = List<int>.generate(16, (_) => r.nextInt(256));
     b[6] = (b[6] & 0x0f) | 0x40;
     b[8] = (b[8] & 0x3f) | 0x80;
-    final String h = b.map((int x) => x.toRadixString(16).padLeft(2, '0')).join();
+    final String h = b
+        .map((int x) => x.toRadixString(16).padLeft(2, '0'))
+        .join();
     return '${h.substring(0, 8)}-${h.substring(8, 12)}-'
         '${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
   }
@@ -103,7 +108,9 @@ class FlorateClient {
       );
     }
     final dynamic decoded = jsonDecode(body);
-    final String? token = decoded is Map ? decoded['accessToken'] as String? : null;
+    final String? token = decoded is Map
+        ? decoded['accessToken'] as String?
+        : null;
     if (token == null || token.isEmpty) {
       throw AiException('الخدمة مردّتش توكن. جرّب تاني أو غيّر المزوّد.');
     }
@@ -113,10 +120,28 @@ class FlorateClient {
   }
 
   static String _rfc1123(DateTime t) {
-    const List<String> days = <String>['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const List<String> days = <String>[
+      'Mon',
+      'Tue',
+      'Wed',
+      'Thu',
+      'Fri',
+      'Sat',
+      'Sun',
+    ];
     const List<String> months = <String>[
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     final DateTime u = t.toUtc();
     String two(int v) => v.toString().padLeft(2, '0');
@@ -135,7 +160,9 @@ class FlorateClient {
         final HttpClient client = await _http();
         final String boundary =
             '----lumen${DateTime.now().microsecondsSinceEpoch}';
-        final HttpClientRequest req = await client.postUrl(Uri.parse(_uploadUrl));
+        final HttpClientRequest req = await client.postUrl(
+          Uri.parse(_uploadUrl),
+        );
         req.headers.set('authorization', 'Bearer $token');
         req.headers.set('User-Agent', _ua);
         req.headers.set('x-date', _rfc1123(DateTime.now()));
@@ -148,7 +175,9 @@ class FlorateClient {
         final String type = mime ?? _mimeFor(name);
         final StringBuffer head = StringBuffer()
           ..write('--$boundary\r\n')
-          ..write('Content-Disposition: form-data; name="file"; filename="$name"\r\n')
+          ..write(
+            'Content-Disposition: form-data; name="file"; filename="$name"\r\n',
+          )
           ..write('Content-Type: $type\r\n\r\n');
         req.add(utf8.encode(head.toString()));
         req.add(bytes);
@@ -165,7 +194,9 @@ class FlorateClient {
           );
         } else {
           final dynamic decoded = jsonDecode(body);
-          final String? id = decoded is Map ? decoded['fileId'] as String? : null;
+          final String? id = decoded is Map
+              ? decoded['fileId'] as String?
+              : null;
           if (id == null) throw AiException('الخدمة مردّتش رقم الملف.');
           return id;
         }
@@ -243,8 +274,7 @@ class FlorateClient {
 
       final String token = await _accessToken();
       final HttpClient client = await _http();
-      final HttpClientRequest req =
-          await client.postUrl(Uri.parse(_streamUrl));
+      final HttpClientRequest req = await client.postUrl(Uri.parse(_streamUrl));
       final String device = _uuid4();
       req.headers.set('authorization', 'Bearer $token');
       req.headers.set('User-Agent', _ua);
@@ -283,13 +313,17 @@ class FlorateClient {
       }
 
       final Map<String, dynamic> body = <String, dynamic>{
-        'model': provider.model.isEmpty ? 'resp_gpt-6-luna-lab' : provider.model,
+        'model': provider.model.isEmpty
+            ? 'resp_gpt-6-luna-lab'
+            : provider.model,
         'messages': wire,
         'func_scopes': <Map<String, dynamic>>[
           <String, dynamic>{
             'scope': 'web_search_v2',
             'config': <String, dynamic>{
-              'model': provider.searchModel.isEmpty ? 'sonar' : provider.searchModel,
+              'model': provider.searchModel.isEmpty
+                  ? 'sonar'
+                  : provider.searchModel,
             },
           },
           if (webSearch || provider.fileScope.isNotEmpty)
@@ -337,6 +371,8 @@ class FlorateClient {
           yielded = true;
           yield delta;
         }
+        final String? why = HttpAiClient.finishReasonOf(payload, gemini: false);
+        if (why != null) lastFinishReason = why;
       }
       if (!yielded && raw.isNotEmpty) {
         // No textual delta at all: show what did arrive rather than nothing.

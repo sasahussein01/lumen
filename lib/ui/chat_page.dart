@@ -1325,6 +1325,8 @@ class _ChatPageState extends State<ChatPage> {
                                           },
                                           onOpenAttachment: _openAttachment,
                                           onSpeak: _speak,
+                                          onContinue: () =>
+                                              widget.state.continueLast(conv),
                                           onFeedback: (int? value) {
                                             message.feedback = value;
                                             HapticFeedback.selectionClick();
@@ -1649,6 +1651,7 @@ class MessageTile extends StatelessWidget {
     this.onOpenStep,
     this.onOpenAttachment,
     this.onCancelReminder,
+    this.onContinue,
     this.showAuthor = false,
     this.highlight,
   });
@@ -1662,6 +1665,9 @@ class MessageTile extends StatelessWidget {
   final void Function(ToolStep step)? onOpenStep;
   final void Function(Attachment attachment)? onOpenAttachment;
   final void Function(int reminderId)? onCancelReminder;
+
+  /// Picks up a reply the provider cut off at the length limit.
+  final VoidCallback? onContinue;
   final bool showAuthor;
 
   /// When set and found in the text, the message carries a small accent bar so
@@ -1908,6 +1914,57 @@ class MessageTile extends StatelessWidget {
             ),
           if (message.error != null)
             ErrorNote(message: message.error!, onRetry: onRetry),
+          if (message.cutOff && !message.streaming && message.text.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    Icons.content_cut_rounded,
+                    size: 14,
+                    color: accent.withValues(alpha: 0.85),
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      l.cutOffNote,
+                      style: appText(
+                        size: 11.5,
+                        color: accent.withValues(alpha: 0.85),
+                      ),
+                    ),
+                  ),
+                  if (onContinue != null)
+                    GestureDetector(
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        onContinue!();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 13,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: accent.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Text(
+                          l.continueLabel,
+                          style: appText(
+                            size: 12,
+                            weight: FontWeight.w600,
+                            color: accent,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           if (!message.streaming && message.text.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 8),

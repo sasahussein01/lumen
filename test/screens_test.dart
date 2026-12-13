@@ -3229,6 +3229,30 @@ void _motionTests() {
     expect(find.text(const L10n(true).copied), findsOneWidget);
   });
 
+  testWidgets('a reply cut off at the limit says so and offers to go on', (
+    WidgetTester tester,
+  ) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    final ChatMessage reply = conv.messages.firstWhere(
+      (ChatMessage m) => m.role == Role.assistant,
+    );
+    addTearDown(() => reply.cutOff = false);
+    // A finished answer carries no note.
+    await _pumpChatLight(tester, state, conv);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text(const L10n(true).cutOffNote), findsNothing);
+    reply.cutOff = true;
+    await _pumpChatLight(tester, state, conv);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text(const L10n(true).cutOffNote), findsOneWidget);
+    expect(find.text(const L10n(true).continueLabel), findsOneWidget);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/122_cut_off_light.png'),
+    );
+  });
+
   testWidgets('chatbox provider in the field', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     state.providers = <ProviderConfig>[kFlorateProvider, kFreeAiProvider];

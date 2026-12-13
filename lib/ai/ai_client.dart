@@ -33,6 +33,11 @@ class HttpAiClient {
 
   bool get isCancelled => _cancelled;
 
+  /// Why the model stopped, as the provider reported it. 'length' (or
+  /// 'MAX_TOKENS' from Gemini) means the answer was cut off by the length
+  /// limit rather than finished. Null when the provider did not say.
+  String? lastFinishReason;
+
   void cancel() {
     _florate.cancel();
     _cancelled = true;
@@ -194,6 +199,8 @@ class HttpAiClient {
           if (payload.isEmpty || payload == '[DONE]') continue;
           final String? text = geminiTextOf(payload);
           if (text != null && text.isNotEmpty) yield text;
+          final String? why = finishReasonOf(payload, gemini: true);
+          if (why != null) lastFinishReason = why;
         }
       }
     } on AiException {
@@ -235,6 +242,34 @@ class HttpAiClient {
     }
   }
 
+  /// The provider's own word for why it stopped, when it sent one.
+  static String? finishReasonOf(String json, {required bool gemini}) {
+    try {
+      final Object? obj = jsonDecode(json);
+      if (obj is! Map) return null;
+      if (gemini) {
+        final Object? candidates = obj['candidates'];
+        if (candidates is List && candidates.isNotEmpty) {
+          final Object? first = candidates.first;
+          if (first is Map && first['finishReason'] is String) {
+            return first['finishReason'] as String;
+          }
+        }
+        return null;
+      }
+      final Object? choices = obj['choices'];
+      if (choices is List && choices.isNotEmpty) {
+        final Object? first = choices.first;
+        if (first is Map && first['finish_reason'] is String) {
+          return first['finish_reason'] as String;
+        }
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// The API's own explanation of a refusal, short enough for a step row.
   static String _geminiMessage(String body) {
     try {
@@ -258,6 +293,8 @@ class HttpAiClient {
     String systemPrompt = '',
     bool webSearch = false,
   }) async* {
+    lastFinishReason = null;
+    _florate.lastFinishReason = null;
     if (provider.isGemini) {
       yield* _geminiStream(
         provider: provider,
@@ -334,6 +371,8 @@ class HttpAiClient {
           if (obj is! Map) continue;
           final String? piece = _extractDelta(obj);
           if (piece != null && piece.isNotEmpty) yield piece;
+          final String? why = finishReasonOf(line, gemini: false);
+          if (why != null) lastFinishReason = why;
         } catch (_) {
           // Ignore keep-alive or partial frames.
         }
