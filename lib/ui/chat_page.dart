@@ -38,6 +38,15 @@ import 'widgets/pickers.dart';
 import 'search_page.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+/// Copying says so. A copy that changes nothing on screen is the same as a tap
+/// that did not land, so every copy in the chat goes through here.
+void copyWords(ScaffoldMessengerState messenger, L10n l, String text) {
+  if (text.trim().isEmpty) return;
+  HapticFeedback.selectionClick();
+  Clipboard.setData(ClipboardData(text: text));
+  messenger.showSnackBar(SnackBar(content: Text(l.copied)));
+}
+
 /// The share icon opens the phone's own share sheet, so a reply can go to
 /// WhatsApp or anywhere else. If the sheet cannot open, the words are copied
 /// and the app says so rather than doing nothing.
@@ -776,9 +785,11 @@ class _ChatPageState extends State<ChatPage> {
                         style: appText(color: scheme.onSurface),
                       ),
                       onTap: () {
+                        final ScaffoldMessengerState m = ScaffoldMessenger.of(
+                          sheetContext,
+                        );
                         Navigator.of(sheetContext).pop();
-                        Clipboard.setData(ClipboardData(text: message.text));
-                        HapticFeedback.selectionClick();
+                        copyWords(m, l, message.text);
                       },
                     ),
                     ListTile(
@@ -805,14 +816,16 @@ class _ChatPageState extends State<ChatPage> {
                         style: appText(color: scheme.onSurface),
                       ),
                       onTap: () {
+                        final ScaffoldMessengerState m = ScaffoldMessenger.of(
+                          sheetContext,
+                        );
                         Navigator.of(sheetContext).pop();
                         final String quoted = message.text
                             .trim()
                             .split('\n')
                             .map((String line) => '> $line')
                             .join('\n');
-                        Clipboard.setData(ClipboardData(text: quoted));
-                        HapticFeedback.selectionClick();
+                        copyWords(m, l, quoted);
                       },
                     ),
                     if (mine)
@@ -1904,8 +1917,11 @@ class MessageTile extends StatelessWidget {
                     icon: Icons.content_copy_rounded,
                     label: l.copy,
                     color: scheme.onSurface.withValues(alpha: 0.38),
-                    onTap: () =>
-                        Clipboard.setData(ClipboardData(text: message.text)),
+                    onTap: () => copyWords(
+                      ScaffoldMessenger.of(context),
+                      l,
+                      message.text,
+                    ),
                   ),
                   const SizedBox(width: 2),
                   _MiniIcon(

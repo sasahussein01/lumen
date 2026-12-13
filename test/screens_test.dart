@@ -3218,6 +3218,17 @@ void _motionTests() {
     expect(find.byIcon(Icons.volume_up_outlined).evaluate().length, plays + 1);
   });
 
+  testWidgets('copying a reply says it copied', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    await _pumpChatLight(tester, state, conv);
+    // The last one is the row under the reply; the earlier one belongs to the
+    // code block, which answers with a check of its own.
+    await tester.tap(find.byIcon(Icons.content_copy_rounded).last);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text(const L10n(true).copied), findsOneWidget);
+  });
+
   testWidgets('chatbox provider in the field', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     state.providers = <ProviderConfig>[kFlorateProvider, kFreeAiProvider];
