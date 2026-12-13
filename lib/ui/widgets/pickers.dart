@@ -63,9 +63,10 @@ class _ModelSheetState extends State<_ModelSheet> {
       });
       await widget.state.upsertProvider(provider.copyWith(models: models));
     } catch (e) {
+      debugPrint('model list failed: $e');
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        _error = L10nScope.of(context).modelsLoadFailed;
         _loading = false;
       });
     }
@@ -188,9 +189,25 @@ class _ModelSheetState extends State<_ModelSheet> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Text(
-                _error!,
-                style: appText(size: 12.5, color: scheme.error),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    _error!,
+                    style: appText(
+                      size: 12.5,
+                      color: scheme.onSurface.withValues(alpha: 0.65),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  GlassButton(
+                    icon: const Icon(Icons.refresh_rounded, size: 15),
+                    label: l.retry,
+                    size: GlassButtonSize.mini,
+                    surfaceStyle: GlassSurfaceStyle.solid,
+                    onTap: _loading ? () {} : _load,
+                  ),
+                ],
               ),
             ),
           ..._models.map((String model) {

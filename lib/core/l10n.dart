@@ -468,6 +468,13 @@ class L10n {
   String get testConnection => _s('اختبار الاتصال', 'Test connection');
   String get testOk => _s('الاتصال شغال', 'Connected');
   String get testFailed => _s('فشل الاتصال', 'Connection failed');
+  String get modelsLoadFailed => _s(
+    'مش عارف أجيب قائمة الموديلات دلوقتي. اتأكد من الرابط والمفتاح، وجرب تاني.',
+    'Could not load the model list. Check the URL and key, then try again.',
+  );
+  String modelsCount(int n) => arabic
+      ? (n == 1 ? 'موديل واحد' : '${num(n)} موديل')
+      : (n == 1 ? '1 model' : '$n models');
   String get chatBehavior => _s('سلوك المحادثة', 'Chat behavior');
   String get streaming => _s('الرد المباشر كلمة بكلمة', 'Stream replies');
   String get temperature => _s('درجة الإبداع', 'Temperature');

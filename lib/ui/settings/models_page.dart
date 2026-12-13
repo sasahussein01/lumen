@@ -174,16 +174,17 @@ class _ProviderEditPageState extends State<ProviderEditPage> {
         _models = models;
         _status = models.isEmpty
             ? L10nScope.of(context).testFailed
-            : '${models.length} models';
+            : L10nScope.of(context).modelsCount(models.length);
         _busy = false;
         if (_model.text.trim().isEmpty && models.isNotEmpty) {
           _model.text = models.first;
         }
       });
     } catch (e) {
+      debugPrint('model list failed: $e');
       if (!mounted) return;
       setState(() {
-        _status = e.toString();
+        _status = L10nScope.of(context).modelsLoadFailed;
         _busy = false;
       });
     }
