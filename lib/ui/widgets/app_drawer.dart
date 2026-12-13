@@ -19,6 +19,7 @@ import '../settings/capabilities_page.dart';
 import '../workspace_page.dart';
 import 'common.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'summary_sheet.dart';
 
 class AppDrawerOverlay extends StatefulWidget {
   const AppDrawerOverlay({
@@ -881,6 +882,20 @@ Future<void> _chatSheet(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
+                ListTile(
+                  leading: Icon(
+                    Icons.summarize_rounded,
+                    color: scheme.onSurface,
+                  ),
+                  title: Text(
+                    l.summarizeChat,
+                    style: appText(color: scheme.onSurface),
+                  ),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    SummarySheet.show(context, state, conv);
+                  },
+                ),
                 ListTile(
                   leading: Icon(
                     conv.pinned

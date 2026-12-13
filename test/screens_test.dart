@@ -27,6 +27,7 @@ import 'package:lumen/ui/auth/account_page.dart';
 import 'package:lumen/data/repository.dart';
 import 'package:lumen/state/app_state.dart';
 import 'package:lumen/ui/chat_page.dart';
+import 'package:lumen/ui/widgets/summary_sheet.dart';
 import 'package:lumen/ui/onboarding.dart';
 import 'package:lumen/ui/widgets/app_shell.dart';
 import 'package:lumen/ui/widgets/composer.dart';
@@ -998,6 +999,27 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text(const L10n(true).quranContinue), findsNothing);
+  });
+
+  testWidgets('the summary sheet says when it could not summarise', (
+    WidgetTester tester,
+  ) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    await _shootLight(
+      tester,
+      state,
+      Scaffold(
+        body: SummarySheet(state: state, conv: conv),
+      ),
+      'look_summary_sheet',
+      pushed: true,
+    );
+    // There is no network in a test, so this is the honest failure path: the
+    // sheet says it could not summarise and offers to try again instead of
+    // sitting on a spinner for ever.
+    expect(find.text(const L10n(true).retryLabel), findsOneWidget);
+    expect(find.text(const L10n(true).summaryTitle), findsOneWidget);
   });
 
   testWidgets('what it remembers', (WidgetTester tester) async {

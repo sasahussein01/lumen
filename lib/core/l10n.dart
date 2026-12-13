@@ -581,6 +581,15 @@ class L10n {
   String get onDevice => _s('على الجهاز', 'On this device');
   String get storageUsed => _s('المساحة المستخدمة', 'Storage used');
   String get about => _s('حول التطبيق', 'About');
+  String get summaryTitle => _s('ملخص المحادثة', 'Chat summary');
+  String get summarizeChat => _s('لخصلي المحادثة', 'Summarise this chat');
+  String get summaryWorking => _s('بلخص…', 'Summarising…');
+  String get summaryNothing => _s(
+    'المحادثة قصيرة، مفيش حاجة تتلخص.',
+    'This chat is too short to summarise.',
+  );
+  String get summaryFailed =>
+      _s('مقدرتش ألخص دلوقتي.', 'Could not summarise just now.');
   String get prayerAlerts => _s('تنبيه الأوقات', 'Prayer alerts');
   String get quranContinue =>
       _s('كمّل من حيث وقفت', 'Continue where you left off');
