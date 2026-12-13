@@ -117,10 +117,8 @@ class L10n {
     'لو التذكير جه و مجاوبتش، هيبعتلك تاني بعد ١٢ دقيقة، وبعدها ٣٠، وبعدها ٦٠.',
     'If a reminder fires and you do not answer, it comes back after 12, 30 and 60 minutes.',
   );
-  String get googleConsentTitle => _s(
-    'قبل ما نربط جوجل',
-    'Before we link Google',
-  );
+  String get googleConsentTitle =>
+      _s('قبل ما نربط جوجل', 'Before we link Google');
   String get googleConsentBody => _s(
     'عشان النموذج يقرا و يبعت بريدك، محتوى الرسائل اللي بتطلبها بيتبعت للمزود اللي انت مختاره. مش بيتبعت لحد تاني و مش بيستخدم للتدريب.',
     'For a model to read and send your mail, the content it needs goes to the AI provider you picked. Nothing else receives it, and it is not used for training.',
@@ -158,41 +156,44 @@ class L10n {
     'افتح الرابط ده على الموبايل أو أي جهاز و اكتب الكود:',
     'Open this link on your phone or any device and enter the code:',
   );
-  String get githubDeviceOpen => _s('افتح github.com/login/device', 'Open github.com/login/device');
-  String get githubDeviceWaiting => _s('مستني الموافقة…', 'Waiting for approval…');
+  String get githubDeviceOpen =>
+      _s('افتح github.com/login/device', 'Open github.com/login/device');
+  String get githubDeviceWaiting =>
+      _s('مستني الموافقة…', 'Waiting for approval…');
   String get githubDeviceDone => _s('اتربط', 'Linked');
-  String get githubDeviceExpired => _s(
-    'الكود انتهت صلاحيته، جرب تاني.',
-    'The code expired. Try again.',
-  );
-  String get githubDeviceDenied => _s(
-    'الطلب اترفض على جيت هاب.',
-    'The request was denied on GitHub.',
-  );
-  String get githubTokenRoute => _s('أو الصق توكن بدل كده', 'Or paste a token instead');
-  String get githubTokenBad => _s(
-    'التوكن مش مظبوط أو مش شغال.',
-    'That token is not valid.',
-  );
+  String get githubDeviceExpired =>
+      _s('الكود انتهت صلاحيته، جرب تاني.', 'The code expired. Try again.');
+  String get githubDeviceDenied =>
+      _s('الطلب اترفض على جيت هاب.', 'The request was denied on GitHub.');
+  String get githubTokenRoute =>
+      _s('أو الصق توكن بدل كده', 'Or paste a token instead');
+  String get githubTokenBad =>
+      _s('التوكن مش مظبوط أو مش شغال.', 'That token is not valid.');
   String get authGateBody => _s(
     'سجّل دخولك تحفظ محادثاتك معاك، أو كمّل من غير حساب.',
     'Sign in to keep your chats with you, or carry on without an account.',
   );
-  String get authWithout => _s('متابعة بدون حساب', 'Continue without an account');
+  String get authWithout =>
+      _s('متابعة بدون حساب', 'Continue without an account');
   String get authWithoutNote => _s(
     'محادثاتك بتفضل على الجهاز في الحالتين.',
     'Either way, your chats stay on this device.',
   );
   String get authEmailRoute => _s('الدخول بحساب تاني', 'Use another account');
-  String get authFailed => _s('مقدرتش أدخل، جرب تاني.', 'Could not sign in. Try again.');
+  String get authFailed =>
+      _s('مقدرتش أدخل، جرب تاني.', 'Could not sign in. Try again.');
   String get authApple => _s('المتابعة بآبل', 'Continue with Apple');
-  String get authAppleLater => _s('آبل متاحة على آيفون بس.', 'Apple sign-in is iOS only.');
-  String get authHaveAccount => _s('عندك حساب؟ ادخل', 'Already have an account? Sign in');
-  String get authNoAccount => _s('مفيش حساب؟ اعمل واحد', 'No account? Create one');
+  String get authAppleLater =>
+      _s('آبل متاحة على آيفون بس.', 'Apple sign-in is iOS only.');
+  String get authHaveAccount =>
+      _s('عندك حساب؟ ادخل', 'Already have an account? Sign in');
+  String get authNoAccount =>
+      _s('مفيش حساب؟ اعمل واحد', 'No account? Create one');
   String get accountTitle => _s('الحساب', 'Account');
   String get accountHeading => _s('بياناتك', 'Your details');
   String get accountSaved => _s('اتحفظ', 'Saved');
-  String get accountViaGoogle => _s('الحساب ده داخل بجوجل.', 'This account signs in with Google.');
+  String get accountViaGoogle =>
+      _s('الحساب ده داخل بجوجل.', 'This account signs in with Google.');
   String get accountLocalOnly => _s(
     'الحساب محفوظ على الجهاز ده بس، و كلمة السر متخزنة مشفّرة.',
     'This account lives on this device only, and the password is stored hashed.',
@@ -236,12 +237,14 @@ class L10n {
     'حاجات صغيرة بتفضل معاه من محادثة للتانية. تقدر تمسح أي واحدة، و هو بيقدر يضيف لوحده.',
     'Small things that stay with it between chats. You can delete any of them, and it can add its own.',
   );
-  String get memoryAddHint => _s('اكتب حاجة تفتكرها', 'Add something to remember');
+  String get memoryAddHint =>
+      _s('اكتب حاجة تفتكرها', 'Add something to remember');
   String get memoryEmpty => _s('مفيش حاجة متسجلة لسه', 'Nothing saved yet');
   String get browserBack => _s('رجوع', 'Back');
   String get browserForward => _s('قدام', 'Forward');
   String get browserReload => _s('تحديث', 'Reload');
-  String get browserAsk => _s('اسأل Lumen عن الصفحة', 'Ask Lumen about this page');
+  String get browserAsk =>
+      _s('اسأل Lumen عن الصفحة', 'Ask Lumen about this page');
   String get browserAskDraft => _s(
     'لخص لي الصفحة اللي فاتحة في المتصفح',
     'Summarise the page I have open in the browser',
@@ -249,13 +252,19 @@ class L10n {
   String get browserRow => _s('المتصفح', 'Browser');
   String get browserFill => _s('املأ الدخول', 'Fill login');
   String get browserSave => _s('احفظ دخول', 'Save login');
-  String get browserNoLogin => _s('مفيش دخول محفوظ للموقع ده', 'No saved login for this site');
+  String get browserNoLogin =>
+      _s('مفيش دخول محفوظ للموقع ده', 'No saved login for this site');
   String get browserFilled => _s('اتملى', 'Filled');
-  String get browserNoFields => _s('مفيش خانات دخول في الصفحة دي', 'No sign-in fields on this page');
-  String browserSaveTitle(String host) => _s('حفظ دخول $host', 'Save login for $host');
+  String get browserNoFields =>
+      _s('مفيش خانات دخول في الصفحة دي', 'No sign-in fields on this page');
+  String browserSaveTitle(String host) =>
+      _s('حفظ دخول $host', 'Save login for $host');
   String get browserUser => _s('اسم المستخدم', 'Username');
   String get browserPass => _s('الباسورد', 'Password');
-  String get browserSaved => _s('اتحفظ في تخزين آمن على الموبايل', 'Saved in encrypted storage on the phone');
+  String get browserSaved => _s(
+    'اتحفظ في تخزين آمن على الموبايل',
+    'Saved in encrypted storage on the phone',
+  );
   String todayReminders(int n) => _s(
     n == 1 ? 'عندك تذكير النهاردة' : 'عندك $n تذكيرات النهاردة',
     n == 1 ? 'one reminder today' : '$n reminders today',
@@ -277,27 +286,49 @@ class L10n {
   String get apiKeysInUse => _s('شغال في Lumen', 'In use');
   String get suggestApi => _s('هات لي API قرآن', 'Bring me a Quran API');
   String get suggestPage => _s('لخص لي صفحة', 'Summarise a page for me');
-  String get suggestAccount => _s('اعمل حساب على موقع', 'Make an account on a site');
+  String get suggestAccount =>
+      _s('اعمل حساب على موقع', 'Make an account on a site');
   String get capTitle => _s('قدرات Lumen', 'What Lumen can do');
   String get capBody => _s(
     'مش شات بس. دوس على أي واحدة و هو يمشيها لوحده على الموقع و يرجعلك بالنتيجة.',
     'Not just chat. Tap any of these and it carries the task on the site itself and comes back with the result.',
   );
   String get capFindApiTitle => _s('يجيب API', 'Finds an API');
-  String get capFindApi => _s('هات لي API قرآن مجاني و قولي إزاي أستعمله', 'Bring me a free Quran API and tell me how to use it');
+  String get capFindApi => _s(
+    'هات لي API قرآن مجاني و قولي إزاي أستعمله',
+    'Bring me a free Quran API and tell me how to use it',
+  );
   String get capKeyTitle => _s('يجيب مفتاح', 'Gets a key');
-  String get capKey => _s('روح على موقع و جيب لي مفتاح API', 'Go to a site and bring me an API key');
+  String get capKey => _s(
+    'روح على موقع و جيب لي مفتاح API',
+    'Go to a site and bring me an API key',
+  );
   String get capSignupTitle => _s('يعمل حساب', 'Creates an account');
-  String get capSignup => _s('اعمل لي حساب على الموقع ده و خلص التسجيل', 'Create an account for me on this site and finish the signup');
-  String get capSiteTitle => _s('يخلص حاجة على موقع', 'Finishes something on a site');
-  String get capSite => _s('دخل الموقع ده و هات لي سعر كذا', 'Open this site and bring me the price of this');
+  String get capSignup => _s(
+    'اعمل لي حساب على الموقع ده و خلص التسجيل',
+    'Create an account for me on this site and finish the signup',
+  );
+  String get capSiteTitle =>
+      _s('يخلص حاجة على موقع', 'Finishes something on a site');
+  String get capSite => _s(
+    'دخل الموقع ده و هات لي سعر كذا',
+    'Open this site and bring me the price of this',
+  );
   String get capCompareTitle => _s('يقارن', 'Compares');
-  String get capCompare => _s('قارن لي الأسعار من ٣ مواقع و قولي الأرخص', 'Compare the prices on three sites and tell me the cheapest');
+  String get capCompare => _s(
+    'قارن لي الأسعار من ٣ مواقع و قولي الأرخص',
+    'Compare the prices on three sites and tell me the cheapest',
+  );
   String get capFillTitle => _s('يدخل بحسابك', 'Signs in for you');
-  String get capFill => _s('دخل على الموقع ده بحسابي المحفوظ و هات لي آخر حاجة فيه', 'Sign in to this site with my saved login and bring me the latest thing on it');
+  String get capFill => _s(
+    'دخل على الموقع ده بحسابي المحفوظ و هات لي آخر حاجة فيه',
+    'Sign in to this site with my saved login and bring me the latest thing on it',
+  );
   String resumeTask(String site) => _s(
     site.isEmpty ? 'فيه مهمة وقفت في النص' : 'كان شغال على $site و وقف',
-    site.isEmpty ? 'A task stopped halfway' : 'It was working on $site and stopped',
+    site.isEmpty
+        ? 'A task stopped halfway'
+        : 'It was working on $site and stopped',
   );
   String resumeAsk(String site) => _s(
     'كمّل المهمة اللي وقفت عندها على $site من نفس الصفحة',
@@ -323,6 +354,10 @@ class L10n {
     'لسه مفيش دخول محفوظ. افتح موقع من المتصفح و اضغط أيقونة الحفظ.',
     'No saved logins yet. Open a site in the browser and tap the save icon.',
   );
+  String get deleteMessageAsk => _s(
+    'الرسالة هتتشال من المحادثة ومش هينفع ترجعها. نمشي؟',
+    'This message will be removed from the conversation for good. Delete it?',
+  );
   String get loginsDelete => _s('امسح', 'Delete');
   String get loginsDeleteAsk => _s(
     'تمسح بيانات الدخول دي من التطبيق؟ مش هقدر أرجّعها.',
@@ -341,10 +376,12 @@ class L10n {
     'Could not reach the recitation right now.',
   );
   String get prayerTitle => _s('مواقيت الصلاة', 'Prayer times');
-  String prayerRemindersToday(int n) => _s('فاضل $n تذكير النهاردة', '$n reminders left today');
+  String prayerRemindersToday(int n) =>
+      _s('فاضل $n تذكير النهاردة', '$n reminders left today');
 
   String prayerNext(String name) => _s('الصلاة الجاية: $name', 'Next: $name');
-  String get prayerDoneToday => _s('خلصت صلوات النهاردة', "Today's prayers are done");
+  String get prayerDoneToday =>
+      _s('خلصت صلوات النهاردة', "Today's prayers are done");
   String get prayerTomorrow => _s('الفجر بكرة الصبح', 'Fajr tomorrow morning');
 
   String get terminalRow => _s('الطرفية', 'Terminal');
@@ -373,7 +410,8 @@ class L10n {
     'مستني إن الكود يتلزق في الطرفية.',
     'Waiting for the code to be pasted in the terminal.',
   );
-  String get terminalConfirmTitle => _s('اسألني قبل كل أمر', 'Ask before each command');
+  String get terminalConfirmTitle =>
+      _s('اسألني قبل كل أمر', 'Ask before each command');
   String get terminalConfirmBody => _s(
     'مقفول يعني إنك وافقت مرة واحدة وقت الربط.',
     'Off means you approved once, when you linked it.',
@@ -384,7 +422,9 @@ class L10n {
   );
 
   String get effortRow => _s('قوة الرد', 'Reply effort');
-  String quickCommandsCount(int n) => arabic ? '${num(n)} أوامر' : '$n commands';
+  String quickCommandsCount(int n) =>
+      arabic ? '${num(n)} أوامر' : '$n commands';
+
   /// A percentage in the script of the interface, with the Arabic percent sign
   /// when the page is Arabic.
   String percent(int n) => arabic ? '${num(n)}٪' : '$n%';
@@ -477,7 +517,8 @@ class L10n {
     'Could not cancel the reminder just now. Try again.',
   );
   String get reminderCancelled => _s('التذكير اتلغى', 'Reminder canceled');
-  String get reminderRestored => _s('التذكير رجع زي ما كان', 'Reminder restored');
+  String get reminderRestored =>
+      _s('التذكير رجع زي ما كان', 'Reminder restored');
   String get reminderUndoMissed => _s(
     'وقت التذكير ده عدّى، فمش هرجّعه.',
     'That reminder time has passed, so it cannot be restored.',
@@ -517,10 +558,12 @@ class L10n {
   String get forwardedTo => _s('اتحوّلت إلى', 'Forwarded to');
   String get backupTitle => _s('نسخة احتياطية', 'Backup');
   String get backupSaved => _s('اتحفظت النسخة', 'Backup saved');
-  String get backupFailed => _s('مقدرتش أحفظ النسخة', 'Could not save the backup');
+  String get backupFailed =>
+      _s('مقدرتش أحفظ النسخة', 'Could not save the backup');
   String get restoreTitle => _s('استعادة نسخة', 'Restore');
   String get restoreDone => _s('اترجعت المحادثات', 'Chats restored');
-  String get restoreFailed => _s('الملف مش نسخة صالحة', 'That file is not a valid backup');
+  String get restoreFailed =>
+      _s('الملف مش نسخة صالحة', 'That file is not a valid backup');
   String get restoreNothing => _s('مفيش ملف اتفتح', 'Nothing was opened');
   String get clearChats => _s('مسح كل المحادثات', 'Delete all chats');
   String get clearWorkspace => _s('مسح مساحة العمل', 'Clear workspace');
@@ -637,8 +680,10 @@ class L10n {
   String get textSmall => _s('أصغر', 'Smaller');
   String get textLarge => _s('أكبر', 'Bigger');
   String get copyQuote => _s('انسخ كاقتباس', 'Copy as quote');
-  String get archivedNote =>
-      _s('المحادثات المؤرشفة مخفية من القايمة', 'Archived chats are hidden from the list');
+  String get archivedNote => _s(
+    'المحادثات المؤرشفة مخفية من القايمة',
+    'Archived chats are hidden from the list',
+  );
   String get suggestionExplain => _s('اشرحلي فكرة', 'Explain an idea');
   String get suggestionBuild => _s('ابني صفحة HTML', 'Build an HTML page');
   String get suggestionWrite => _s('اكتبلي رسالة', 'Draft a message');
@@ -722,13 +767,16 @@ class L10n {
     'A file was written, so voice notes will work.',
   );
   String get voiceTestArabic => _s('الأصوات العربية', 'Arabic voices');
-  String get voiceTestArabicYes =>
-      _s('المحرك بيقول إن العربي متاح.', 'The engine reports Arabic as available.');
+  String get voiceTestArabicYes => _s(
+    'المحرك بيقول إن العربي متاح.',
+    'The engine reports Arabic as available.',
+  );
   String get voiceTestArabicNo => _s(
     'مفيش صوت شغال دلوقتي. جرّب تاني بعد شوية.',
     'No Arabic voice installed. Add one in the device text-to-speech settings.',
   );
-  String get voiceTestOnline => _s('الصوت المصري الأونلاين', 'Egyptian online voice');
+  String get voiceTestOnline =>
+      _s('الصوت المصري الأونلاين', 'Egyptian online voice');
   String voiceTestOnlineOk(String name, int left) => _s(
     '$name شغال، فاضل $left طلبات النهاردة',
     '$name is live, $left requests left today',
@@ -763,10 +811,8 @@ class L10n {
     'Just talk, then send. The recording stays on your phone.',
   );
   String get voiceNoteSend => _s('إرسال', 'Send');
-  String get voiceNoteDenied => _s(
-    'محتاج إذن الميكروفون عشان أسجل',
-    'Microphone permission is needed',
-  );
+  String get voiceNoteDenied =>
+      _s('محتاج إذن الميكروفون عشان أسجل', 'Microphone permission is needed');
   String get voiceNoteSettingsHint => _s(
     'افتح إعدادات التليفون واسمح للميكروفون لتطبيق Lumen، وبعدها جرّب تاني.',
     'Allow the microphone for Lumen in the phone settings, then try again.',

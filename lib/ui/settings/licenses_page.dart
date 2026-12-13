@@ -27,6 +27,7 @@ class LicensesPage extends StatelessWidget {
     <String>['speech_to_text', 'BSD-3 (Corner Software)'],
     <String>['cupertino_icons', 'MIT (Vladimir Kharlampidi)'],
     <String>['lottie', 'MIT'],
+    <String>['share_plus', 'BSD-3 (Flutter Authors)'],
   ];
 
   static const List<List<String>> _fonts = <List<String>>[

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
@@ -36,6 +37,23 @@ import 'widgets/lumen_motion.dart';
 import 'widgets/pickers.dart';
 import 'search_page.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+/// The share icon opens the phone's own share sheet, so a reply can go to
+/// WhatsApp or anywhere else. If the sheet cannot open, the words are copied
+/// and the app says so rather than doing nothing.
+Future<void> shareWords(BuildContext context, L10n l, String text) async {
+  if (text.trim().isEmpty) return;
+  HapticFeedback.selectionClick();
+  try {
+    await SharePlus.instance.share(ShareParams(text: text, subject: 'Lumen'));
+  } catch (_) {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l.copied)));
+  }
+}
 
 class ChatPage extends StatefulWidget {
   const ChatPage({
@@ -87,6 +105,7 @@ class _ChatPageState extends State<ChatPage> {
       widget.state.settings.copyWith(maxTokens: tokens),
     );
   }
+
   final SpeechToText _speech = SpeechToText();
   final TextEditingController _find = TextEditingController();
   final FocusNode _chatFocus = FocusNode();
@@ -254,8 +273,7 @@ class _ChatPageState extends State<ChatPage> {
       onVoice: _recordVoiceNote,
       onProject: () => Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
-          builder: (BuildContext context) =>
-              WorkspacePage(state: widget.state),
+          builder: (BuildContext context) => WorkspacePage(state: widget.state),
         ),
       ),
       onConnectors: () => Navigator.of(context).push<void>(
@@ -503,170 +521,175 @@ class _ChatPageState extends State<ChatPage> {
             style: appText(size: 15, color: ink),
             child: ConstrainedBox(
               constraints: BoxConstraints(maxHeight: maxHeight),
-            child: Container(
-              decoration: BoxDecoration(
-                color: dark
-                    ? const Color(0xFF171614)
-                    : const Color(0xFFF7F6F2),
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(28),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: dark
+                      ? const Color(0xFF171614)
+                      : const Color(0xFFF7F6F2),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(28),
+                  ),
                 ),
-              ),
-              child: SafeArea(
-                top: false,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Center(
-                        child: Container(
-                          width: 38,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: dim.withValues(alpha: 0.35),
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              l.chatDetails,
-                              style: appSerif(size: 19, color: ink),
-                              textAlign: TextAlign.center,
+                child: SafeArea(
+                  top: false,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Center(
+                          child: Container(
+                            width: 38,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: dim.withValues(alpha: 0.35),
+                              borderRadius: BorderRadius.circular(2),
                             ),
                           ),
-                          GestureDetector(
-                            onTap: () => Navigator.of(sheetContext).pop(),
-                            child: Container(
-                              width: 32,
-                              height: 32,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: dim.withValues(alpha: 0.12),
-                              ),
-                              child: Icon(
-                                Icons.close_rounded,
-                                size: 18,
-                                color: ink,
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Text(
+                                l.chatDetails,
+                                style: appSerif(size: 19, color: ink),
+                                textAlign: TextAlign.center,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      row(
-                        icon: Icons.memory_rounded,
-                        label: conv.model.isEmpty
-                            ? widget.state.activeProvider.model
-                            : conv.model,
-                        sub: widget.state
-                            .providerById(
-                              conv.providerId.isEmpty
-                                  ? widget.state.settings.providerId
-                                  : conv.providerId,
-                            )
-                            ?.name,
-                        tap: () => run(
-                          () => ModelSheet.show(
-                            context,
-                            widget.state,
-                            conversation: conv,
+                            GestureDetector(
+                              onTap: () => Navigator.of(sheetContext).pop(),
+                              child: Container(
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: dim.withValues(alpha: 0.12),
+                                ),
+                                child: Icon(
+                                  Icons.close_rounded,
+                                  size: 18,
+                                  color: ink,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        row(
+                          icon: Icons.memory_rounded,
+                          label: conv.model.isEmpty
+                              ? widget.state.activeProvider.model
+                              : conv.model,
+                          sub: widget.state
+                              .providerById(
+                                conv.providerId.isEmpty
+                                    ? widget.state.settings.providerId
+                                    : conv.providerId,
+                              )
+                              ?.name,
+                          tap: () => run(
+                            () => ModelSheet.show(
+                              context,
+                              widget.state,
+                              conversation: conv,
+                            ),
                           ),
                         ),
-                      ),
-                      row(
-                        icon: Icons.tune_rounded,
-                        label: l.systemPrompt,
-                        tap: () => run(
-                          () => openPromptSheet(context, widget.state, conv),
+                        row(
+                          icon: Icons.tune_rounded,
+                          label: l.systemPrompt,
+                          tap: () => run(
+                            () => openPromptSheet(context, widget.state, conv),
+                          ),
                         ),
-                      ),
-                      row(
-                        icon: Icons.drive_file_rename_outline_rounded,
-                        label: l.rename,
-                        tap: () => run(() => _renameDialog(conv)),
-                      ),
-                      row(
-                        icon: Icons.ios_share_rounded,
-                        label: l.exportChat,
-                        tap: () => run(() => _exportChat(conv)),
-                      ),
-                      row(
-                        icon: Icons.text_increase_rounded,
-                        label: l.textLarge,
-                        tap: () => run(() {
-                          final double next =
-                              (widget.state.settings.fontScale + 0.1).clamp(
-                                0.85,
-                                1.35,
-                              );
-                          widget.state.updateSettings(
-                            widget.state.settings.copyWith(fontScale: next),
-                          );
-                        }),
-                      ),
-                      row(
-                        icon: Icons.text_decrease_rounded,
-                        label: l.textSmall,
-                        tap: () => run(() {
-                          final double next =
-                              (widget.state.settings.fontScale - 0.1).clamp(
-                                0.85,
-                                1.35,
-                              );
-                          widget.state.updateSettings(
-                            widget.state.settings.copyWith(fontScale: next),
-                          );
-                        }),
-                      ),
-                      row(
-                        icon: _think
-                            ? Icons.lightbulb_rounded
-                            : Icons.lightbulb_outline_rounded,
-                        label: l.thinkLabel,
-                        tick: _think,
-                        tap: () => run(() => setState(() => _think = !_think)),
-                      ),
-                      row(
-                        icon: Icons.search_rounded,
-                        label: l.findInChat,
-                        tap: () => run(() => setState(() => _findOpen = true)),
-                      ),
-                      row(
-                        icon: conv.archived
-                            ? Icons.unarchive_outlined
-                            : Icons.archive_outlined,
-                        label: conv.archived ? l.unarchiveChat : l.archiveChat,
-                        tap: () => run(() => widget.state.toggleArchive(conv)),
-                      ),
-                      row(
-                        icon: Icons.cleaning_services_rounded,
-                        label: l.clearChat,
-                        red: true,
-                        tap: () => run(() => widget.state.clearChat(conv)),
-                      ),
-                      row(
-                        icon: Icons.delete_outline_rounded,
-                        label: l.deleteChat,
-                        red: true,
-                        tap: () => run(() async {
-                          final bool? yes = await _confirmDelete();
-                          if (yes == true) {
-                            await widget.state.deleteConversation(conv.id);
-                            if (mounted) Navigator.of(context).maybePop();
-                          }
-                        }),
-                      ),
-                    ],
+                        row(
+                          icon: Icons.drive_file_rename_outline_rounded,
+                          label: l.rename,
+                          tap: () => run(() => _renameDialog(conv)),
+                        ),
+                        row(
+                          icon: Icons.ios_share_rounded,
+                          label: l.exportChat,
+                          tap: () => run(() => _exportChat(conv)),
+                        ),
+                        row(
+                          icon: Icons.text_increase_rounded,
+                          label: l.textLarge,
+                          tap: () => run(() {
+                            final double next =
+                                (widget.state.settings.fontScale + 0.1).clamp(
+                                  0.85,
+                                  1.35,
+                                );
+                            widget.state.updateSettings(
+                              widget.state.settings.copyWith(fontScale: next),
+                            );
+                          }),
+                        ),
+                        row(
+                          icon: Icons.text_decrease_rounded,
+                          label: l.textSmall,
+                          tap: () => run(() {
+                            final double next =
+                                (widget.state.settings.fontScale - 0.1).clamp(
+                                  0.85,
+                                  1.35,
+                                );
+                            widget.state.updateSettings(
+                              widget.state.settings.copyWith(fontScale: next),
+                            );
+                          }),
+                        ),
+                        row(
+                          icon: _think
+                              ? Icons.lightbulb_rounded
+                              : Icons.lightbulb_outline_rounded,
+                          label: l.thinkLabel,
+                          tick: _think,
+                          tap: () =>
+                              run(() => setState(() => _think = !_think)),
+                        ),
+                        row(
+                          icon: Icons.search_rounded,
+                          label: l.findInChat,
+                          tap: () =>
+                              run(() => setState(() => _findOpen = true)),
+                        ),
+                        row(
+                          icon: conv.archived
+                              ? Icons.unarchive_outlined
+                              : Icons.archive_outlined,
+                          label: conv.archived
+                              ? l.unarchiveChat
+                              : l.archiveChat,
+                          tap: () =>
+                              run(() => widget.state.toggleArchive(conv)),
+                        ),
+                        row(
+                          icon: Icons.cleaning_services_rounded,
+                          label: l.clearChat,
+                          red: true,
+                          tap: () => run(() => widget.state.clearChat(conv)),
+                        ),
+                        row(
+                          icon: Icons.delete_outline_rounded,
+                          label: l.deleteChat,
+                          red: true,
+                          tap: () => run(() async {
+                            final bool? yes = await _confirmDelete();
+                            if (yes == true) {
+                              await widget.state.deleteConversation(conv.id);
+                              if (mounted) Navigator.of(context).maybePop();
+                            }
+                          }),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
             ),
           ),
         );
@@ -760,6 +783,20 @@ class _ChatPageState extends State<ChatPage> {
                     ),
                     ListTile(
                       leading: Icon(
+                        Icons.ios_share_rounded,
+                        color: scheme.onSurface,
+                      ),
+                      title: Text(
+                        l.shareLabel,
+                        style: appText(color: scheme.onSurface),
+                      ),
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        shareWords(sheetContext, l, message.text);
+                      },
+                    ),
+                    ListTile(
+                      leading: Icon(
                         Icons.format_quote_rounded,
                         color: scheme.onSurface,
                       ),
@@ -793,10 +830,9 @@ class _ChatPageState extends State<ChatPage> {
                           setState(() {
                             _editingId = message.id;
                             _controller.text = message.text;
-                            _controller.selection =
-                                TextSelection.collapsed(
-                                  offset: _controller.text.length,
-                                );
+                            _controller.selection = TextSelection.collapsed(
+                              offset: _controller.text.length,
+                            );
                           });
                           _chatFocus.requestFocus();
                         },
@@ -902,8 +938,30 @@ class _ChatPageState extends State<ChatPage> {
                         l.deleteMessage,
                         style: appText(color: scheme.error),
                       ),
-                      onTap: () {
+                      onTap: () async {
                         Navigator.of(sheetContext).pop();
+                        final bool? yes = await showDialog<bool>(
+                          context: context,
+                          builder: (BuildContext dialogContext) {
+                            final L10n dl = L10nScope.of(dialogContext);
+                            return AlertDialog(
+                              content: Text(dl.deleteMessageAsk),
+                              actions: <Widget>[
+                                TextButton(
+                                  onPressed: () =>
+                                      Navigator.of(dialogContext).pop(false),
+                                  child: Text(dl.cancel),
+                                ),
+                                TextButton(
+                                  onPressed: () =>
+                                      Navigator.of(dialogContext).pop(true),
+                                  child: Text(dl.delete),
+                                ),
+                              ],
+                            );
+                          },
+                        );
+                        if (yes != true) return;
                         widget.state.deleteMessage(conv, message.id);
                       },
                     ),
@@ -922,9 +980,7 @@ class _ChatPageState extends State<ChatPage> {
   Future<void> _forwardSheet(List<ChatMessage> messages) async {
     final L10n l = L10nScope.of(context);
     final List<Conversation> others = widget.state.conversations
-        .where(
-          (Conversation c) => c.id != widget.conversationId && !c.archived,
-        )
+        .where((Conversation c) => c.id != widget.conversationId && !c.archived)
         .toList();
     await ForwardSheet.show(
       context,
@@ -983,9 +1039,9 @@ class _ChatPageState extends State<ChatPage> {
   void _forwarded(L10n l, Conversation target) {
     HapticFeedback.selectionClick();
     final String title = target.title.isEmpty ? l.newChat : target.title;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${l.forwardedTo} $title')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('${l.forwardedTo} $title')));
   }
 
   /// A picture he sent opens full screen over the conversation, pinch to zoom.
@@ -1216,15 +1272,16 @@ class _ChatPageState extends State<ChatPage> {
                                           : () {
                                               HapticFeedback.selectionClick();
                                               setState(() {
-                                                if (!_selected.add(message.id)) {
+                                                if (!_selected.add(
+                                                  message.id,
+                                                )) {
                                                   _selected.remove(message.id);
                                                 }
                                               });
                                             },
                                       child: Container(
-                                        foregroundDecoration: _selected.contains(
-                                          message.id,
-                                        )
+                                        foregroundDecoration:
+                                            _selected.contains(message.id)
                                             ? BoxDecoration(
                                                 borderRadius:
                                                     BorderRadius.circular(22),
@@ -1235,34 +1292,34 @@ class _ChatPageState extends State<ChatPage> {
                                               )
                                             : null,
                                         child: MessageTile(
-                                        message: message,
-                                        accent: _accent,
-                                        showAuthor: firstOfReply,
-                                        highlight:
-                                            _findOpen &&
-                                                _find.text.trim().isNotEmpty
-                                            ? _find.text.trim()
-                                            : widget.highlight,
-                                        onRetry: () =>
-                                            widget.state.retryLast(conv),
-                                        onSaveCode: _saveCode,
-                                        onOpenStep: _openStep,
-                                        onCancelReminder: (int id) async {
-                                          await widget.state.runTool(
-                                            'reminder_cancel',
-                                            <String, dynamic>{'id': id},
-                                          );
-                                        },
-                                        onOpenAttachment: _openAttachment,
-                                        onSpeak: _speak,
-                                        onFeedback: (int? value) {
-                                          message.feedback = value;
-                                          HapticFeedback.selectionClick();
-                                          widget.state.bumpWorkspace();
-                                          // Written to disk so the rating is still there
-                                          // the next time the app opens.
-                                          widget.state.saveConversation(conv);
-                                        },
+                                          message: message,
+                                          accent: _accent,
+                                          showAuthor: firstOfReply,
+                                          highlight:
+                                              _findOpen &&
+                                                  _find.text.trim().isNotEmpty
+                                              ? _find.text.trim()
+                                              : widget.highlight,
+                                          onRetry: () =>
+                                              widget.state.retryLast(conv),
+                                          onSaveCode: _saveCode,
+                                          onOpenStep: _openStep,
+                                          onCancelReminder: (int id) async {
+                                            await widget.state.runTool(
+                                              'reminder_cancel',
+                                              <String, dynamic>{'id': id},
+                                            );
+                                          },
+                                          onOpenAttachment: _openAttachment,
+                                          onSpeak: _speak,
+                                          onFeedback: (int? value) {
+                                            message.feedback = value;
+                                            HapticFeedback.selectionClick();
+                                            widget.state.bumpWorkspace();
+                                            // Written to disk so the rating is still there
+                                            // the next time the app opens.
+                                            widget.state.saveConversation(conv);
+                                          },
                                         ),
                                       ),
                                     ),
@@ -1278,9 +1335,9 @@ class _ChatPageState extends State<ChatPage> {
                   // one app was the mistake; there is one.
                   if (_selecting)
                     _SelectionBar(
-                      count: L10nScope.of(context).selectedCount(
-                        _selected.length,
-                      ),
+                      count: L10nScope.of(
+                        context,
+                      ).selectedCount(_selected.length),
                       accent: _accent,
                       copyLabel: L10nScope.of(context).copySelected,
                       forwardLabel: L10nScope.of(context).forwardSelected,
@@ -1892,12 +1949,7 @@ class MessageTile extends StatelessWidget {
                     icon: Icons.ios_share_rounded,
                     label: l.shareLabel,
                     color: scheme.onSurface.withValues(alpha: 0.38),
-                    onTap: () {
-                      Clipboard.setData(ClipboardData(text: message.text));
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text(l.copied)));
-                    },
+                    onTap: () => shareWords(context, l, message.text),
                   ),
                 ],
               ),
@@ -2410,7 +2462,12 @@ class _SelectionBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final bool dark = Theme.of(context).brightness == Brightness.dark;
-    Widget action(IconData icon, String label, VoidCallback tap, {Color? tint}) {
+    Widget action(
+      IconData icon,
+      String label,
+      VoidCallback tap, {
+      Color? tint,
+    }) {
       return IconButton(
         onPressed: tap,
         tooltip: label,

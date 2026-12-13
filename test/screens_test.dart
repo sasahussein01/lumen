@@ -130,8 +130,12 @@ Future<AppState> _state(WidgetTester tester) async {
     await state.repo.writeWorkspaceFile('notes.md', '# notes');
     await state.repo.writeWorkspaceFile('plan.dart', 'void main() {}');
     // Fix fixture order on filesystems where the writes have distinct mtimes.
-    File('${temp.path}/workspace/notes.md').setLastModifiedSync(DateTime.utc(2024, 1, 2));
-    File('${temp.path}/workspace/plan.dart').setLastModifiedSync(DateTime.utc(2024, 1, 1));
+    File(
+      '${temp.path}/workspace/notes.md',
+    ).setLastModifiedSync(DateTime.utc(2024, 1, 2));
+    File(
+      '${temp.path}/workspace/plan.dart',
+    ).setLastModifiedSync(DateTime.utc(2024, 1, 1));
   });
   state.bumpWorkspace();
   state.settings = const AppSettings(
@@ -227,7 +231,9 @@ Future<void> _shoot(
   tester.view.physicalSize = logical * 2;
   tester.view.devicePixelRatio = 2.0;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(_host(state, page, textScale: textScale, light: light));
+  await tester.pumpWidget(
+    _host(state, page, textScale: textScale, light: light),
+  );
   // Asset images decode on a real async path; give them a slice of real time
   // before the frame is captured, otherwise they render as empty boxes.
   await tester.runAsync(() async {
@@ -293,15 +299,19 @@ Future<void> _shootLight(
       ),
       home: pushed
           ? Scaffold(
-              backgroundColor: dark ? const Color(0xFF141311) : const Color(0xFFF4F3EE),
+              backgroundColor: dark
+                  ? const Color(0xFF141311)
+                  : const Color(0xFFF4F3EE),
             )
           : page,
     ),
   );
   if (pushed) {
-    unawaited(nav.currentState!.push(
-      MaterialPageRoute<void>(builder: (BuildContext _) => page),
-    ));
+    unawaited(
+      nav.currentState!.push(
+        MaterialPageRoute<void>(builder: (BuildContext _) => page),
+      ),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
   }
@@ -321,7 +331,10 @@ Future<void> _shootLight(
     await Future<void>.delayed(const Duration(milliseconds: 80));
   });
   await tester.pump(const Duration(milliseconds: 800));
-  await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name.png'));
+  await expectLater(
+    find.byType(MaterialApp),
+    matchesGoldenFile('goldens/$name.png'),
+  );
 }
 
 /// Frames of the home screen at the reference's own shape: 360x800 logical,
@@ -486,7 +499,13 @@ void main() {
   setUpAll(() async {
     await _loadFonts();
     for (final String name in <String>[
-      'recording', 'thinking', 'sent', 'success', 'failed', 'empty_chat', 'empty_search',
+      'recording',
+      'thinking',
+      'sent',
+      'success',
+      'failed',
+      'empty_chat',
+      'empty_search',
     ]) {
       await AssetLottie('assets/lottie/$name.json').load();
     }
@@ -546,17 +565,13 @@ void main() {
     );
   });
 
-  testWidgets('a reply that came as a voice note', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('a reply that came as a voice note', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     final Directory dir = Directory.systemTemp.createTempSync('lumen_voice');
     final File note = File('${dir.path}/reply_1.m4a')
       ..writeAsBytesSync(List<int>.filled(4096, 7));
     final Conversation conv = state.conversations.first;
-    conv.messages.add(
-      ChatMessage(role: Role.user, text: 'اسمعني صوتك'),
-    );
+    conv.messages.add(ChatMessage(role: Role.user, text: 'اسمعني صوتك'));
     conv.messages.add(
       ChatMessage(
         role: Role.assistant,
@@ -690,8 +705,8 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 40));
     final Finder panel = find.byKey(const ValueKey<String>('drawer-panel'));
-    final double screen = tester.view.physicalSize.width /
-        tester.view.devicePixelRatio;
+    final double screen =
+        tester.view.physicalSize.width / tester.view.devicePixelRatio;
 
     Future<List<double>> trace(bool to) async {
       open.value = to;
@@ -755,10 +770,7 @@ void main() {
       state,
       Stack(
         children: <Widget>[
-          const ColoredBox(
-            color: Color(0xFFF4F3EE),
-            child: SizedBox.expand(),
-          ),
+          const ColoredBox(color: Color(0xFFF4F3EE), child: SizedBox.expand()),
           AppDrawerOverlay(
             open: true,
             accent: const Color(0xFFC15F3C),
@@ -799,7 +811,9 @@ void main() {
     );
   });
 
-  testWidgets('the home card with the next prayer', (WidgetTester tester) async {
+  testWidgets('the home card with the next prayer', (
+    WidgetTester tester,
+  ) async {
     final AppState state = await _state(tester);
     // A fixed clock, so the frame is the same on every run.
     final DateTime clock = DateTime(2026, 12, 12, 14, 2);
@@ -811,14 +825,28 @@ void main() {
       PrayerTime('isha', 'العشاء', DateTime(2026, 12, 12, 19, 20)),
     ], clock: clock);
 
-    await _shoot(tester, state, HomePage(state: state), 'look_home_prayer', light: true);
+    await _shoot(
+      tester,
+      state,
+      HomePage(state: state),
+      'look_home_prayer',
+      light: true,
+    );
     PrayerTimes.instance.debugClear();
   });
 
-  testWidgets('the home line with the sky and today', (WidgetTester tester) async {
+  testWidgets('the home line with the sky and today', (
+    WidgetTester tester,
+  ) async {
     final AppState state = await _state(tester);
     Weather.instance.debugSet(temp: 19, weatherCode: 1);
-    await _shoot(tester, state, HomePage(state: state), 'look_home_today', light: true);
+    await _shoot(
+      tester,
+      state,
+      HomePage(state: state),
+      'look_home_today',
+      light: true,
+    );
     Weather.instance.debugSet(temp: null, weatherCode: null);
   });
 
@@ -827,23 +855,53 @@ void main() {
     final Conversation conv = Conversation(
       title: 'مفتاح API',
       messages: <ChatMessage>[
-        ChatMessage(
-          role: Role.user,
-          text: 'روح على موقع و جيب لي مفتاح API',
-        ),
+        ChatMessage(role: Role.user, text: 'روح على موقع و جيب لي مفتاح API'),
         ChatMessage(
           role: Role.assistant,
-          text: 'جبت المفتاح و خزنته، و الحساب اتعمل على aistudio.google.com. '
+          text:
+              'جبت المفتاح و خزنته، و الحساب اتعمل على aistudio.google.com. '
               'تقدر تشوفه في مفاتيح API.',
           steps: <ToolStep>[
-            ToolStep(action: 'web_open', target: 'aistudio.google.com', millis: 2140),
-            ToolStep(action: 'web_map', target: 'aistudio.google.com', millis: 380),
-            ToolStep(action: 'web_click', target: 'aistudio.google.com', millis: 2650),
-            ToolStep(action: 'web_signup', target: 'aistudio.google.com', millis: 210),
-            ToolStep(action: 'web_type', target: 'aistudio.google.com', millis: 320),
-            ToolStep(action: 'web_fill_password', target: 'aistudio.google.com', millis: 300),
-            ToolStep(action: 'web_submit', target: 'aistudio.google.com', millis: 3400),
-            ToolStep(action: 'web_capture_key', target: 'aistudio.google.com', millis: 260),
+            ToolStep(
+              action: 'web_open',
+              target: 'aistudio.google.com',
+              millis: 2140,
+            ),
+            ToolStep(
+              action: 'web_map',
+              target: 'aistudio.google.com',
+              millis: 380,
+            ),
+            ToolStep(
+              action: 'web_click',
+              target: 'aistudio.google.com',
+              millis: 2650,
+            ),
+            ToolStep(
+              action: 'web_signup',
+              target: 'aistudio.google.com',
+              millis: 210,
+            ),
+            ToolStep(
+              action: 'web_type',
+              target: 'aistudio.google.com',
+              millis: 320,
+            ),
+            ToolStep(
+              action: 'web_fill_password',
+              target: 'aistudio.google.com',
+              millis: 300,
+            ),
+            ToolStep(
+              action: 'web_submit',
+              target: 'aistudio.google.com',
+              millis: 3400,
+            ),
+            ToolStep(
+              action: 'web_capture_key',
+              target: 'aistudio.google.com',
+              millis: 260,
+            ),
           ],
         ),
       ],
@@ -880,10 +938,7 @@ void main() {
           mainAxisAlignment: MainAxisAlignment.end,
           children: <Widget>[
             const SizedBox(height: 12),
-            ResumeTaskStrip(
-              conversationId: 'conv-x',
-              onResume: (String _) {},
-            ),
+            ResumeTaskStrip(conversationId: 'conv-x', onResume: (String _) {}),
             const SizedBox(height: 12),
           ],
         ),
@@ -895,14 +950,26 @@ void main() {
 
   testWidgets('the quran list', (WidgetTester tester) async {
     final AppState state = await _state(tester);
-    await _shootLight(tester, state, const QuranPage(), 'look_quran', pushed: true);
+    await _shootLight(
+      tester,
+      state,
+      const QuranPage(),
+      'look_quran',
+      pushed: true,
+    );
   });
 
   testWidgets('what it remembers', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     await MemoryStore.instance.add('بيشتغل على تطبيق Lumen');
     await MemoryStore.instance.add('مش بيحب الردود الطويلة');
-    await _shootLight(tester, state, const MemoryPage(), 'look_memory', pushed: true);
+    await _shootLight(
+      tester,
+      state,
+      const MemoryPage(),
+      'look_memory',
+      pushed: true,
+    );
   });
 
   testWidgets('the agent working on a page', (WidgetTester tester) async {
@@ -928,10 +995,7 @@ void main() {
                     Text(
                       'aistudio.google.com',
                       textDirection: TextDirection.ltr,
-                      style: appText(
-                        size: 12,
-                        color: const Color(0xFF8A8578),
-                      ),
+                      style: appText(size: 12, color: const Color(0xFF8A8578)),
                     ),
                     const SizedBox(height: 14),
                     Text(
@@ -1007,10 +1071,20 @@ void main() {
     final AppState state = await _state(tester);
     SavedLogins.instance.debugSet(<SavedLogin>[
       SavedLogin(host: 'github.com', username: 'sasahussein01', password: 'x'),
-      SavedLogin(host: 'mail.google.com', username: 'mostafa@gmail.com', password: 'x'),
+      SavedLogin(
+        host: 'mail.google.com',
+        username: 'mostafa@gmail.com',
+        password: 'x',
+      ),
       SavedLogin(host: 'x.com', username: '@mostafa', password: 'x'),
     ]);
-    await _shootLight(tester, state, const LoginsPage(), 'look_logins', pushed: true);
+    await _shootLight(
+      tester,
+      state,
+      const LoginsPage(),
+      'look_logins',
+      pushed: true,
+    );
     await _shootLight(
       tester,
       state,
@@ -1040,17 +1114,22 @@ void main() {
     final Conversation conv = Conversation(
       title: 'مفتاح API',
       messages: <ChatMessage>[
-        ChatMessage(
-          role: Role.user,
-          text: 'روح على موقع و جيب لي مفتاح API',
-        ),
+        ChatMessage(role: Role.user, text: 'روح على موقع و جيب لي مفتاح API'),
         ChatMessage(
           role: Role.assistant,
           text: 'جبت المفتاح و خزنته، تقدر تشوفه في مفاتيح API.',
           steps: <ToolStep>[
             ToolStep(action: 'web_find', target: '', millis: 1240),
-            ToolStep(action: 'web_open', target: 'aistudio.google.com', millis: 2140),
-            ToolStep(action: 'web_capture_key', target: 'aistudio.google.com', millis: 260),
+            ToolStep(
+              action: 'web_open',
+              target: 'aistudio.google.com',
+              millis: 2140,
+            ),
+            ToolStep(
+              action: 'web_capture_key',
+              target: 'aistudio.google.com',
+              millis: 260,
+            ),
           ],
         ),
       ],
@@ -1075,11 +1154,7 @@ void main() {
           globalNumber: 6222,
           text: 'قُلْ هُوَ ٱللَّهُ أَحَدٌ',
         ),
-        Ayah(
-          numberInSurah: 2,
-          globalNumber: 6223,
-          text: 'ٱللَّهُ ٱلصَّمَدُ',
-        ),
+        Ayah(numberInSurah: 2, globalNumber: 6223, text: 'ٱللَّهُ ٱلصَّمَدُ'),
         Ayah(
           numberInSurah: 3,
           globalNumber: 6224,
@@ -1102,7 +1177,9 @@ void main() {
     );
   });
 
-  testWidgets('the settings rows it gained tonight', (WidgetTester tester) async {
+  testWidgets('the settings rows it gained tonight', (
+    WidgetTester tester,
+  ) async {
     final AppState state = await _state(tester);
     await _shoot(
       tester,
@@ -1114,7 +1191,9 @@ void main() {
     );
   });
 
-  testWidgets('every row in settings opens something', (WidgetTester tester) async {
+  testWidgets('every row in settings opens something', (
+    WidgetTester tester,
+  ) async {
     // The workspace row used to push an empty page: a chevron that looked live
     // and went nowhere. It opens the workspace now, and this keeps it that way.
     final AppState state = await _state(tester);
@@ -1165,10 +1244,7 @@ void main() {
   testWidgets('the strip under the browser page', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     Widget frame({required bool dark}) {
-      final Color accent = accentColorOf(
-        state.settings.accent,
-        dark: dark,
-      );
+      final Color accent = accentColorOf(state.settings.accent, dark: dark);
       return Scaffold(
         backgroundColor: dark ? Palette.bg : const Color(0xFFF4F3EE),
         body: Column(
@@ -1310,10 +1386,7 @@ void main() {
       state,
       Stack(
         children: <Widget>[
-          const ColoredBox(
-            color: Color(0xFF141311),
-            child: SizedBox.expand(),
-          ),
+          const ColoredBox(color: Color(0xFF141311), child: SizedBox.expand()),
           AppDrawerOverlay(
             open: true,
             accent: const Color(0xFFC15F3C),
@@ -1330,8 +1403,13 @@ void main() {
 
   testWidgets('settings', (WidgetTester tester) async {
     final AppState state = await _state(tester);
-    await _shoot(tester, state, SettingsPage(state: state), '03_settings',
-        scroll: 210);
+    await _shoot(
+      tester,
+      state,
+      SettingsPage(state: state),
+      '03_settings',
+      scroll: 210,
+    );
   });
 
   testWidgets('appearance', (WidgetTester tester) async {
@@ -1459,7 +1537,13 @@ void main() {
 
   testWidgets('home small phone', (WidgetTester tester) async {
     final AppState state = await _state(tester);
-    await _shoot(tester, state, HomePage(state: state), '12_home_360', logical: const Size(360, 720));
+    await _shoot(
+      tester,
+      state,
+      HomePage(state: state),
+      '12_home_360',
+      logical: const Size(360, 720),
+    );
   });
 
   testWidgets('chat small phone', (WidgetTester tester) async {
@@ -1475,13 +1559,24 @@ void main() {
 
   testWidgets('settings tablet', (WidgetTester tester) async {
     final AppState state = await _state(tester);
-    await _shoot(tester, state, SettingsPage(state: state), '14_settings_tablet',
-        logical: const Size(820, 1180));
+    await _shoot(
+      tester,
+      state,
+      SettingsPage(state: state),
+      '14_settings_tablet',
+      logical: const Size(820, 1180),
+    );
   });
 
   testWidgets('home tablet', (WidgetTester tester) async {
     final AppState state = await _state(tester);
-    await _shoot(tester, state, HomePage(state: state), '15_home_tablet', logical: const Size(820, 1180));
+    await _shoot(
+      tester,
+      state,
+      HomePage(state: state),
+      '15_home_tablet',
+      logical: const Size(820, 1180),
+    );
   });
 
   testWidgets('workspace empty', (WidgetTester tester) async {
@@ -1492,23 +1587,45 @@ void main() {
       }
     });
     state.bumpWorkspace();
-    await _shoot(tester, state, WorkspacePage(state: state), '16_workspace_empty');
+    await _shoot(
+      tester,
+      state,
+      WorkspacePage(state: state),
+      '16_workspace_empty',
+    );
   });
 
   testWidgets('home text scale 1.3', (WidgetTester tester) async {
     final AppState state = await _state(tester);
-    await _shoot(tester, state, HomePage(state: state), '17_home_text130', textScale: 1.3);
+    await _shoot(
+      tester,
+      state,
+      HomePage(state: state),
+      '17_home_text130',
+      textScale: 1.3,
+    );
   });
 
   testWidgets('settings text scale 1.3', (WidgetTester tester) async {
     final AppState state = await _state(tester);
-    await _shoot(tester, state, SettingsPage(state: state), '18_settings_text130', textScale: 1.3);
+    await _shoot(
+      tester,
+      state,
+      SettingsPage(state: state),
+      '18_settings_text130',
+      textScale: 1.3,
+    );
   });
 
   testWidgets('home landscape', (WidgetTester tester) async {
     final AppState state = await _state(tester);
-    await _shoot(tester, state, HomePage(state: state), '19_home_landscape',
-        logical: const Size(780, 380));
+    await _shoot(
+      tester,
+      state,
+      HomePage(state: state),
+      '19_home_landscape',
+      logical: const Size(780, 380),
+    );
   });
 
   testWidgets('chat landscape', (WidgetTester tester) async {
@@ -1665,7 +1782,12 @@ void main() {
 
   testWidgets('tour attachments', (WidgetTester tester) async {
     final AppState state = await _state(tester);
-    await _shoot(tester, state, AttachmentsPage(state: state), '37_attachments');
+    await _shoot(
+      tester,
+      state,
+      AttachmentsPage(state: state),
+      '37_attachments',
+    );
   });
 
   testWidgets('tour data', (WidgetTester tester) async {
@@ -1704,8 +1826,10 @@ void main() {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        builder: (BuildContext context, Widget? child) =>
-            L10nScope(l10n: const L10n(true), child: child ?? const SizedBox.shrink()),
+        builder: (BuildContext context, Widget? child) => L10nScope(
+          l10n: const L10n(true),
+          child: child ?? const SizedBox.shrink(),
+        ),
         home: HomePage(state: state),
       ),
     );
@@ -1826,7 +1950,9 @@ void main() {
                   ),
                 ],
                 onRemoveAttachment: (Attachment a) {},
-                previews: <String, Uint8List>{'/tmp/demo-thumb.png': thumbBytes},
+                previews: <String, Uint8List>{
+                  '/tmp/demo-thumb.png': thumbBytes,
+                },
               ),
             ],
           ),
@@ -2104,7 +2230,8 @@ void main() {
       ..add(
         (ChatMessage(
           role: Role.assistant,
-          text: 'جرام عيار 21 النهاردة حوالي **3,250 جنيه**، وعيار 24 حوالي '
+          text:
+              'جرام عيار 21 النهاردة حوالي **3,250 جنيه**، وعيار 24 حوالي '
               '**3,714 جنيه**. الأسعار بتتغير على مدار اليوم، فالأرقام دي من '
               'آخر تحديث للمواقع اللي تحت.',
           sources: <SourceRef>[
@@ -2121,8 +2248,7 @@ void main() {
               url: 'https://www.masrawy.com/Gold',
             ),
           ],
-        ))
-          ..doneAt = DateTime.now(),
+        ))..doneAt = DateTime.now(),
       );
     tester.view.physicalSize = const Size(720, 1560);
     tester.view.devicePixelRatio = 2.0;
@@ -2161,7 +2287,8 @@ void main() {
       ..add(ChatMessage(role: Role.user, text: 'اعملي لعبة عربية بسيطة'));
     final ChatMessage streaming = ChatMessage(
       role: Role.assistant,
-      text: 'تمام، هعمل لك لعبة بسيطة بالعربية: عربية بتمشي على طريق و '
+      text:
+          'تمام، هعمل لك لعبة بسيطة بالعربية: عربية بتمشي على طريق و '
           'بتجمع نقاط، و التحكم بالسحب على الشاشة. هبدأ بالشاشة الأولى',
       streaming: true,
     );
@@ -2218,7 +2345,8 @@ void main() {
     final ChatMessage failed = ChatMessage(
       role: Role.assistant,
       text: '',
-      error: 'SocketException: Connection reset by peer (OS Error: '
+      error:
+          'SocketException: Connection reset by peer (OS Error: '
           'Connection reset by peer, errno = 104), address = api.free.ai, '
           'port = 443',
     );
@@ -2245,7 +2373,12 @@ void main() {
       await state.repo.writeWorkspaceFile('notes.md', '# notes');
     });
     state.bumpWorkspace();
-    await _shoot(tester, state, WorkspacePage(state: state), '56_workspace_files');
+    await _shoot(
+      tester,
+      state,
+      WorkspacePage(state: state),
+      '56_workspace_files',
+    );
   });
 
   testWidgets('tour formatted reply', (WidgetTester tester) async {
@@ -2269,11 +2402,17 @@ void main() {
     final Conversation conv = state.conversations.first;
     conv.messages
       ..clear()
-      ..add(ChatMessage(role: Role.user, text: 'قارن لي بين Flutter و React Native'));
+      ..add(
+        ChatMessage(
+          role: Role.user,
+          text: 'قارن لي بين Flutter و React Native',
+        ),
+      );
     conv.messages.add(
       ChatMessage(
         role: Role.assistant,
-        text: '## المقارنة باختصار\n'
+        text:
+            '## المقارنة باختصار\n'
             'الاتنين بيبنوا تطبيقات من كود واحد، والفرق الحقيقي في **الأداء** '
             'و حجم فريق العمل.\n\n'
             '| المعيار | Flutter | React Native |\n'
@@ -2584,58 +2723,78 @@ void main() {
 const bool _recordMotion = bool.fromEnvironment('RECORD_LUMEN_MOTION');
 const Key _motionCanvas = ValueKey<String>('motion-canvas');
 
-Future<void> _motionHost(WidgetTester tester, AppState state, Widget page, {
+Future<void> _motionHost(
+  WidgetTester tester,
+  AppState state,
+  Widget page, {
   bool reduceMotion = false,
 }) async {
   tester.view.physicalSize = const Size(540, 1200);
   tester.view.devicePixelRatio = 1.5;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(RepaintBoundary(
-    key: _motionCanvas,
-    child: MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(state.settings, Brightness.light),
-      locale: const Locale('ar'),
-      supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
-      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      builder: (context, child) => L10nScope(
-        l10n: const L10n(true),
-        child: MediaQuery(
-          data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
-          child: child!,
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: _motionCanvas,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildAppTheme(state.settings, Brightness.light),
+        locale: const Locale('ar'),
+        supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
+        localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        builder: (context, child) => L10nScope(
+          l10n: const L10n(true),
+          child: MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(disableAnimations: reduceMotion),
+            child: child!,
+          ),
         ),
+        home: page,
       ),
-      home: page,
     ),
-  ));
+  );
   await tester.pump();
 }
 
-Future<void> _captureMotion(WidgetTester tester, String name, {int frames = 42}) async {
+Future<void> _captureMotion(
+  WidgetTester tester,
+  String name, {
+  int frames = 42,
+}) async {
   final Finder motion = find.byWidgetPredicate(
     (widget) => widget is LumenMotion && widget.asset == name,
   );
   expect(motion, findsOneWidget);
   if (!_recordMotion) return;
-  final Directory dest = Directory('/tmp/lumen-motion/$name')..createSync(recursive: true);
+  final Directory dest = Directory('/tmp/lumen-motion/$name')
+    ..createSync(recursive: true);
   for (int i = 0; i < frames; i++) {
     await tester.pump(const Duration(milliseconds: 50));
-    final RenderRepaintBoundary boundary = tester.renderObject(find.byKey(_motionCanvas));
+    final RenderRepaintBoundary boundary = tester.renderObject(
+      find.byKey(_motionCanvas),
+    );
     await tester.runAsync(() async {
       final ui.Image image = await boundary.toImage(pixelRatio: 1.5);
-      final ByteData data = (await image.toByteData(format: ui.ImageByteFormat.png))!;
-      File('${dest.path}/${i.toString().padLeft(3, '0')}.png').writeAsBytesSync(data.buffer.asUint8List());
+      final ByteData data = (await image.toByteData(
+        format: ui.ImageByteFormat.png,
+      ))!;
+      File(
+        '${dest.path}/${i.toString().padLeft(3, '0')}.png',
+      ).writeAsBytesSync(data.buffer.asUint8List());
       image.dispose();
     });
   }
 }
 
 void _motionTests() {
-  testWidgets('Lottie recording runs in the actual Arabic voice button', (tester) async {
+  testWidgets('Lottie recording runs in the actual Arabic voice button', (
+    tester,
+  ) async {
     final AppState state = await _state(tester);
     await _motionHost(tester, state, HomePage(state: state));
     await tester.pump(const Duration(milliseconds: 950));
@@ -2644,35 +2803,61 @@ void _motionTests() {
     await _captureMotion(tester, 'recording');
   });
 
-  testWidgets('Lottie thinking appears on the Arabic reply and stops with it', (tester) async {
+  testWidgets('Lottie thinking appears on the Arabic reply and stops with it', (
+    tester,
+  ) async {
     final AppState state = await _state(tester);
     final Conversation conv = state.conversations.first;
-    final ChatMessage reply = ChatMessage(role: Role.assistant, streaming: true);
-    conv.messages..clear()..addAll(<ChatMessage>[
-      ChatMessage(role: Role.user, text: 'اقترحلي فكرة لعبة موبايل'), reply,
-    ]);
+    final ChatMessage reply = ChatMessage(
+      role: Role.assistant,
+      streaming: true,
+    );
+    conv.messages
+      ..clear()
+      ..addAll(<ChatMessage>[
+        ChatMessage(role: Role.user, text: 'اقترحلي فكرة لعبة موبايل'),
+        reply,
+      ]);
     state.streaming = true;
-    await _motionHost(tester, state, ChatPage(state: state, conversationId: conv.id));
+    await _motionHost(
+      tester,
+      state,
+      ChatPage(state: state, conversationId: conv.id),
+    );
     await _captureMotion(tester, 'thinking');
-    reply..text = 'جرب لعبة عربية صغيرة.'..streaming = false;
+    reply
+      ..text = 'جرب لعبة عربية صغيرة.'
+      ..streaming = false;
     state.streaming = false;
     state.bumpWorkspace();
     await tester.pump();
     expect(find.byType(StreamingDots), findsNothing);
   });
 
-  testWidgets('Lottie send beat plays only on a fresh outgoing bubble', (tester) async {
+  testWidgets('Lottie send beat plays only on a fresh outgoing bubble', (
+    tester,
+  ) async {
     final AppState state = await _state(tester);
     final Conversation conv = state.conversations.first;
     conv.messages.clear();
-    await _motionHost(tester, state, ChatPage(state: state, conversationId: conv.id));
+    await _motionHost(
+      tester,
+      state,
+      ChatPage(state: state, conversationId: conv.id),
+    );
     await tester.pump(const Duration(milliseconds: 1250));
-    conv.messages.add(ChatMessage(role: Role.user, text: 'نبدأ بإيه النهارده؟')..showSendMotion = true);
+    conv.messages.add(
+      ChatMessage(role: Role.user, text: 'نبدأ بإيه النهارده؟')
+        ..showSendMotion = true,
+    );
     state.bumpWorkspace();
     await tester.pump();
     await _captureMotion(tester, 'sent', frames: 27);
     await tester.pump(const Duration(milliseconds: 1100));
-    expect(find.byWidgetPredicate((w) => w is LumenMotion && w.asset == 'sent'), findsNothing);
+    expect(
+      find.byWidgetPredicate((w) => w is LumenMotion && w.asset == 'sent'),
+      findsNothing,
+    );
     final Map<String, dynamic> saved = conv.messages.last.toJson();
     expect(ChatMessage.fromJson(saved).showSendMotion, isFalse);
   });
@@ -2680,11 +2865,20 @@ void _motionTests() {
   testWidgets('Lottie success confirms a saved workspace file', (tester) async {
     final AppState state = await _state(tester);
     final Conversation conv = state.conversations.first;
-    conv.messages..clear()..add(ChatMessage(
-      role: Role.assistant,
-      text: 'جرب الكود ده:\n\n```dart\nvoid main() {\n  print("Lumen");\n}\n```',
-    ));
-    await _motionHost(tester, state, ChatPage(state: state, conversationId: conv.id));
+    conv.messages
+      ..clear()
+      ..add(
+        ChatMessage(
+          role: Role.assistant,
+          text:
+              'جرب الكود ده:\n\n```dart\nvoid main() {\n  print("Lumen");\n}\n```',
+        ),
+      );
+    await _motionHost(
+      tester,
+      state,
+      ChatPage(state: state, conversationId: conv.id),
+    );
     await tester.pump(const Duration(milliseconds: 500));
     final Finder toast = find.byType(SnackBar);
     await tester.runAsync(() async {
@@ -2696,18 +2890,27 @@ void _motionTests() {
     });
     expect(toast, findsOneWidget);
     await _captureMotion(tester, 'success');
-    expect(state.workspaceFiles.any((f) => f.path.contains('snippet-')), isTrue);
+    expect(
+      state.workspaceFiles.any((f) => f.path.contains('snippet-')),
+      isTrue,
+    );
     await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('Lottie failed reply keeps retry visible', (tester) async {
     final AppState state = await _state(tester);
     final Conversation conv = state.conversations.first;
-    conv.messages..clear()..addAll(<ChatMessage>[
-      ChatMessage(role: Role.user, text: 'كمّل الخطة من غير ما تقف'),
-      ChatMessage(role: Role.assistant, error: 'Connection lost'),
-    ]);
-    await _motionHost(tester, state, ChatPage(state: state, conversationId: conv.id));
+    conv.messages
+      ..clear()
+      ..addAll(<ChatMessage>[
+        ChatMessage(role: Role.user, text: 'كمّل الخطة من غير ما تقف'),
+        ChatMessage(role: Role.assistant, error: 'Connection lost'),
+      ]);
+    await _motionHost(
+      tester,
+      state,
+      ChatPage(state: state, conversationId: conv.id),
+    );
     await _captureMotion(tester, 'failed');
     expect(find.text(const L10n(true).retryLabel), findsOneWidget);
   });
@@ -2715,11 +2918,17 @@ void _motionTests() {
   testWidgets('Lottie empty chat opens with a drawing', (tester) async {
     final AppState state = await _state(tester);
     final Conversation conv = state.conversations.first..messages.clear();
-    await _motionHost(tester, state, ChatPage(state: state, conversationId: conv.id));
+    await _motionHost(
+      tester,
+      state,
+      ChatPage(state: state, conversationId: conv.id),
+    );
     await _captureMotion(tester, 'empty_chat');
   });
 
-  testWidgets('Lottie empty search appears only after an unmatched query', (tester) async {
+  testWidgets('Lottie empty search appears only after an unmatched query', (
+    tester,
+  ) async {
     final AppState state = await _state(tester);
     await _motionHost(tester, state, ChatSearchPage(state: state));
     expect(find.byType(LumenMotion), findsNothing);
@@ -2729,9 +2938,16 @@ void _motionTests() {
     await _captureMotion(tester, 'empty_search', frames: 59);
   });
 
-  testWidgets('Lottie uses static equivalents with reduced motion', (tester) async {
+  testWidgets('Lottie uses static equivalents with reduced motion', (
+    tester,
+  ) async {
     final AppState state = await _state(tester);
-    await _motionHost(tester, state, HomePage(state: state), reduceMotion: true);
+    await _motionHost(
+      tester,
+      state,
+      HomePage(state: state),
+      reduceMotion: true,
+    );
     tester.state<HomePageState>(find.byType(HomePage)).debugSetListening(true);
     await tester.pump();
     expect(find.byType(LumenMotion), findsOneWidget);
@@ -2869,13 +3085,7 @@ void _motionTests() {
     await tester.runAsync(() async {
       lock = await AppLock.load();
     });
-    await _shoot(
-      tester,
-      state,
-      LockPage(lock: lock),
-      '98_lock',
-      light: true,
-    );
+    await _shoot(tester, state, LockPage(lock: lock), '98_lock', light: true);
   });
 
   testWidgets('find inside a chat', (WidgetTester tester) async {
@@ -2930,6 +3140,56 @@ void _motionTests() {
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/101_message_sheet.png'),
     );
+  });
+
+  testWidgets('deleting one message asks first and cancelling keeps it', (
+    WidgetTester tester,
+  ) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    final int before = conv.messages.length;
+    await _pumpChatLight(tester, state, conv);
+    final Iterable<GestureDetector> presses = tester
+        .widgetList<GestureDetector>(find.byType(GestureDetector))
+        .where((GestureDetector g) => g.onLongPress != null);
+    presses.first.onLongPress!.call();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    final ListTile del = tester.widget<ListTile>(
+      find
+          .ancestor(
+            of: find.text(const L10n(true).deleteMessage),
+            matching: find.byType(ListTile),
+          )
+          .first,
+    );
+    del.onTap!.call();
+    await tester.pump(const Duration(milliseconds: 500));
+    // The question comes before anything is removed.
+    expect(find.text(const L10n(true).deleteMessageAsk), findsOneWidget);
+    expect(state.conversations.first.messages.length, before);
+    await tester.tap(find.text(const L10n(true).cancel));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(state.conversations.first.messages.length, before);
+    // Saying yes is the only thing that removes it.
+    presses.first.onLongPress!.call();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    tester
+        .widget<ListTile>(
+          find
+              .ancestor(
+                of: find.text(const L10n(true).deleteMessage),
+                matching: find.byType(ListTile),
+              )
+              .first,
+        )
+        .onTap!
+        .call();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text(const L10n(true).delete));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(state.conversations.first.messages.length, before - 1);
   });
 
   testWidgets('chatbox provider in the field', (WidgetTester tester) async {
@@ -3092,7 +3352,9 @@ void _motionTests() {
     );
   });
 
-  testWidgets('selecting messages for a bulk action', (WidgetTester tester) async {
+  testWidgets('selecting messages for a bulk action', (
+    WidgetTester tester,
+  ) async {
     final AppState state = await _state(tester);
     // A short chat, so both bubbles are on screen to be picked.
     final Conversation conv = state.conversations.firstWhere(
@@ -3146,10 +3408,7 @@ void _motionTests() {
       await state.deleteMessages(conv, <String>{doomed});
     });
     expect(conv.messages.length, before - 1);
-    expect(
-      conv.messages.any((ChatMessage m) => m.id == doomed),
-      isFalse,
-    );
+    expect(conv.messages.any((ChatMessage m) => m.id == doomed), isFalse);
   });
 
   testWidgets('edit banner over the composer', (WidgetTester tester) async {
@@ -3319,7 +3578,9 @@ void _motionTests() {
     await _shoot(tester, state, AuthGate(state: state), '122_auth_gate_dark');
   });
 
-  testWidgets('the welcome pages still lead into sign-in', (WidgetTester tester) async {
+  testWidgets('the welcome pages still lead into sign-in', (
+    WidgetTester tester,
+  ) async {
     final AppState state = await _state(tester);
     state.onboarded = false;
     state.authDone = false;
@@ -3396,7 +3657,9 @@ void _motionTests() {
     );
   });
 
-  testWidgets('a chat hosted inside home offers a way back', (WidgetTester tester) async {
+  testWidgets('a chat hosted inside home offers a way back', (
+    WidgetTester tester,
+  ) async {
     final AppState state = await _state(tester);
     final Conversation conv = state.conversations.first;
     tester.view.physicalSize = const Size(720, 1560);
@@ -3405,11 +3668,7 @@ void _motionTests() {
     await tester.pumpWidget(
       _host(
         state,
-        ChatPage(
-          state: state,
-          conversationId: conv.id,
-          onExit: () {},
-        ),
+        ChatPage(state: state, conversationId: conv.id, onExit: () {}),
         light: true,
         still: true,
       ),
@@ -3512,7 +3771,9 @@ void _motionTests() {
     );
   });
 
-  testWidgets('a forwarded message lands in the other chat', (WidgetTester tester) async {
+  testWidgets('a forwarded message lands in the other chat', (
+    WidgetTester tester,
+  ) async {
     final AppState state = await _state(tester);
     final Conversation source = state.conversations.first;
     final ChatMessage picked = source.messages.firstWhere(
@@ -3561,11 +3822,17 @@ void _motionTests() {
     expect(bad, -1);
   });
 
-  testWidgets('composer keeps one shape while replying', (WidgetTester tester) async {
+  testWidgets('composer keeps one shape while replying', (
+    WidgetTester tester,
+  ) async {
     final AppState state = await _state(tester);
     final Conversation conv = state.conversations.first;
     conv.messages.add(
-      ChatMessage(role: Role.assistant, text: 'بكتب الرد دلوقتي', streaming: true),
+      ChatMessage(
+        role: Role.assistant,
+        text: 'بكتب الرد دلوقتي',
+        streaming: true,
+      ),
     );
     state.streaming = true;
     await _shoot(
