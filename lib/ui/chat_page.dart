@@ -1919,19 +1919,12 @@ class MessageTile extends StatelessWidget {
               padding: const EdgeInsets.only(top: 10),
               child: Row(
                 children: <Widget>[
-                  Icon(
-                    Icons.content_cut_rounded,
-                    size: 14,
-                    color: accent.withValues(alpha: 0.85),
-                  ),
+                  Icon(Icons.content_cut_rounded, size: 14, color: accent),
                   const SizedBox(width: 7),
                   Expanded(
                     child: Text(
                       l.cutOffNote,
-                      style: appText(
-                        size: 11.5,
-                        color: accent.withValues(alpha: 0.85),
-                      ),
+                      style: appText(size: 11.5, color: accent),
                     ),
                   ),
                   if (onContinue != null)
@@ -1946,10 +1939,10 @@ class MessageTile extends StatelessWidget {
                           vertical: 7,
                         ),
                         decoration: BoxDecoration(
-                          color: accent.withValues(alpha: 0.12),
+                          color: accent.withValues(alpha: dark ? 0.22 : 0.12),
                           borderRadius: BorderRadius.circular(999),
                           border: Border.all(
-                            color: accent.withValues(alpha: 0.35),
+                            color: accent.withValues(alpha: dark ? 0.6 : 0.35),
                           ),
                         ),
                         child: Text(

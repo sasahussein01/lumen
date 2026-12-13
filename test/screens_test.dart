@@ -3253,6 +3253,77 @@ void _motionTests() {
     );
   });
 
+  testWidgets('the cut-off note reads in dark too', (
+    WidgetTester tester,
+  ) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    final ChatMessage reply = conv.messages.firstWhere(
+      (ChatMessage m) => m.role == Role.assistant,
+    );
+    addTearDown(() => reply.cutOff = false);
+    reply.cutOff = true;
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(
+        state,
+        ChatPage(state: state, conversationId: conv.id),
+        still: true,
+      ),
+    );
+    await tester.runAsync(() async {
+      final ByteData data = await rootBundle.load('assets/brand/app-mark.png');
+      await precacheImage(
+        MemoryImage(data.buffer.asUint8List()),
+        tester.element(find.byType(MaterialApp)),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    });
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(find.text(const L10n(true).cutOffNote), findsOneWidget);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/123_cut_off_dark.png'),
+    );
+  });
+
+  testWidgets('the message sheet in dark', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    tester.view.physicalSize = const Size(720, 1560);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(
+        state,
+        ChatPage(state: state, conversationId: conv.id),
+        still: true,
+      ),
+    );
+    await tester.runAsync(() async {
+      final ByteData data = await rootBundle.load('assets/brand/app-mark.png');
+      await precacheImage(
+        MemoryImage(data.buffer.asUint8List()),
+        tester.element(find.byType(MaterialApp)),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    });
+    await tester.pump(const Duration(milliseconds: 900));
+    final Iterable<GestureDetector> presses = tester
+        .widgetList<GestureDetector>(find.byType(GestureDetector))
+        .where((GestureDetector g) => g.onLongPress != null);
+    presses.first.onLongPress!.call();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text(const L10n(true).shareLabel), findsOneWidget);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/124_message_sheet_dark.png'),
+    );
+  });
+
   testWidgets('chatbox provider in the field', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     state.providers = <ProviderConfig>[kFlorateProvider, kFreeAiProvider];
