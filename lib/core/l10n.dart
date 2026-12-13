@@ -25,6 +25,11 @@ class L10n {
   /// reads as unfinished, so every count goes through here.
   String num(Object value) => arabic ? arabicDigits(value) : '$value';
 
+  /// A measured value, like a temperature or a percentage: digits in the
+  /// interface's own script, and the decimal mark that goes with them.
+  String measured(String value) =>
+      arabic ? arabicDigits(value).replaceAll('.', '\u066b') : value;
+
   String get appName => 'Lumen';
   String get tagline =>
       _s('مساعدك الشخصي على جهازك', 'Your personal assistant on this device');

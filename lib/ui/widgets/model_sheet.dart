@@ -10,11 +10,7 @@ import '../../state/app_state.dart';
 /// good for, and which one is in use. Picking a row switches the provider and
 /// the model for real, and the pill in the field follows.
 class ModelSheet extends StatelessWidget {
-  const ModelSheet({
-    super.key,
-    required this.state,
-    this.conversation,
-  });
+  const ModelSheet({super.key, required this.state, this.conversation});
 
   final AppState state;
   final Conversation? conversation;
@@ -84,7 +80,8 @@ class ModelSheet extends StatelessWidget {
     final List<({ProviderConfig provider, String model})> rows =
         <({ProviderConfig provider, String model})>[];
     for (final ProviderConfig p in state.providers) {
-      for (final String m in (p.models.isEmpty ? <String>[p.model] : p.models)) {
+      for (final String m
+          in (p.models.isEmpty ? <String>[p.model] : p.models)) {
         if (m.isEmpty) continue;
         rows.add((provider: p, model: m));
       }
@@ -100,152 +97,164 @@ class ModelSheet extends StatelessWidget {
           color: dark ? Palette.text : Palette.textLight,
         ),
         child: ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      child: Container(
-        decoration: BoxDecoration(
-          color: dark ? const Color(0xFF171614) : const Color(0xFFF7F6F2),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Center(
-                  child: Container(
-                    width: 38,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: dim.withValues(alpha: 0.35),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Row(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          child: Container(
+            decoration: BoxDecoration(
+              color: dark ? const Color(0xFF171614) : const Color(0xFFF7F6F2),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
+            ),
+            child: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        l.selectModel,
-                        style: appSerif(size: 19, color: ink),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () => Navigator.of(context).pop(),
+                    Center(
                       child: Container(
-                        width: 32,
-                        height: 32,
+                        width: 38,
+                        height: 4,
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: dim.withValues(alpha: 0.12),
+                          color: dim.withValues(alpha: 0.35),
+                          borderRadius: BorderRadius.circular(2),
                         ),
-                        child: Icon(Icons.close_rounded, size: 18, color: ink),
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Container(
-                  decoration: BoxDecoration(
-                    color: card,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    children: <Widget>[
-                      for (int i = 0; i < rows.length; i++) ...<Widget>[
-                        if (i > 0)
+                    const SizedBox(height: 14),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            l.selectModel,
+                            style: appSerif(size: 19, color: ink),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: () => Navigator.of(context).pop(),
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: dim.withValues(alpha: 0.12),
+                            ),
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: 18,
+                              color: ink,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: card,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: <Widget>[
+                          for (int i = 0; i < rows.length; i++) ...<Widget>[
+                            if (i > 0)
+                              Divider(
+                                height: 1,
+                                indent: 16,
+                                endIndent: 16,
+                                color: dim.withValues(alpha: 0.12),
+                              ),
+                            _ModelRow(
+                              name: rows[i].model,
+                              description: descriptionFor(rows[i].model),
+                              badge: badgeFor(rows[i].provider, rows[i].model),
+                              selected:
+                                  rows[i].provider.id == activeProvider &&
+                                  rows[i].model == activeModel,
+                              ink: ink,
+                              dim: dim,
+                              accent: accent,
+                              onTap: () async {
+                                HapticFeedback.selectionClick();
+                                if (conversation != null) {
+                                  conversation!.model = rows[i].model;
+                                  conversation!.providerId =
+                                      rows[i].provider.id;
+                                  await state.saveConversation(conversation!);
+                                }
+                                await state.updateSettings(
+                                  state.settings.copyWith(
+                                    providerId: rows[i].provider.id,
+                                    model: rows[i].model,
+                                  ),
+                                );
+                                if (context.mounted) {
+                                  Navigator.of(context).pop();
+                                }
+                              },
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Text(
+                        l.modelSheetNote,
+                        style: appText(size: 12.5, color: dim, height: 1.5),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: card,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: <Widget>[
+                          _PlainRow(
+                            label: l.effort,
+                            value: l.measured(
+                              state.settings.temperature.toStringAsFixed(1),
+                            ),
+                            ink: ink,
+                            dim: dim,
+                          ),
                           Divider(
                             height: 1,
                             indent: 16,
                             endIndent: 16,
                             color: dim.withValues(alpha: 0.12),
                           ),
-                        _ModelRow(
-                          name: rows[i].model,
-                          description: descriptionFor(rows[i].model),
-                          badge: badgeFor(rows[i].provider, rows[i].model),
-                          selected:
-                              rows[i].provider.id == activeProvider &&
-                              rows[i].model == activeModel,
-                          ink: ink,
-                          dim: dim,
-                          accent: accent,
-                          onTap: () async {
-                            HapticFeedback.selectionClick();
-                            if (conversation != null) {
-                              conversation!.model = rows[i].model;
-                              conversation!.providerId = rows[i].provider.id;
-                              await state.saveConversation(conversation!);
-                            }
-                            await state.updateSettings(
-                              state.settings.copyWith(
-                                providerId: rows[i].provider.id,
-                                model: rows[i].model,
-                              ),
-                            );
-                            if (context.mounted) Navigator.of(context).pop();
-                          },
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Text(
-                    l.modelSheetNote,
-                    style: appText(size: 12.5, color: dim, height: 1.5),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  decoration: BoxDecoration(
-                    color: card,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    children: <Widget>[
-                      _PlainRow(
-                        label: l.effort,
-                        value: state.settings.temperature.toStringAsFixed(1),
-                        ink: ink,
-                        dim: dim,
+                          _PlainRow(
+                            label: l.moreModels,
+                            ink: ink,
+                            dim: dim,
+                            showChevron: true,
+                            onTap: () {
+                              Navigator.of(context).pop();
+                              Navigator.of(context).push<void>(
+                                MaterialPageRoute<void>(
+                                  builder: (BuildContext context) =>
+                                      const SizedBox.shrink(),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
                       ),
-                      Divider(
-                        height: 1,
-                        indent: 16,
-                        endIndent: 16,
-                        color: dim.withValues(alpha: 0.12),
-                      ),
-                      _PlainRow(
-                        label: l.moreModels,
-                        ink: ink,
-                        dim: dim,
-                        showChevron: true,
-                        onTap: () {
-                          Navigator.of(context).pop();
-                          Navigator.of(context).push<void>(
-                            MaterialPageRoute<void>(
-                              builder: (BuildContext context) => const SizedBox.shrink(),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
         ),
       ),
     );
@@ -338,7 +347,6 @@ class _ModelRow extends StatelessWidget {
                 ],
               ),
             ),
-
           ],
         ),
       ),

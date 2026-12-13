@@ -113,10 +113,8 @@ class _StepGroupState extends State<StepGroup> {
     final int liveMs = live == null
         ? 0
         : DateTime.now().difference(live.startedAt).inMilliseconds;
-    final int totalMs = widget.steps.fold<int>(
-          0,
-          (int sum, ToolStep s) => sum + s.millis,
-        ) +
+    final int totalMs =
+        widget.steps.fold<int>(0, (int sum, ToolStep s) => sum + s.millis) +
         liveMs;
 
     // The reference look: bare rows on the page, no card, a small chevron on
@@ -197,48 +195,49 @@ class _StepGroupState extends State<StepGroup> {
                 ? Column(
                     children: <Widget>[
                       if (live != null)
-                        LiveStepRow(
-                          running: live,
-                          dim: dim,
-                          fg: fg,
-                        ),
+                        LiveStepRow(running: live, dim: dim, fg: fg),
                       ...widget.steps.map((ToolStep step) {
-                      return InkWell(
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: widget.onOpenStep == null
-                            ? null
-                            : () => widget.onOpenStep!(step),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Padding(
-                                padding: const EdgeInsets.only(top: 1),
-                                child: Icon(
-                                  step.ok
-                                      ? Icons.chevron_right_rounded
-                                      : Icons.error_outline_rounded,
-                                  size: 16,
-                                  color: step.ok
-                                      ? dim
-                                      : const Color(0xFFE08A7E),
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: widget.onOpenStep == null
+                              ? null
+                              : () => widget.onOpenStep!(step),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 1),
+                                  child: Icon(
+                                    step.ok
+                                        ? Icons.chevron_right_rounded
+                                        : Icons.error_outline_rounded,
+                                    size: 16,
+                                    color: step.ok
+                                        ? dim
+                                        : const Color(0xFFE08A7E),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: StepBody(step: step, fg: fg, dim: dim, site: _site),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                l.secondsShort((step.millis / 1000).round()),
-                                style: appText(size: 12, color: dim),
-                              ),
-                            ],
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: StepBody(
+                                    step: step,
+                                    fg: fg,
+                                    dim: dim,
+                                    site: _site,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  l.secondsShort((step.millis / 1000).round()),
+                                  style: appText(size: 12, color: dim),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      );
-                    }),
+                        );
+                      }),
                     ],
                   )
                 : const SizedBox(width: double.infinity),
@@ -474,9 +473,7 @@ class _Pill extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: filled
-              ? accent.withValues(alpha: 0.16)
-              : Colors.transparent,
+          color: filled ? accent.withValues(alpha: 0.16) : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
             color: filled
@@ -612,7 +609,9 @@ Future<void> showStepDetail(
                     ),
                   ),
                   Text(
-                    '${(step.millis / 1000).toStringAsFixed(2)}s',
+                    // Seconds with the page's own digits: a Latin number here
+                    // read as a piece of another app.
+                    '${L10nScope.of(context).measured((step.millis / 1000).toStringAsFixed(2))}\u200eث',
                     style: appText(
                       size: 12.5,
                       color: dark ? Palette.textDim : Palette.textDimLight,
@@ -739,10 +738,7 @@ class StepBody extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           words,
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: _target(),
-          ),
+          Padding(padding: const EdgeInsets.only(top: 2), child: _target()),
         ],
       );
     }

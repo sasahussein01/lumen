@@ -312,6 +312,48 @@ class AppState extends ChangeNotifier {
     client.cancel();
   }
 
+  /// A short brief of a conversation, for when it has grown too long to reread.
+  /// It asks the same provider the chat uses, with no tools and only the last
+  /// stretch of the transcript, so it is cheap and cannot run anything.
+  Future<String> summarize(Conversation conv) async {
+    final StringBuffer transcript = StringBuffer();
+    for (final ChatMessage m in conv.messages) {
+      final String text = m.text.trim();
+      if (text.isEmpty) continue;
+      transcript.writeln(
+        '${m.role == Role.user ? 'المستخدم' : 'Lumen'}: $text',
+      );
+    }
+    final String body = transcript.toString().trim();
+    if (body.isEmpty) return '';
+    final String tail = body.length <= 12000
+        ? body
+        : body.substring(body.length - 12000);
+    final ProviderConfig provider =
+        providerById(conv.providerId) ?? activeProvider;
+    final List<AiMessage> wire = <AiMessage>[
+      const AiMessage(
+        role: 'system',
+        text:
+            'لخص المحادثة دي لمستخدم عايز يفتكرها بسرعة: نقاط قصيرة، '
+            'بالعامية المصرية، من غير مقدمات ومن غير كلام زيادة. '
+            'غطّي القرارات، والحاجات اللي اتفقنا عليها، واللي لسه مفتوح.',
+      ),
+      AiMessage(role: 'user', text: tail),
+    ];
+    final StringBuffer out = StringBuffer();
+    final Stream<String> stream = client.stream(
+      provider: provider,
+      messages: wire,
+      temperature: 0.3,
+      maxTokens: 700,
+    );
+    await for (final String piece in stream) {
+      out.write(piece);
+    }
+    return out.toString().trim();
+  }
+
   /// Picks a cut-off reply back up where it stopped, without making him type
   /// the ask himself.
   Future<void> continueLast(Conversation conv) async {

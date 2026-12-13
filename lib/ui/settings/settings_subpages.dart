@@ -38,6 +38,9 @@ class _SliderRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool dark = Theme.of(context).brightness == Brightness.dark;
     final Color accent = Theme.of(context).colorScheme.primary;
+    // A number on an Arabic page reads as unfinished in Latin digits, so the
+    // value goes through the same formatter as every other count in the app.
+    final String shown = L10nScope.of(context).measured(valueLabel);
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
       child: Column(
@@ -55,7 +58,7 @@ class _SliderRow extends StatelessWidget {
                 ),
               ),
               Text(
-                valueLabel,
+                shown,
                 style: appText(
                   size: 13.5,
                   color: dark ? Palette.textDim : Palette.textDimLight,
