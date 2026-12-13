@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../widgets/common.dart';
+import '../widgets/glass_text_button.dart';
 import 'settings_page.dart';
 
 class ModelsPage extends StatelessWidget {
@@ -286,94 +287,101 @@ class _ProviderEditPageState extends State<ProviderEditPage> {
       );
     }
 
+    // The scaffold does not pad its children, so the page does: fields that
+    // run to the screen edge read as clipped rather than deliberate.
     return SettingsScaffold(
       title: widget.provider == null ? l.addProvider : l.editProvider,
       accent: accent,
       children: <Widget>[
-        field(l.providerName, _name, hint: 'Provider'),
-        if (!isFree) ...<Widget>[
-          field(l.baseUrl, _base, hint: 'https://api.openai.com/v1'),
-          field(l.apiKey, _key, hint: l.apiKeyHint, obscure: true),
-        ],
-        field(l.model, _model, hint: 'gpt-4o-mini'),
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: GlassButton(
-                icon: const Icon(Icons.download_rounded, size: 17),
-                label: l.fetchModels,
-                size: GlassButtonSize.small,
-                surfaceStyle: GlassSurfaceStyle.solid,
-                onTap: _busy ? () {} : _fetch,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: GlassButton(
-                icon: const Icon(Icons.check_rounded, size: 17),
-                label: l.save,
-                size: GlassButtonSize.small,
-                style: GlassButtonStyle.prominent,
-                tintColor: accent,
-                onTap: () async {
-                  final ProviderConfig draft = _draft;
-                  await widget.state.upsertProvider(draft);
-                  await widget.state.updateSettings(
-                    widget.state.settings.copyWith(
-                      providerId: draft.id,
-                      model: draft.model,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              field(l.providerName, _name, hint: 'Provider'),
+              if (!isFree) ...<Widget>[
+                field(l.baseUrl, _base, hint: 'https://api.openai.com/v1'),
+                field(l.apiKey, _key, hint: l.apiKeyHint, obscure: true),
+              ],
+              field(l.model, _model, hint: 'gpt-4o-mini'),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: GlassTextButton(
+                      icon: const Icon(Icons.download_rounded),
+                      label: l.fetchModels,
+                      onTap: _busy ? () {} : _fetch,
                     ),
-                  );
-                  if (context.mounted) Navigator.of(context).pop();
-                },
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: GlassTextButton(
+                      icon: const Icon(Icons.check_rounded),
+                      label: l.save,
+                      prominent: true,
+                      tintColor: accent,
+                      onTap: () async {
+                        final ProviderConfig draft = _draft;
+                        await widget.state.upsertProvider(draft);
+                        await widget.state.updateSettings(
+                          widget.state.settings.copyWith(
+                            providerId: draft.id,
+                            model: draft.model,
+                          ),
+                        );
+                        if (context.mounted) Navigator.of(context).pop();
+                      },
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
+              if (_status != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Text(
+                    _status!,
+                    style: appText(
+                      size: 12.5,
+                      color: scheme.onSurface.withValues(alpha: 0.6),
+                    ),
+                  ),
+                ),
+              if (_models.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 18),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _models.take(24).map((String m) {
+                    return GlassTextButton(
+                      icon: const Icon(Icons.memory_rounded),
+                      label: m,
+                      mini: true,
+                      onTap: () => setState(() => _model.text = m),
+                    );
+                  }).toList(),
+                ),
+              ],
+              if (widget.provider != null && !isFree) ...<Widget>[
+                const SizedBox(height: 26),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: GlassTextButton(
+                    icon: Icon(
+                      Icons.delete_outline_rounded,
+                      color: scheme.error,
+                    ),
+                    label: l.delete,
+                    foreground: scheme.error,
+                    onTap: () async {
+                      await widget.state.removeProvider(widget.provider!.id);
+                      if (context.mounted) Navigator.of(context).pop();
+                    },
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
-        if (_status != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 14),
-            child: Text(
-              _status!,
-              style: appText(
-                size: 12.5,
-                color: scheme.onSurface.withValues(alpha: 0.6),
-              ),
-            ),
-          ),
-        if (_models.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 18),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _models.take(24).map((String m) {
-              return GlassButton(
-                icon: const Icon(Icons.memory_rounded, size: 14),
-                label: m,
-                size: GlassButtonSize.mini,
-                surfaceStyle: GlassSurfaceStyle.solid,
-                onTap: () => setState(() => _model.text = m),
-              );
-            }).toList(),
-          ),
-        ],
-        if (widget.provider != null && !isFree) ...<Widget>[
-          const SizedBox(height: 26),
-          GlassButton(
-            icon: Icon(
-              Icons.delete_outline_rounded,
-              size: 17,
-              color: scheme.error,
-            ),
-            label: l.delete,
-            size: GlassButtonSize.small,
-            surfaceStyle: GlassSurfaceStyle.solid,
-            onTap: () async {
-              await widget.state.removeProvider(widget.provider!.id);
-              if (context.mounted) Navigator.of(context).pop();
-            },
-          ),
-        ],
       ],
     );
   }

@@ -2728,6 +2728,27 @@ void _motionTests() {
     );
   });
 
+  testWidgets('the provider editor, light and dark', (
+    WidgetTester tester,
+  ) async {
+    final AppState state = await _state(tester);
+    await _shootLight(
+      tester,
+      state,
+      ProviderEditPage(state: state, provider: kFreeAiProvider),
+      'look_provider_edit',
+      pushed: true,
+    );
+    await _shootLight(
+      tester,
+      state,
+      ProviderEditPage(state: state, provider: kFreeAiProvider),
+      'look_provider_edit_dark',
+      pushed: true,
+      dark: true,
+    );
+  });
+
   testWidgets('the stats page figures are the real ones', (
     WidgetTester tester,
   ) async {

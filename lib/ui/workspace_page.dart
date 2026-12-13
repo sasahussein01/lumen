@@ -11,6 +11,7 @@ import '../state/app_state.dart';
 import 'settings/settings_page.dart';
 import 'widgets/common.dart';
 import 'widgets/file_icons.dart';
+import 'widgets/glass_text_button.dart';
 
 class WorkspacePage extends StatelessWidget {
   const WorkspacePage({super.key, required this.state});
@@ -90,10 +91,10 @@ class WorkspacePage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              GlassButton(
-                icon: const Icon(Icons.check_rounded, size: 17),
+              GlassTextButton(
+                icon: const Icon(Icons.check_rounded),
                 label: l.save,
-                style: GlassButtonStyle.prominent,
+                prominent: true,
                 onTap: () => Navigator.of(sheetContext).pop(controller.text),
               ),
             ],
@@ -164,10 +165,10 @@ class WorkspacePage extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 16),
-              GlassButton(
-                icon: const Icon(Icons.check_rounded, size: 17),
+              GlassTextButton(
+                icon: const Icon(Icons.check_rounded),
                 label: l.done,
-                style: GlassButtonStyle.prominent,
+                prominent: true,
                 onTap: () => Navigator.of(sheetContext).pop(),
               ),
             ],

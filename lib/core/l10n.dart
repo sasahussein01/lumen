@@ -464,7 +464,7 @@ class L10n {
   String get apiKeyHint =>
       _s('سيبها فاضية لو مش محتاجة مفتاح', 'Leave empty if no key is needed');
   String get model => _s('النموذج', 'Model');
-  String get fetchModels => _s('تحميل قائمة النماذج', 'Load model list');
+  String get fetchModels => _s('تحميل النماذج', 'Load models');
   String get testConnection => _s('اختبار الاتصال', 'Test connection');
   String get testOk => _s('الاتصال شغال', 'Connected');
   String get testFailed => _s('فشل الاتصال', 'Connection failed');

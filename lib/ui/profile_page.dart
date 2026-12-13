@@ -10,6 +10,7 @@ import '../core/theme.dart';
 import '../state/app_state.dart';
 import 'settings/settings_page.dart';
 import 'widgets/common.dart';
+import 'widgets/glass_text_button.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key, required this.state});
@@ -137,10 +138,10 @@ class _ProfilePageState extends State<ProfilePage> {
               surfaceStyle: GlassSurfaceStyle.solid,
             ),
             const SizedBox(height: 22),
-            GlassButton(
-              icon: const Icon(Icons.check_rounded, size: 18),
+            GlassTextButton(
+              icon: const Icon(Icons.check_rounded),
               label: l.save,
-              style: GlassButtonStyle.prominent,
+              prominent: true,
               tintColor: accent,
               onTap: () async {
                 await widget.state.updateSettings(

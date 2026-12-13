@@ -5,6 +5,7 @@ import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
+import 'glass_text_button.dart';
 
 Future<void> openModelPicker(
   BuildContext context,
@@ -137,20 +138,12 @@ class _ModelSheetState extends State<_ModelSheet> {
             runSpacing: 8,
             children: widget.state.providers.map((ProviderConfig provider) {
               final bool selected = provider.id == _providerId;
-              return GlassButton(
+              return GlassTextButton(
                 icon: Icon(
                   provider.isFreeAi ? Icons.bolt_rounded : Icons.cloud_outlined,
-                  size: 15,
-                  color: selected
-                      ? accent
-                      : scheme.onSurface.withValues(alpha: 0.6),
                 ),
                 label: provider.name,
-                size: GlassButtonSize.small,
-                style: selected
-                    ? GlassButtonStyle.prominent
-                    : GlassButtonStyle.filled,
-                surfaceStyle: GlassSurfaceStyle.solid,
+                prominent: selected,
                 tintColor: selected ? accent : null,
                 onTap: () {
                   setState(() {
@@ -200,11 +193,10 @@ class _ModelSheetState extends State<_ModelSheet> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  GlassButton(
-                    icon: const Icon(Icons.refresh_rounded, size: 15),
+                  GlassTextButton(
+                    icon: const Icon(Icons.refresh_rounded),
                     label: l.retry,
-                    size: GlassButtonSize.mini,
-                    surfaceStyle: GlassSurfaceStyle.solid,
+                    mini: true,
                     onTap: _loading ? () {} : _load,
                   ),
                 ],
@@ -321,10 +313,10 @@ class _PromptSheetState extends State<_PromptSheet> {
               surfaceStyle: GlassSurfaceStyle.solid,
             ),
             const SizedBox(height: 16),
-            GlassButton(
-              icon: Icon(Icons.check_rounded, size: 18, color: scheme.surface),
+            GlassTextButton(
+              icon: const Icon(Icons.check_rounded),
               label: l.save,
-              style: GlassButtonStyle.prominent,
+              prominent: true,
               tintColor: accent,
               onTap: () async {
                 widget.conversation.systemPrompt = _controller.text.trim();
