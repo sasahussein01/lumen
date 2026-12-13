@@ -313,7 +313,6 @@ class _VoiceCallPageState extends State<VoiceCallPage> {
               ),
               const Spacer(flex: 2),
               _Orb(
-                accent: accent,
                 dark: dark,
                 phase: _phase.name,
                 mic: _mic,
@@ -414,18 +413,18 @@ class _VoiceCallPageState extends State<VoiceCallPage> {
   }
 }
 
-/// The circle. It is drawn from Lumen's own clay, never a photograph, and its
-/// size and halo follow the loudness that is actually in the room.
+/// The sphere. It is not a painted disc: it is a dark glass body with one
+/// light source, a thin rim of light and a shadow that gives it weight, and
+/// the loudness in the room is carried by its light and its size, never by a
+/// colour.
 class _Orb extends StatelessWidget {
   const _Orb({
-    required this.accent,
     required this.dark,
     required this.phase,
     required this.mic,
     this.debugLevel,
   });
 
-  final Color accent;
   final bool dark;
   final String phase;
   final ValueNotifier<double> mic;
@@ -436,6 +435,7 @@ class _Orb extends StatelessWidget {
     final bool listening = phase == 'listening';
     final bool speaking = phase == 'speaking';
     final bool thinking = phase == 'thinking';
+    final ValueNotifier<double> source = listening ? mic : AudioLevel.value;
 
     return SizedBox(
       width: 300,
@@ -443,75 +443,212 @@ class _Orb extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: <Widget>[
-          // The halo, and the body, both driven by the loudness of the moment.
-          ValueListenableBuilder<double>(
-            valueListenable: listening ? mic : AudioLevel.value,
-            builder: (BuildContext context, double heard, Widget? _) {
-              final double level =
-                  debugLevel ?? (listening || speaking ? heard : 0);
-              // Speaking without a file to measure (the phone's own engine) is
-              // shown as a still ring, not as a pulse that means nothing.
-              final bool measured =
-                  debugLevel != null ||
-                  (speaking && AudioLevel.live.value) ||
-                  listening;
-              final double body = 232 + (measured ? 26 * level : 0);
-              final double halo = 268 + (measured ? 30 * level : 0);
-              final Color clay = dark
-                  ? const Color(0xFFC15F3C)
-                  : const Color(0xFFB4532F);
-              return Stack(
-                alignment: Alignment.center,
-                children: <Widget>[
-                  Container(
-                    width: halo,
-                    height: halo,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      // Lumen's own clay, not the theme accent: the circle is
-                      // the brand moment of this screen and stays warm in both.
-                      color: clay.withValues(
-                        alpha:
-                            (thinking ? 0.06 : 0.12) +
-                            (measured ? 0.16 * level : 0),
-                      ),
+          Positioned.fill(
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: source,
+                builder: (BuildContext context, Widget? _) {
+                  // Speaking without a file to measure (the phone's own
+                  // engine) stays still rather than pulsing at nothing.
+                  final bool measured = debugLevel != null ||
+                      listening ||
+                      (speaking && AudioLevel.live.value);
+                  final double level = (debugLevel ??
+                          (listening || speaking ? source.value : 0))
+                      .clamp(0.0, 1.0);
+                  return CustomPaint(
+                    painter: _OrbPainter(
+                      dark: dark,
+                      level: measured ? level : 0,
+                      measured: measured,
+                      thinking: thinking,
                     ),
-                  ),
-                  Container(
-                    width: body,
-                    height: body,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: <Color>[
-                          Color.lerp(
-                            clay,
-                            dark ? const Color(0xFF3A2019) : Colors.white,
-                            thinking ? 0.45 : 0.10,
-                          )!,
-                          Color.lerp(clay, const Color(0xFF7A3320), 0.35)!,
-                        ],
-                        stops: const <double>[0.0, 1.0],
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    thinking
-                        ? Icons.more_horiz_rounded
-                        : (speaking
-                              ? Icons.graphic_eq_rounded
-                              : Icons.mic_rounded),
-                    size: 46,
-                    color: Colors.white.withValues(alpha: 0.92),
-                  ),
-                ],
-              );
-            },
+                  );
+                },
+              ),
+            ),
+          ),
+          Icon(
+            thinking
+                ? Icons.more_horiz_rounded
+                : (speaking
+                      ? Icons.graphic_eq_rounded
+                      : Icons.mic_rounded),
+            size: 44,
+            color: Colors.white.withValues(alpha: 0.94),
           ),
         ],
       ),
     );
   }
+}
+
+class _OrbPainter extends CustomPainter {
+  _OrbPainter({
+    required this.dark,
+    required this.level,
+    required this.measured,
+    required this.thinking,
+  });
+
+  final bool dark;
+  final double level;
+  final bool measured;
+  final bool thinking;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset c = Offset(size.width / 2, size.height / 2);
+    final double r = size.shortestSide / 2 - 34;
+    final double radius = r * (measured ? 1 + 0.09 * level : 1.0);
+    final Rect body = Rect.fromCircle(center: c, radius: radius);
+    final double lift = measured ? level : 0;
+
+    // The light the sphere throws into the page.
+    if (dark) {
+      final double halo = radius + 34 + 26 * lift;
+      canvas.drawCircle(
+        c,
+        halo,
+        Paint()
+          ..shader = RadialGradient(
+            colors: <Color>[
+              Colors.white.withValues(alpha: 0.04 + 0.12 * lift),
+              Colors.white.withValues(alpha: 0.0),
+            ],
+            stops: const <double>[0.35, 1.0],
+          ).createShader(Rect.fromCircle(center: c, radius: halo)),
+      );
+    } else {
+      canvas.drawCircle(
+        c + const Offset(0, 18),
+        radius * 0.94,
+        Paint()
+          ..color = const Color(0xFF2A2418).withValues(alpha: 0.16)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 28),
+      );
+      canvas.drawCircle(
+        c + const Offset(0, 4),
+        radius,
+        Paint()
+          ..color = const Color(0xFF1B1712).withValues(alpha: 0.10)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
+      );
+    }
+
+    // The body. Dark is near-black glass; light is a graphite pearl, a shade
+    // lighter so it does not read as a hole punched in the cream page.
+    canvas.drawCircle(
+      c,
+      radius,
+      Paint()
+        ..shader = RadialGradient(
+          center: dark ? const Alignment(0, -0.2) : const Alignment(-0.35, -0.45),
+          radius: dark ? 1.05 : 1.25,
+          colors: dark
+              ? const <Color>[
+                  Color(0xFF1B1A19),
+                  Color(0xFF0B0B0B),
+                  Color(0xFF050505),
+                ]
+              : const <Color>[
+                  Color(0xFF4A4845),
+                  Color(0xFF1B1A18),
+                  Color(0xFF080808),
+                ],
+          stops: dark
+              ? const <double>[0.0, 0.62, 1.0]
+              : const <double>[0.0, 0.55, 1.0],
+        ).createShader(body),
+    );
+
+    // Light gathers in the middle while he speaks or while it answers.
+    final double innerAlpha =
+        measured ? 0.03 + 0.26 * lift : (thinking ? 0.05 : 0.0);
+    if (innerAlpha > 0.001) {
+      final Rect inner = Rect.fromCircle(center: c, radius: radius * 0.82);
+      canvas.drawCircle(
+        c,
+        radius * 0.82,
+        Paint()
+          ..shader = RadialGradient(
+            colors: <Color>[
+              Colors.white.withValues(alpha: innerAlpha),
+              Colors.white.withValues(alpha: 0.0),
+            ],
+            stops: const <double>[0.0, 1.0],
+          ).createShader(inner),
+      );
+    }
+
+    // The glass shell: one thin ring just inside the edge.
+    canvas.drawCircle(
+      c,
+      radius * 0.90,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.9
+        ..color = Colors.white.withValues(alpha: dark ? 0.035 : 0.06),
+    );
+
+    // The edge itself, brighter on the lit side and brighter with the voice.
+    final double rimTop = (dark ? 0.44 : 0.40) * (1 + 0.55 * lift);
+    canvas.drawCircle(
+      c,
+      radius - 0.6,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..shader = SweepGradient(
+          colors: <Color>[
+            Colors.white.withValues(alpha: rimTop),
+            Colors.white.withValues(alpha: 0.04),
+            Colors.white.withValues(alpha: dark ? 0.10 : 0.16),
+            Colors.white.withValues(alpha: rimTop),
+          ],
+          stops: const <double>[0.0, 0.36, 0.74, 1.0],
+          transform: const GradientRotation(-1.85),
+        ).createShader(body),
+    );
+
+    // One small, hard piece of light, and a soft bloom under it: this is what
+    // makes the surface read as glass rather than as a filled circle.
+    final Offset hot = c + Offset(-radius * 0.44, -radius * 0.52);
+    final double hotSize = radius * 0.22;
+    final Rect hotRect = Rect.fromCircle(center: hot, radius: hotSize);
+    canvas.drawCircle(
+      hot,
+      hotSize,
+      Paint()
+        ..shader = RadialGradient(
+          colors: <Color>[
+            Colors.white.withValues(alpha: (dark ? 0.26 : 0.22) + 0.06 * lift),
+            Colors.white.withValues(alpha: 0.0),
+          ],
+          stops: const <double>[0.0, 1.0],
+        ).createShader(hotRect),
+    );
+    final Rect glintRect = Rect.fromCircle(center: hot, radius: radius * 0.045);
+    canvas.drawCircle(
+      hot,
+      radius * 0.045,
+      Paint()
+        ..shader = RadialGradient(
+          colors: <Color>[
+            Colors.white.withValues(alpha: dark ? 0.60 : 0.46),
+            Colors.white.withValues(alpha: dark ? 0.20 : 0.14),
+          ],
+          stops: const <double>[0.0, 1.0],
+        ).createShader(glintRect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_OrbPainter old) =>
+      old.dark != dark ||
+      old.level != level ||
+      old.measured != measured ||
+      old.thinking != thinking;
 }
 
 class _CircleButton extends StatelessWidget {
