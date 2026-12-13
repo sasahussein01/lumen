@@ -33,9 +33,56 @@ class _RemindersPageState extends State<RemindersPage> {
   }
 
   Future<void> _cancel(Reminder reminder) async {
-    await ReminderService.instance.cancel(reminder.id);
+    final L10n l = L10nScope.of(context);
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    try {
+      await ReminderService.instance.cancel(reminder.id);
+    } catch (e) {
+      debugPrint('cancel reminder failed: $e');
+      messenger.showSnackBar(
+        SnackBar(content: Text(l.reminderCancelFailed)),
+      );
+      return;
+    }
     await widget.state.refreshReminders();
     _reload();
+    if (!mounted) return;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l.reminderCancelled),
+        action: SnackBarAction(
+          label: l.undo,
+          onPressed: () async {
+            if (!reminder.when.isAfter(DateTime.now())) {
+              messenger.showSnackBar(
+                SnackBar(content: Text(l.reminderUndoMissed)),
+              );
+              return;
+            }
+            try {
+              await ReminderService.instance.schedule(
+                title: reminder.title,
+                body: reminder.body,
+                when: reminder.when,
+                eventAt: reminder.eventAt,
+                followUps: widget.state.settings.reminderFollowUps,
+              );
+              await widget.state.refreshReminders();
+              if (mounted) _reload();
+              messenger.showSnackBar(
+                SnackBar(content: Text(l.reminderRestored)),
+              );
+            } catch (e) {
+              debugPrint('restore reminder failed: $e');
+              messenger.showSnackBar(
+                SnackBar(content: Text(l.reminderUndoMissed)),
+              );
+            }
+          },
+        ),
+      ),
+    );
   }
 
   @override

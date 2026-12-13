@@ -468,6 +468,17 @@ class L10n {
   String get testConnection => _s('اختبار الاتصال', 'Test connection');
   String get testOk => _s('الاتصال شغال', 'Connected');
   String get testFailed => _s('فشل الاتصال', 'Connection failed');
+  String get reminderCancelFailed => _s(
+    'مش عارف ألغي التذكير دلوقتي. جرب تاني.',
+    'Could not cancel the reminder just now. Try again.',
+  );
+  String get reminderCancelled => _s('التذكير اتلغى', 'Reminder canceled');
+  String get reminderRestored => _s('التذكير رجع زي ما كان', 'Reminder restored');
+  String get reminderUndoMissed => _s(
+    'وقت التذكير ده عدّى، فمش هرجّعه.',
+    'That reminder time has passed, so it cannot be restored.',
+  );
+  String get undo => _s('رجّع', 'Undo');
   String get keySaved => _s('مفتاح محفوظ', 'Key saved');
   String get keyMissing => _s('مفتاح مش متسجل', 'No key yet');
   String get noKeyNeeded => _s('من غير مفتاح', 'No key needed');
