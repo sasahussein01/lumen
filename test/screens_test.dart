@@ -32,6 +32,7 @@ import 'package:lumen/ui/widgets/lumen_avatar.dart';
 import 'package:lumen/ui/widgets/lumen_motion.dart';
 import 'package:lumen/ui/widgets/motion.dart';
 import 'package:lumen/ui/widgets/steps.dart';
+import 'package:lumen/ui/browser_page.dart';
 import 'package:lumen/ui/home_page.dart';
 import 'package:lumen/ui/settings/reminders_page.dart';
 import 'package:lumen/data/reminders.dart';
@@ -1074,6 +1075,59 @@ void main() {
       'look_settings_new',
       light: true,
       scroll: 1080,
+    );
+  });
+
+  testWidgets('the strip under the browser page', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    Widget frame({required bool dark}) {
+      final Color accent = accentColorOf(
+        state.settings.accent,
+        dark: dark,
+      );
+      return Scaffold(
+        backgroundColor: dark ? Palette.bg : const Color(0xFFF4F3EE),
+        body: Column(
+          children: <Widget>[
+            Expanded(
+              child: Container(
+                color: dark ? const Color(0xFF1B1A18) : Colors.white,
+                alignment: Alignment.center,
+                child: Text(
+                  'صفحة الويب',
+                  style: appText(
+                    size: 15,
+                    color: dark ? Palette.textDim : Palette.textDimLight,
+                  ),
+                ),
+              ),
+            ),
+            BrowserControls(
+              l: const L10n(true),
+              dark: dark,
+              accent: accent,
+              onBack: () {},
+              onForward: () {},
+              onReload: () {},
+              onAsk: () {},
+            ),
+          ],
+        ),
+      );
+    }
+
+    await _shoot(
+      tester,
+      state,
+      frame(dark: false),
+      'look_browser_controls',
+      light: true,
+    );
+    await _shoot(
+      tester,
+      state,
+      frame(dark: true),
+      'look_browser_controls_dark',
     );
   });
 

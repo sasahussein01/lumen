@@ -264,23 +264,68 @@ class _BrowserPageState extends State<BrowserPage> {
           Expanded(
             child: WebViewWidget(controller: _web),
           ),
-          _controls(context, l, dark, ink, dim, accent),
+          BrowserControls(
+            l: l,
+            dark: dark,
+            accent: accent,
+            onBack: () => _web.goBack(),
+            onForward: () => _web.goForward(),
+            onReload: () => _web.reload(),
+            onAsk: widget.state == null
+                ? null
+                : () {
+                    final Conversation conv = widget.state!.createConversation();
+                    conv.draft = l.browserAskDraft;
+                    unawaited(widget.state!.saveConversation(conv));
+                    Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (BuildContext _) => ChatPage(
+                          state: widget.state!,
+                          conversationId: conv.id,
+                        ),
+                      ),
+                    );
+                  },
+          ),
         ],
       ),
     );
   }
 
-  /// Back, forward, reload, and the one button that matters: hand this page to
-  /// Lumen with a question about it.
-  Widget _controls(
-    BuildContext context,
-    L10n l,
-    bool dark,
-    Color ink,
-    Color dim,
-    Color accent,
-  ) {
-    final AppState? state = widget.state;
+
+}
+
+/// The strip under the page: back, forward, reload, and the one button that
+/// matters, handing this page to Lumen with a question about it. It takes
+/// callbacks instead of a controller so a frame of it can be taken without a
+/// real web engine underneath.
+class BrowserControls extends StatelessWidget {
+  const BrowserControls({
+    super.key,
+    required this.l,
+    required this.dark,
+    required this.accent,
+    required this.onBack,
+    required this.onForward,
+    required this.onReload,
+    this.onAsk,
+  });
+
+  final L10n l;
+  final bool dark;
+  final Color accent;
+  final VoidCallback onBack;
+  final VoidCallback onForward;
+  final VoidCallback onReload;
+  final VoidCallback? onAsk;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color dim = dark ? Palette.textDim : Palette.textDimLight;
+    // In the dark palette the accent is lifted until it is a light colour, so a
+    // white label on it disappears. The theme already knows which ink belongs
+    // on the accent; take it from there.
+    final Color onAccent = context.c.onAccent;
     return SafeArea(
       top: false,
       child: Container(
@@ -295,44 +340,38 @@ class _BrowserPageState extends State<BrowserPage> {
         ),
         child: Row(
           children: <Widget>[
+            // These two are mirrored by the direction the app is reading in, so
+            // they are written the way they look in English: back points back.
             IconButton(
-              onPressed: () => _web.goBack(),
-              icon: Icon(Icons.arrow_forward_rounded, size: 20, color: dim),
+              onPressed: onBack,
+              icon: Icon(Icons.arrow_back_rounded, size: 20, color: dim),
               tooltip: l.browserBack,
             ),
             IconButton(
-              onPressed: () => _web.goForward(),
-              icon: Icon(Icons.arrow_back_rounded, size: 20, color: dim),
+              onPressed: onForward,
+              icon: Icon(Icons.arrow_forward_rounded, size: 20, color: dim),
               tooltip: l.browserForward,
             ),
             IconButton(
-              onPressed: () => _web.reload(),
+              onPressed: onReload,
               icon: Icon(Icons.refresh_rounded, size: 20, color: dim),
               tooltip: l.browserReload,
             ),
             const Spacer(),
-            if (state != null)
+            if (onAsk != null)
               FilledButton.icon(
-                onPressed: () {
-                  final Conversation conv = state.createConversation();
-                  conv.draft = l.browserAskDraft;
-                  unawaited(state.saveConversation(conv));
-                  Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (BuildContext _) => ChatPage(
-                        state: state,
-                        conversationId: conv.id,
-                      ),
-                    ),
-                  );
-                },
-                icon: Icon(Icons.auto_awesome_rounded, size: 15, color: Colors.white),
+                onPressed: onAsk,
+                icon: Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 15,
+                  color: onAccent,
+                ),
                 label: Text(
                   l.browserAsk,
                   style: appText(
                     size: 12.5,
                     weight: FontWeight.w600,
-                    color: Colors.white,
+                    color: onAccent,
                   ),
                 ),
                 style: FilledButton.styleFrom(
