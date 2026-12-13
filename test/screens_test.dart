@@ -1018,8 +1018,10 @@ void main() {
     // There is no network in a test, so this is the honest failure path: the
     // sheet says it could not summarise and offers to try again instead of
     // sitting on a spinner for ever.
-    expect(find.text(const L10n(true).retryLabel), findsOneWidget);
+    expect(find.text(const L10n(true).tryAgain), findsOneWidget);
     expect(find.text(const L10n(true).summaryTitle), findsOneWidget);
+    // Never the raw exception: no HTTP code and no English plumbing in his face.
+    expect(find.textContaining('HTTP'), findsNothing);
   });
 
   testWidgets('what it remembers', (WidgetTester tester) async {

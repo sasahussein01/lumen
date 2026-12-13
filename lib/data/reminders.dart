@@ -6,6 +6,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+import 'package:flutter/services.dart';
 
 /// One reminder the model set, kept here so it can be listed and cancelled
 /// after the app restarts.
@@ -107,6 +108,12 @@ class ReminderService {
   bool _ready = false;
   String? _error;
 
+  /// Whether Android will let an alarm ring exactly on time. Exact-alarm
+  /// access is a separate grant from notifications, and a fresh Android 14
+  /// install does not have it, so this starts optimistic and is corrected by
+  /// the platform the first time it answers.
+  bool exactAllowed = true;
+
   /// Null when the service is usable; otherwise why it is not.
   String? get error => _error;
   bool get ready => _ready;
@@ -145,9 +152,43 @@ class ReminderService {
         ),
       );
       _ready = true;
+      await refreshExact();
     } catch (e) {
       _error = e.toString();
     }
+  }
+
+  AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
+      .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin
+      >();
+
+  /// Asks the platform whether exact alarms are allowed, and remembers it.
+  Future<bool> refreshExact() async {
+    try {
+      final bool? ok = await _android?.canScheduleExactNotifications();
+      if (ok != null) exactAllowed = ok;
+    } catch (_) {
+      // No answer means no reason to assume the worst: keep the last value.
+    }
+    return exactAllowed;
+  }
+
+  /// Asks for the two grants an alarm actually needs, in the right order:
+  /// notifications first, then exact alarms. Returns whether alarms will be
+  /// exact, so the screen can say so plainly when they will not.
+  Future<bool> askPermissions() async {
+    await init();
+    try {
+      await _android?.requestNotificationsPermission();
+    } catch (_) {}
+    try {
+      final bool? exact = await _android?.canScheduleExactNotifications();
+      if (exact == false) {
+        await _android?.requestExactAlarmsPermission();
+      }
+    } catch (_) {}
+    return refreshExact();
   }
 
   /// The current moment in Cairo, which is what the model is told.
@@ -166,13 +207,11 @@ class ReminderService {
     if (!_ready) {
       throw StateError(_error ?? 'الإشعارات مش متاحة على الجهاز ده.');
     }
-    // Asked here rather than at launch: the prompt makes sense the first time
+    // Asked here rather than at launch: the prompts make sense the first time
     // he actually asks for a reminder, not the first time he opens the app.
-    await _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >()
-        ?.requestNotificationsPermission();
+    // Both grants go through the same door, so a reminder can never be
+    // scheduled into a phone that will not ring it.
+    await askPermissions();
     final DateTime nowLocal = now();
     if (!when.isAfter(nowLocal)) {
       throw StateError('الوقت اللي طلبته عدّى بالفعل.');
@@ -232,28 +271,42 @@ class ReminderService {
       when.hour,
       when.minute,
     );
-    await _plugin.zonedSchedule(
+    final NotificationDetails details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        channelId,
+        channelName,
+        channelDescription: 'التذكيرات اللي بتطلبها من Lumen',
+        importance: Importance.max,
+        priority: Priority.high,
+        playSound: true,
+        sound: RawResourceAndroidNotificationSound(soundResource),
+        enableVibration: true,
+        vibrationPattern: Int64List.fromList(<int>[0, 220, 120, 260]),
+        category: AndroidNotificationCategory.reminder,
+        styleInformation: BigTextStyleInformation(''),
+      ),
+    );
+    Future<void> schedule(AndroidScheduleMode mode) => _plugin.zonedSchedule(
       id: id,
       title: title,
       body: body,
       scheduledDate: fire,
-      notificationDetails: NotificationDetails(
-        android: AndroidNotificationDetails(
-          channelId,
-          channelName,
-          channelDescription: 'التذكيرات اللي بتطلبها من Lumen',
-          importance: Importance.max,
-          priority: Priority.high,
-          playSound: true,
-          sound: RawResourceAndroidNotificationSound(soundResource),
-          enableVibration: true,
-          vibrationPattern: Int64List.fromList(<int>[0, 220, 120, 260]),
-          category: AndroidNotificationCategory.reminder,
-          styleInformation: BigTextStyleInformation(''),
-        ),
-      ),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      notificationDetails: details,
+      androidScheduleMode: mode,
     );
+    if (exactAllowed) {
+      try {
+        await schedule(AndroidScheduleMode.exactAllowWhileIdle);
+        return;
+      } on PlatformException catch (e) {
+        // Android says no at the moment of scheduling even though it said yes
+        // a second ago. Rather than losing the alarm, it goes in inexact and
+        // the screens say it may arrive a little late.
+        if (e.code != 'exact_alarms_not_permitted') rethrow;
+        exactAllowed = false;
+      }
+    }
+    await schedule(AndroidScheduleMode.inexactAllowWhileIdle);
   }
 
   /// The adhan lives in its own id range, so clearing a reminder can never

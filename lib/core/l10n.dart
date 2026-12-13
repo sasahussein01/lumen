@@ -233,6 +233,10 @@ class L10n {
   String thoughtFor(int s) => _s('فكر ${_n(s)} ث', 'Thought for ${s}s');
   String _n(int v) => v.toString();
   String get retryLabel => _s('إعادة', 'Retry');
+
+  /// The same idea said the way a person says it, for a failure he is looking
+  /// at rather than a control he is reading.
+  String get tryAgain => _s('جرّب تاني', 'Try again');
   String get shareLabel => _s('مشاركة', 'Share');
   String get searchLabel => _s('بحث', 'Search');
   String get thinkLabel => _s('تفكير', 'Think');
@@ -581,6 +585,30 @@ class L10n {
   String get onDevice => _s('على الجهاز', 'On this device');
   String get storageUsed => _s('المساحة المستخدمة', 'Storage used');
   String get about => _s('حول التطبيق', 'About');
+  String get alertsMayBeLate => _s(
+    'الإشعارات ممكن توصل متأخرة دقيقة أو دقيقتين، لأن أندرويد مش سامح للتطبيق بالتوقيت الدقيق.',
+    'Alerts may arrive a minute or two late, because Android has not allowed exact timing for this app.',
+  );
+  String get callTitle => _s('اتكلم مع Lumen', 'Talk to Lumen');
+  String get callReady =>
+      _s('اضغط الميكروفون واتكلم', 'Tap the microphone and talk');
+  String get callListening => _s('بسمعك…', 'Listening…');
+  String get callThinking => _s('بيفكر…', 'Thinking…');
+  String get callSpeaking => _s('بيتكلم…', 'Speaking…');
+  String get callStopped =>
+      _s('وقفنا. اضغط عشان تكمّل.', 'Paused. Tap to carry on.');
+  String get callAgain => _s('اتكلم تاني', 'Talk again');
+  String get callNoMic => _s(
+    'الميكروفون مش متاح. لازم تسمح للتطبيق يستخدمه.',
+    'The microphone is not available. Lumen needs permission to use it.',
+  );
+  String get callNoChat => _s('المحادثة مش موجودة.', 'That chat is gone.');
+  String get callHeardNothing => _s(
+    'مسمعتش حاجة. اضغط الميكروفون واتكلم تاني.',
+    'I did not catch that. Tap the microphone and try again.',
+  );
+  String get callNoAnswer =>
+      _s('مفيش رد وصل. جرّب تاني.', 'No reply came back. Try again.');
   String get summaryTitle => _s('ملخص المحادثة', 'Chat summary');
   String get summarizeChat => _s('لخصلي المحادثة', 'Summarise this chat');
   String get summaryWorking => _s('بلخص…', 'Summarising…');

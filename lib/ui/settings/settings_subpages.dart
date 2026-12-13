@@ -14,6 +14,7 @@ import 'settings_page.dart';
 import 'licenses_page.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../data/prayer_alerts.dart';
+import '../../data/reminders.dart';
 
 class _SliderRow extends StatelessWidget {
   const _SliderRow({
@@ -136,6 +137,30 @@ class _SwitchRow extends StatelessWidget {
                 : const Color(0xFFE4DED6),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// One line of plain truth under a row, when a setting cannot do exactly what
+/// its name suggests on this phone.
+class _NoteRow extends StatelessWidget {
+  const _NoteRow({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+      child: Text(
+        text,
+        style: appText(
+          size: 11.5,
+          color: dark ? Palette.textDim : Palette.textDimLight,
+          height: 1.5,
+        ),
       ),
     );
   }
@@ -369,12 +394,15 @@ class BehaviorPage extends StatelessWidget {
                   label: l.prayerAlerts,
                   value: s.prayerAlerts,
                   onChanged: (bool v) async {
-                    await state.updateSettings(s.copyWith(prayerAlerts: v));
-                    // The switch owns the notifications: on schedules the week
-                    // ahead, off clears every one of them.
+                    // Ask for the two grants before anything is scheduled, so
+                    // the switch can tell the truth about what it will do.
+                    if (v) await ReminderService.instance.askPermissions();
                     await PrayerAlerts.instance.setEnabled(v);
+                    await state.updateSettings(s.copyWith(prayerAlerts: v));
                   },
                 ),
+                if (s.prayerAlerts && !ReminderService.instance.exactAllowed)
+                  _NoteRow(text: l.alertsMayBeLate),
                 _SliderRow(
                   label: l.temperature,
                   valueLabel: s.temperature.toStringAsFixed(2),

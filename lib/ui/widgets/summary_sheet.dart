@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/errors.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
@@ -60,7 +61,9 @@ class _SummarySheetState extends State<SummarySheet> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '${L10nScope.of(context).summaryFailed}\n${e.toString()}';
+        // His words, then the reason in his words: the exception itself stays
+        // out of the sheet.
+        _error = '${L10nScope.of(context).summaryFailed}\n${friendlyError(e)}';
         _busy = false;
       });
     }
@@ -213,7 +216,7 @@ class _SummarySheetState extends State<SummarySheet> {
               border: Border.all(color: accent.withValues(alpha: 0.35)),
             ),
             child: Text(
-              l.retryLabel,
+              l.tryAgain,
               style: appText(
                 size: 13.5,
                 weight: FontWeight.w600,

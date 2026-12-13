@@ -24,6 +24,7 @@ import '../data/prayer_alerts.dart';
 import '../data/reminders.dart';
 import '../data/voice.dart';
 import '../data/repository.dart';
+import '../core/errors.dart';
 
 class AppState extends ChangeNotifier {
   AppState(this.repo, {this.rootOverride});
@@ -508,7 +509,7 @@ class AppState extends ChangeNotifier {
             }
           } catch (e) {
             // A refusal here is a reason to try the next one, not the end.
-            reply.error = e.toString();
+            reply.error = friendlyError(e);
             continue;
           }
           if (reply.text.trim().isNotEmpty && !_isServerApology(reply.text)) {
@@ -536,7 +537,8 @@ class AppState extends ChangeNotifier {
       reply.steps.addAll(steps);
       await _toolRound(conv, reply, wire, answeredBy);
     } catch (e) {
-      reply.error = e.toString();
+      // Never the raw exception: "HTTP 402" is plumbing, not an answer.
+      reply.error = friendlyError(e);
     } finally {
       reply.streaming = false;
       reply.doneAt = DateTime.now();

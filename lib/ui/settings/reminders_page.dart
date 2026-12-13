@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/l10n.dart';
@@ -24,6 +26,13 @@ class _RemindersPageState extends State<RemindersPage> {
   void initState() {
     super.initState();
     _future = ReminderService.instance.pending();
+    // This is the page where reminders matter, so it is where the two grants
+    // are asked for, and where the truth about timing is shown.
+    unawaited(
+      ReminderService.instance.askPermissions().then((bool _) {
+        if (mounted) setState(() {});
+      }),
+    );
   }
 
   void _reload() {
@@ -39,9 +48,7 @@ class _RemindersPageState extends State<RemindersPage> {
       await ReminderService.instance.cancel(reminder.id);
     } catch (e) {
       debugPrint('cancel reminder failed: $e');
-      messenger.showSnackBar(
-        SnackBar(content: Text(l.reminderCancelFailed)),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(l.reminderCancelFailed)));
       return;
     }
     await widget.state.refreshReminders();
@@ -96,8 +103,7 @@ class _RemindersPageState extends State<RemindersPage> {
         future: _future,
         builder:
             (BuildContext context, AsyncSnapshot<List<Reminder>> snapshot) {
-              final List<Reminder> items =
-                  snapshot.data ?? const <Reminder>[];
+              final List<Reminder> items = snapshot.data ?? const <Reminder>[];
               if (snapshot.connectionState != ConnectionState.done) {
                 return const Center(
                   child: SizedBox(
@@ -230,11 +236,7 @@ class _RemindersPageState extends State<RemindersPage> {
                     ),
                     child: Row(
                       children: <Widget>[
-                        Icon(
-                          Icons.alarm_rounded,
-                          size: 20,
-                          color: c.accent,
-                        ),
+                        Icon(Icons.alarm_rounded, size: 20, color: c.accent),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -255,10 +257,7 @@ class _RemindersPageState extends State<RemindersPage> {
                                   r.when,
                                   arabic: l.arabic,
                                 ),
-                                style: appText(
-                                  size: 12.5,
-                                  color: c.textDim,
-                                ),
+                                style: appText(size: 12.5, color: c.textDim),
                               ),
                             ],
                           ),
