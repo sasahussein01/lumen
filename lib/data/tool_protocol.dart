@@ -223,7 +223,9 @@ class ToolProtocol {
     final String minute = now.minute.toString().padLeft(2, '0');
     return 'Clock: it is now ${now.year}-$month-${two}T$hour:$minute '
         '(${weekdays[now.weekday - 1]}) in $zoneName. Use this for every '
-        'relative time he says: اليوم, بكرة, بعد بكرة, الصبح, بالليل.';
+        'relative time he says: اليوم, بكرة, بعد بكرة, الصبح, بالليل. '
+        'A time that falls on today\'s date is النهاردة, never بكرة, even '
+        'when it is still hours away; بكرة is the next calendar day only.';
   }
 
   static String _args(Map<String, dynamic> fn) {

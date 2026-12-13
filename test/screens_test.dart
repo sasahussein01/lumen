@@ -509,6 +509,12 @@ void main() {
   testWidgets('a reply with work in it', (WidgetTester tester) async {
     final AppState state = await _state(tester);
     final Conversation conv = state.conversations.first;
+    // The card and the line above it have to agree on the day, so both come
+    // from one date: tomorrow at nine. Written out by hand they drifted, the
+    // card showing a fixed date while the reply said "tomorrow".
+    final DateTime now = DateTime.now();
+    final DateTime tomorrow = DateTime(now.year, now.month, now.day + 1, 9);
+    final String spoken = ReminderService.describe(tomorrow);
     conv.messages.add(
       ChatMessage(role: Role.user, text: 'فكرني بكرة الصبح الساعة ٩ أتصل بأمك'),
     );
@@ -524,9 +530,7 @@ void main() {
             target: '',
             millis: 640,
             ok: true,
-            detail:
-                'تم: هفكّرك "اتصل بأمك" الأحد ١٣ ديسمبر، الساعة ٩:٠٠ الصبح '
-                '(رقم التذكير 1).',
+            detail: 'تم: هفكّرك "اتصل بأمك" $spoken (رقم التذكير 1).',
           ),
         ],
       ),
