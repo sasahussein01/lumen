@@ -105,7 +105,7 @@ class LicensesPage extends StatelessWidget {
               const SizedBox(height: 18),
               _Section(title: l.licensesFonts, rows: _fonts),
               const SizedBox(height: 18),
-              _Section(title: 'LOTTIEFILES', rows: _animations),
+              _Section(title: l.licensesAnimations, rows: _animations),
               TextButton(
                 onPressed: () => _openMotionLicense(context),
                 child: const Text('Lottie Simple License (FL 9.13.21)'),

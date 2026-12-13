@@ -520,6 +520,7 @@ class L10n {
   String get restoreNothing => _s('مفيش ملف اتفتح', 'Nothing was opened');
   String get clearChats => _s('مسح كل المحادثات', 'Delete all chats');
   String get clearWorkspace => _s('مسح مساحة العمل', 'Clear workspace');
+  String get licensesAnimations => _s('رسوم متحركة', 'Animations');
   String get onDevice => _s('على الجهاز', 'On this device');
   String get storageUsed => _s('المساحة المستخدمة', 'Storage used');
   String get about => _s('حول التطبيق', 'About');
