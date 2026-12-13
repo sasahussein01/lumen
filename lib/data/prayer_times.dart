@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/l10n.dart';
 
 /// One of the five prayers, with the time it starts today.
 class PrayerTime {
@@ -161,16 +162,18 @@ class PrayerTimes {
   String untilText(DateTime at) {
     final Duration d = at.difference(now);
     if (d.isNegative) return 'دلوقتي';
-    if (d.inMinutes < 60) return 'فاضل ${d.inMinutes} دقيقة';
+    if (d.inMinutes < 60) return 'فاضل ${arabicDigits(d.inMinutes)} دقيقة';
     final int h = d.inHours;
     final int m = d.inMinutes % 60;
-    return m == 0 ? 'فاضل $h ساعة' : 'فاضل $h ساعة و $m دقيقة';
+    return m == 0
+        ? 'فاضل ${arabicDigits(h)} ساعة'
+        : 'فاضل ${arabicDigits(h)} ساعة و ${arabicDigits(m)} دقيقة';
   }
 
   static String clock(DateTime at) {
     final int h12 = at.hour % 12 == 0 ? 12 : at.hour % 12;
     final String m = at.minute.toString().padLeft(2, '0');
     final String suffix = at.hour < 12 ? 'ص' : 'م';
-    return '\u2066$h12:$m\u2069 $suffix';
+    return '\u2066${arabicDigits(h12)}:${arabicDigits(m)}\u2069 $suffix';
   }
 }

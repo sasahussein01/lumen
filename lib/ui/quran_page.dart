@@ -328,7 +328,7 @@ class _QuranPageState extends State<QuranPage> {
                             borderRadius: BorderRadius.circular(9),
                           ),
                           child: Text(
-                            '\u2066$n\u2069',
+                            '\u2066${arabicDigits(n)}\u2069',
                             style: appText(
                               size: 11.5,
                               weight: FontWeight.w700,
