@@ -33,6 +33,10 @@ class AppState extends ChangeNotifier {
   final Directory? rootOverride;
   final HttpAiClient client = HttpAiClient();
 
+  /// True while the app is on screen. A reply that finishes while he is
+  /// somewhere else is the only one that earns a notification.
+  bool foreground = true;
+
   /// Google and GitHub tokens live in the keystore behind this.
   final LinkStore links = LinkStore();
 
@@ -545,6 +549,9 @@ class AppState extends ChangeNotifier {
       streaming = false;
       await repo.saveConversation(conv);
       notifyListeners();
+      if (!foreground && reply.error == null && reply.text.trim().isNotEmpty) {
+        unawaited(ReminderService.instance.notifyReplyReady(reply.text));
+      }
     }
   }
 

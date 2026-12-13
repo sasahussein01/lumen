@@ -597,6 +597,7 @@ class L10n {
   String get callSpeaking => _s('بيتكلم…', 'Speaking…');
   String get callStopped =>
       _s('وقفنا. اضغط عشان تكمّل.', 'Paused. Tap to carry on.');
+  String get callMute => _s('اقفل المايك', 'Mute the mic');
   String get callAgain => _s('اتكلم تاني', 'Talk again');
   String get callNoMic => _s(
     'الميكروفون مش متاح. لازم تسمح للتطبيق يستخدمه.',
@@ -618,6 +619,23 @@ class L10n {
   );
   String get summaryFailed =>
       _s('مقدرتش ألخص دلوقتي.', 'Could not summarise just now.');
+  String get sounds => _s('الأصوات', 'Sounds');
+  String get soundReminder => _s('نغمة المنبه', 'Reminder tone');
+  String get soundAdhan => _s('نغمة الأذان', 'Adhan tone');
+  String get soundReply => _s('نغمة الرد', 'Reply tone');
+  String get soundSoft => _s('هادية', 'Soft');
+  String get soundClear => _s('واضحة', 'Clear');
+  String get soundBell => _s('نغمة', 'Tone');
+  String get soundOff => _s('صامت', 'Silent');
+  String get listen => _s('اسمع', 'Hear it');
+  String get soundsNote => _s(
+    'كل الأصوات دي معمولة جوه التطبيق نفسه، مش متحمّلة من أي مكان، فمفيش حقوق لمكتبة تانية. الصامت وعدم الإزعاج في الموبايل بيوقّفوها زي أي إشعار تاني.',
+    'Every tone here is generated inside the app rather than downloaded, so there is no third-party audio and no licence to track. Silent mode and Do Not Disturb silence them like any other notification.',
+  );
+  String get adhanNote => _s(
+    'نغمة الأذان نغمة هادية مميزة، مش تسجيل أذان ولا تقليد لصوت مؤذن.',
+    'The adhan is a distinct quiet tone, not a recording of a recitation and not an imitation of a muezzin.',
+  );
   String get prayerAlerts => _s('تنبيه الأوقات', 'Prayer alerts');
   String get quranContinue =>
       _s('كمّل من حيث وقفت', 'Continue where you left off');

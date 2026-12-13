@@ -19,20 +19,29 @@ class LumenApp extends StatefulWidget {
   State<LumenApp> createState() => _LumenAppState();
 }
 
-class _LumenAppState extends State<LumenApp> {
+class _LumenAppState extends State<LumenApp> with WidgetsBindingObserver {
   final Repository _repo = Repository();
   late final AppState state = AppState(_repo);
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     state.load();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     state.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState value) {
+    // A reply that lands while he is in another app gets one short note; a
+    // reply he is watching does not.
+    state.foreground = value == AppLifecycleState.resumed;
   }
 
   @override
@@ -102,9 +111,7 @@ class _IosScrollBehavior extends MaterialScrollBehavior {
 
   @override
   ScrollPhysics getScrollPhysics(BuildContext context) {
-    return const BouncingScrollPhysics(
-      parent: AlwaysScrollableScrollPhysics(),
-    );
+    return const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
   }
 }
 

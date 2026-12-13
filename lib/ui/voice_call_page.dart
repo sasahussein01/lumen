@@ -24,10 +24,15 @@ class VoiceCallPage extends StatefulWidget {
     super.key,
     required this.state,
     required this.conversationId,
+    this.debugHeard,
   });
 
   final AppState state;
   final String conversationId;
+
+  /// Only the screenshot test sets this: it puts the screen in the listening
+  /// state with a line he said, without opening the microphone.
+  final String? debugHeard;
 
   @override
   State<VoiceCallPage> createState() => _VoiceCallPageState();
@@ -46,15 +51,28 @@ class _VoiceCallPageState extends State<VoiceCallPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.debugHeard != null) {
+      _phase = _Phase.listening;
+      _heard = widget.debugHeard!;
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) => _begin());
   }
 
   @override
   void dispose() {
     _closed = true;
-    _speech.stop();
-    Voice.instance.stop();
+    // Leaving the screen must not throw: a phone without a speech engine has
+    // nothing to stop, and that is not an error worth showing anyone.
+    _quietly(() => _speech.stop());
+    _quietly(Voice.instance.stop);
     super.dispose();
+  }
+
+  void _quietly(Future<void> Function() work) {
+    try {
+      unawaited(work().catchError((Object _) {}));
+    } catch (_) {}
   }
 
   Conversation? get _conv {
@@ -116,7 +134,7 @@ class _VoiceCallPageState extends State<VoiceCallPage> {
       await _listen();
       return;
     }
-    await _speech.stop();
+    _quietly(() => _speech.stop());
     if (!mounted || _closed) return;
     setState(() {
       _phase = _Phase.thinking;
@@ -169,8 +187,8 @@ class _VoiceCallPageState extends State<VoiceCallPage> {
   }
 
   Future<void> _stopEverything() async {
-    await _speech.stop();
-    await Voice.instance.stop();
+    _quietly(() => _speech.stop());
+    _quietly(Voice.instance.stop);
     if (!mounted) return;
     setState(() => _phase = _Phase.idle);
   }
@@ -290,7 +308,7 @@ class _VoiceCallPageState extends State<VoiceCallPage> {
                         ? Icons.mic_rounded
                         : Icons.mic_none_rounded,
                     label: _phase == _Phase.listening
-                        ? l.callListening
+                        ? l.callMute
                         : l.callAgain,
                     accent: accent,
                     ink: ink,

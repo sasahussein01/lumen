@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter/services.dart';
+import 'sounds.dart';
 
 /// One reminder the model set, kept here so it can be listed and cancelled
 /// after the app restarts.
@@ -87,7 +88,26 @@ class ReminderService {
   static const String zoneName = 'Africa/Cairo';
   static const String channelId = 'lumen_reminders';
   static const String channelName = 'تذكيرات Lumen';
-  static const String soundResource = 'lumen_chime';
+
+  /// Every channel Lumen can post on, with the sound that belongs to it. The
+  /// name is what he sees in Android's own notification settings, so it has to
+  /// read like a sentence and not like an id.
+  static const List<List<String>> channels = <List<String>>[
+    <String>['lumen_reminders', 'تذكيرات · نغمة هادية', 'reminder_soft'],
+    <String>['lumen_reminders_clear', 'تذكيرات · نغمة واضحة', 'reminder_clear'],
+    <String>['lumen_adhan', 'الأذان', 'adhan_tone'],
+    <String>['lumen_reply', 'الردود', 'reply_ready'],
+    <String>['lumen_quiet', 'صامت', ''],
+  ];
+
+  /// The human name of a channel, for the notification's own header.
+  static String labelFor(String channel) {
+    for (final List<String> c in channels) {
+      if (c[0] == channel) return c[1];
+    }
+    return channelName;
+  }
+
   static const String _storeKey = 'lumen.reminders';
 
   /// How long after the reminder the follow-ups land. Chosen so the first one
@@ -130,27 +150,27 @@ class ReminderService {
       tz.setLocalLocation(tz.getLocation(zoneName));
 
       const AndroidInitializationSettings android =
-          AndroidInitializationSettings('@mipmap/ic_launcher');
+          AndroidInitializationSettings('lumen_small_icon');
       await _plugin.initialize(
         settings: const InitializationSettings(android: android),
       );
 
-      final AndroidFlutterLocalNotificationsPlugin? androidPlugin = _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
-      await androidPlugin?.createNotificationChannel(
-        AndroidNotificationChannel(
-          channelId,
-          channelName,
-          description: 'التذكيرات اللي بتطلبها من Lumen',
-          importance: Importance.max,
-          playSound: true,
-          sound: const RawResourceAndroidNotificationSound(soundResource),
-          enableVibration: true,
-          vibrationPattern: Int64List.fromList(<int>[0, 220, 120, 260]),
-        ),
-      );
+      final AndroidFlutterLocalNotificationsPlugin? androidPlugin = _android;
+      for (final List<String> c in channels) {
+        final bool silent = c[2].isEmpty;
+        await androidPlugin?.createNotificationChannel(
+          AndroidNotificationChannel(
+            c[0],
+            c[1],
+            description: 'من Lumen',
+            importance: Importance.max,
+            playSound: !silent,
+            sound: silent ? null : RawResourceAndroidNotificationSound(c[2]),
+            enableVibration: true,
+            vibrationPattern: Int64List.fromList(<int>[0, 220, 120, 260]),
+          ),
+        );
+      }
       _ready = true;
       await refreshExact();
     } catch (e) {
@@ -217,6 +237,7 @@ class ReminderService {
       throw StateError('الوقت اللي طلبته عدّى بالفعل.');
     }
 
+    final SoundChoice sound = await Sounds.instance.choice(SoundKind.reminder);
     final List<Reminder> all = await pending();
     final int id = all.isEmpty
         ? 1
@@ -230,6 +251,9 @@ class ReminderService {
       title: title.isEmpty ? 'تذكير من Lumen' : title,
       body: body,
       when: when,
+      channel: sound.channel,
+      channelLabel: labelFor(sound.channel),
+      subText: 'تذكير',
     );
 
     if (followUps) {
@@ -241,6 +265,9 @@ class ReminderService {
           title: title.isEmpty ? 'Lumen' : title,
           body: followUpBodies[i],
           when: follow,
+          channel: sound.channel,
+          channelLabel: labelFor(sound.channel),
+          subText: 'متابعة',
         );
       }
     }
@@ -262,6 +289,9 @@ class ReminderService {
     required String title,
     required String body,
     required DateTime when,
+    String channel = channelId,
+    String channelLabel = channelName,
+    String? subText,
   }) async {
     final tz.TZDateTime fire = tz.TZDateTime(
       tz.getLocation(zoneName),
@@ -271,19 +301,36 @@ class ReminderService {
       when.hour,
       when.minute,
     );
+    // What the notification looks like is built from fields Android itself
+    // renders: the app's own clay as the accent, the real app icon as the large
+    // icon, Lumen's name in the sub-text and the full sentence in the expanded
+    // view. Nothing here depends on a colour Android might invert, and nothing
+    // is a picture of a notification.
     final NotificationDetails details = NotificationDetails(
       android: AndroidNotificationDetails(
-        channelId,
-        channelName,
-        channelDescription: 'التذكيرات اللي بتطلبها من Lumen',
+        channel,
+        channelLabel,
+        channelDescription: 'من Lumen',
         importance: Importance.max,
         priority: Priority.high,
-        playSound: true,
-        sound: RawResourceAndroidNotificationSound(soundResource),
-        enableVibration: true,
-        vibrationPattern: Int64List.fromList(<int>[0, 220, 120, 260]),
+        color: const Color(0xFFC15F3C),
+        largeIcon: const DrawableResourceAndroidBitmap('lumen_mark'),
+        subText: subText ?? 'Lumen',
         category: AndroidNotificationCategory.reminder,
-        styleInformation: BigTextStyleInformation(''),
+        visibility: NotificationVisibility.public,
+        styleInformation: BigTextStyleInformation(
+          body,
+          contentTitle: title,
+          summaryText: 'Lumen',
+        ),
+        actions: <AndroidNotificationAction>[
+          const AndroidNotificationAction(
+            'lumen_done',
+            'تم',
+            showsUserInterface: true,
+            cancelNotification: true,
+          ),
+        ],
       ),
     );
     Future<void> schedule(AndroidScheduleMode mode) => _plugin.zonedSchedule(
@@ -320,6 +367,7 @@ class ReminderService {
   Future<void> schedulePrayers(int dayOfMonth, List<PrayerAlarm> alarms) async {
     await init();
     if (!_ready) return;
+    final SoundChoice sound = await Sounds.instance.choice(SoundKind.adhan);
     for (int i = 0; i < alarms.length; i++) {
       final int id = prayerId(dayOfMonth, i);
       await _plugin.cancel(id: id);
@@ -330,8 +378,42 @@ class ReminderService {
         title: alarm.label,
         body: alarm.body,
         when: alarm.at,
+        channel: sound.channel,
+        channelLabel: labelFor(sound.channel),
+        subText: 'الأذان',
       );
     }
+  }
+
+  /// A reply finished while he was somewhere else: one short note, so he knows
+  /// without coming back to the app. Silenced by the same choice as the rest.
+  Future<void> notifyReplyReady(String preview) async {
+    await init();
+    if (!_ready) return;
+    final SoundChoice sound = await Sounds.instance.choice(SoundKind.reply);
+    final String body = preview.trim();
+    if (body.isEmpty) return;
+    try {
+      await _plugin.show(
+        id: 700001,
+        title: 'Lumen',
+        body: body.length <= 140 ? body : '${body.substring(0, 140)}…',
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            sound.channel,
+            labelFor(sound.channel),
+            channelDescription: 'من Lumen',
+            importance: Importance.high,
+            priority: Priority.high,
+            color: const Color(0xFFC15F3C),
+            largeIcon: const DrawableResourceAndroidBitmap('lumen_mark'),
+            subText: 'رد جديد',
+            category: AndroidNotificationCategory.message,
+            styleInformation: BigTextStyleInformation(body),
+          ),
+        ),
+      );
+    } catch (_) {}
   }
 
   /// Drops every prayer alert, for when he turns the switch off.

@@ -48,6 +48,7 @@ flutter:
     - assets/fileicons/
     - assets/brand/
     - assets/lottie/
+    - assets/sounds/
     - assets/fonts/OFL-JetBrainsMono.txt
   fonts:
     - family: IBMPlexSans

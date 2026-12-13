@@ -34,6 +34,7 @@ import '../../data/memory_store.dart';
 import '../../data/terminal_bridge.dart';
 import 'voice_test_sheet.dart';
 import 'settings_subpages.dart';
+import 'sounds_page.dart';
 
 /// Shared shell for settings and its sub-pages: flat warm background, slim top
 /// bar with a back button, scrolling body of inset groups.
@@ -344,16 +345,10 @@ class SettingsPage extends StatelessWidget {
                   onTap: () => push(
                     CapabilitiesPage(
                       onPick: (String text) {
-                        final Conversation conv =
-                            state.createConversation();
+                        final Conversation conv = state.createConversation();
                         conv.draft = text;
                         unawaited(state.saveConversation(conv));
-                        push(
-                          ChatPage(
-                            state: state,
-                            conversationId: conv.id,
-                          ),
-                        );
+                        push(ChatPage(state: state, conversationId: conv.id));
                       },
                     ),
                   ),
@@ -432,6 +427,12 @@ class SettingsPage extends StatelessWidget {
                   label: l.workspace,
                   showChevron: true,
                   onTap: () => push(WorkspacePage(state: state)),
+                ),
+                AppRow(
+                  icon: Icons.volume_up_outlined,
+                  label: l.sounds,
+                  showChevron: true,
+                  onTap: () => push(const SoundsPage()),
                 ),
               ],
             ),

@@ -28,6 +28,8 @@ import 'package:lumen/data/repository.dart';
 import 'package:lumen/state/app_state.dart';
 import 'package:lumen/ui/chat_page.dart';
 import 'package:lumen/ui/widgets/summary_sheet.dart';
+import 'package:lumen/ui/voice_call_page.dart';
+import 'package:lumen/ui/settings/sounds_page.dart';
 import 'package:lumen/ui/onboarding.dart';
 import 'package:lumen/ui/widgets/app_shell.dart';
 import 'package:lumen/ui/widgets/composer.dart';
@@ -1022,6 +1024,50 @@ void main() {
     expect(find.text(const L10n(true).summaryTitle), findsOneWidget);
     // Never the raw exception: no HTTP code and no English plumbing in his face.
     expect(find.textContaining('HTTP'), findsNothing);
+  });
+
+  testWidgets('the voice call screen, light and dark', (
+    WidgetTester tester,
+  ) async {
+    final AppState state = await _state(tester);
+    final Conversation conv = state.conversations.first;
+    final Widget page = VoiceCallPage(
+      state: state,
+      conversationId: conv.id,
+      debugHeard: 'عايز أعرف مواعيد الصلاة النهاردة',
+    );
+    await _shootLight(tester, state, page, 'look_voice_call', pushed: true);
+    expect(find.text(const L10n(true).callListening), findsWidgets);
+    await _shootLight(
+      tester,
+      state,
+      page,
+      'look_voice_call_dark',
+      pushed: true,
+      dark: true,
+    );
+  });
+
+  testWidgets('the sounds page, light and dark', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shootLight(
+      tester,
+      state,
+      const SoundsPage(),
+      'look_sounds',
+      pushed: true,
+    );
+    await _shootLight(
+      tester,
+      state,
+      const SoundsPage(),
+      'look_sounds_dark',
+      pushed: true,
+      dark: true,
+    );
+    expect(find.text(const L10n(true).soundReminder), findsOneWidget);
+    expect(find.text(const L10n(true).soundAdhan), findsOneWidget);
+    expect(find.text(const L10n(true).soundReply), findsOneWidget);
   });
 
   testWidgets('what it remembers', (WidgetTester tester) async {

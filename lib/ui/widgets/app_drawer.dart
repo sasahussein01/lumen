@@ -20,6 +20,7 @@ import '../workspace_page.dart';
 import 'common.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'summary_sheet.dart';
+import '../voice_call_page.dart';
 
 class AppDrawerOverlay extends StatefulWidget {
   const AppDrawerOverlay({
@@ -330,6 +331,25 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                                       GlassPageRoute(
                                         builder: (BuildContext context) =>
                                             SettingsPage(state: widget.state),
+                                      ),
+                                    );
+                                  },
+                                ),
+                                _DrawerRow(
+                                  icon: Icons.mic_none_rounded,
+                                  label: l.callTitle,
+                                  accent: widget.accent,
+                                  onTap: () {
+                                    widget.onClose();
+                                    final Conversation call = widget.state
+                                        .createConversation();
+                                    Navigator.of(context).push<void>(
+                                      GlassPageRoute(
+                                        builder: (BuildContext context) =>
+                                            VoiceCallPage(
+                                              state: widget.state,
+                                              conversationId: call.id,
+                                            ),
                                       ),
                                     );
                                   },
