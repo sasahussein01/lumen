@@ -4,6 +4,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
+import '../../core/build_info.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../state/app_state.dart';
@@ -678,6 +679,20 @@ class AboutPage extends StatelessWidget {
             ),
           ),
         ),
+        if (kBuildStamp.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 6),
+          Center(
+            child: Text(
+              // The sha is Latin inside an Arabic sentence, so it is isolated
+              // to keep the word order from flipping around it.
+              'بناء \u2066$kBuildStamp\u2069',
+              style: appText(
+                size: 12,
+                color: dark ? Palette.textFaint : Palette.textDimLight,
+              ),
+            ),
+          ),
+        ],
         AppGroup(
           header: l.about,
           footer: 'IBM Plex Sans Arabic · IBM Plex Sans · JetBrains Mono',

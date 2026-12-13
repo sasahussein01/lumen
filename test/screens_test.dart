@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lottie/lottie.dart';
 
 import 'package:lumen/core/app_settings.dart';
+import 'package:lumen/core/build_info.dart';
 import 'package:lumen/core/l10n.dart';
 import 'package:lumen/core/theme.dart';
 import 'package:lumen/data/link_preview.dart';
@@ -2145,6 +2146,23 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/53_chat_bar_streaming.png'),
+    );
+  });
+
+  testWidgets('the about page shows which build it is', (
+    WidgetTester tester,
+  ) async {
+    final AppState state = await _state(tester);
+    final String before = kBuildStamp;
+    kBuildStamp = '987fb9e';
+    addTearDown(() => kBuildStamp = before);
+    await _shootLight(
+      tester,
+      state,
+      const AboutPage(),
+      'look_about',
+      pushed: true,
+      dark: true,
     );
   });
 

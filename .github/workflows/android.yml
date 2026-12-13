@@ -51,7 +51,8 @@ jobs:
             flutter build apk --release \
               --target-platform android-arm,android-arm64 \
               --dart-define=GOOGLE_CLIENT_ID=835244552915-nab12uvarsiji05q86jn4757cn1tpa9i.apps.googleusercontent.com \
-              --dart-define=LUMEN_GEMINI_KEY="$LUMEN_TTS_KEY"
+              --dart-define=LUMEN_GEMINI_KEY="$LUMEN_TTS_KEY" \
+              --dart-define=LUMEN_BUILD="$(git rev-parse --short HEAD)"
           }
           # Shared runners get rate limited by Maven Central (HTTP 429) often
           # enough that one red run in a night is normal. One paused retry turns
