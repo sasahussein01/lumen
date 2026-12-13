@@ -7,6 +7,7 @@ import '../../core/safe_text.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import 'file_icons.dart';
+import '../../data/reminders.dart';
 
 /// The step row shows what happened in words a person reads, not the name of
 /// the tool that did it.
@@ -358,6 +359,7 @@ class InlineActionCard extends StatelessWidget {
     this.onPrimary,
     this.secondaryLabel,
     this.onSecondary,
+    this.note,
   });
 
   final IconData icon;
@@ -368,6 +370,10 @@ class InlineActionCard extends StatelessWidget {
   final VoidCallback? onPrimary;
   final String? secondaryLabel;
   final VoidCallback? onSecondary;
+
+  /// One quiet line under the buttons, for a card whose promise needs a caveat
+  /// on this phone rather than a footnote somewhere else.
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -445,6 +451,20 @@ class InlineActionCard extends StatelessWidget {
               ],
             ),
           ],
+          if (note != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(
+                note!,
+                style: appText(
+                  size: 11.5,
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.55),
+                  height: 1.5,
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -533,6 +553,9 @@ class _ReminderCardState extends State<ReminderCard> {
         widget.onCancel?.call(widget.reminderId);
         setState(() => _gone = true);
       },
+      // If Android will not allow exact alarms, the card says the truth at the
+      // moment the reminder is made, not only in settings.
+      note: ReminderService.instance.exactAllowed ? null : l.alertsMayBeLate,
     );
   }
 }
