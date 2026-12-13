@@ -13,6 +13,7 @@ import '../widgets/common.dart';
 import 'settings_page.dart';
 import 'licenses_page.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../data/prayer_alerts.dart';
 
 class _SliderRow extends StatelessWidget {
   const _SliderRow({
@@ -360,6 +361,16 @@ class BehaviorPage extends StatelessWidget {
                   value: s.speakReplies,
                   onChanged: (bool v) =>
                       state.updateSettings(s.copyWith(speakReplies: v)),
+                ),
+                _SwitchRow(
+                  label: l.prayerAlerts,
+                  value: s.prayerAlerts,
+                  onChanged: (bool v) async {
+                    await state.updateSettings(s.copyWith(prayerAlerts: v));
+                    // The switch owns the notifications: on schedules the week
+                    // ahead, off clears every one of them.
+                    await PrayerAlerts.instance.setEnabled(v);
+                  },
                 ),
                 _SliderRow(
                   label: l.temperature,

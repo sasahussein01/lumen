@@ -20,6 +20,7 @@ import '../data/prayer_times.dart';
 import '../data/terminal_bridge.dart';
 import '../data/tool_protocol.dart';
 import '../data/models.dart';
+import '../data/prayer_alerts.dart';
 import '../data/reminders.dart';
 import '../data/voice.dart';
 import '../data/repository.dart';
@@ -100,6 +101,11 @@ class AppState extends ChangeNotifier {
     try {
       await ReminderService.instance.silencePassed();
     } catch (_) {}
+    // Prayer alerts are scheduled a week ahead, so opening the app catches a
+    // phone that has been asleep. Nothing happens unless he turned it on.
+    if (settings.prayerAlerts) {
+      unawaited(PrayerAlerts.instance.sync());
+    }
     reminders
       ..clear()
       ..addAll(await ReminderService.instance.pending());

@@ -55,6 +55,20 @@ class Reminder {
 }
 
 /// Schedules local notifications. Everything is on the device: no network, no
+/// One adhan, ready to be scheduled: the prayer's name and the moment it is
+/// called, in Cairo's own clock.
+class PrayerAlarm {
+  const PrayerAlarm({
+    required this.label,
+    required this.body,
+    required this.at,
+  });
+
+  final String label;
+  final String body;
+  final DateTime at;
+}
+
 /// account, no key. The zone is pinned to Cairo because that is where he lives,
 /// so "بكرة الصبح ٩" always means nine in the morning in Cairo whatever the
 /// phone's own clock setting says.
@@ -240,6 +254,42 @@ class ReminderService {
       ),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
     );
+  }
+
+  /// The adhan lives in its own id range, so clearing a reminder can never
+  /// take a prayer alert with it, and the other way round.
+  static const int prayerIdBase = 800000;
+  static int prayerId(int dayOfMonth, int index) =>
+      prayerIdBase + dayOfMonth * 10 + index;
+
+  /// Replaces one day of prayer alerts. Times already gone are skipped rather
+  /// than ringing late.
+  Future<void> schedulePrayers(int dayOfMonth, List<PrayerAlarm> alarms) async {
+    await init();
+    if (!_ready) return;
+    for (int i = 0; i < alarms.length; i++) {
+      final int id = prayerId(dayOfMonth, i);
+      await _plugin.cancel(id: id);
+      final PrayerAlarm alarm = alarms[i];
+      if (!alarm.at.isAfter(DateTime.now())) continue;
+      await _scheduleOne(
+        id: id,
+        title: alarm.label,
+        body: alarm.body,
+        when: alarm.at,
+      );
+    }
+  }
+
+  /// Drops every prayer alert, for when he turns the switch off.
+  Future<void> cancelPrayers() async {
+    await init();
+    if (!_ready) return;
+    for (int day = 1; day <= 31; day++) {
+      for (int i = 0; i < 5; i++) {
+        await _plugin.cancel(id: prayerId(day, i));
+      }
+    }
   }
 
   Future<List<Reminder>> pending() async {

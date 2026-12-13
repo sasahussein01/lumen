@@ -28,6 +28,7 @@ class AppSettings {
     this.model = 'qwen7b',
     this.reminderFollowUps = true,
     this.speakReplies = false,
+    this.prayerAlerts = false,
   });
 
   final String userName;
@@ -59,6 +60,9 @@ class AppSettings {
   /// Read every reply out loud as it finishes, without him tapping speaker.
   final bool speakReplies;
 
+  /// The adhan: the five prayer times ring with the app closed.
+  final bool prayerAlerts;
+
   AppSettings copyWith({
     String? userName,
     String? userBio,
@@ -82,6 +86,7 @@ class AppSettings {
     String? model,
     bool? reminderFollowUps,
     bool? speakReplies,
+    bool? prayerAlerts,
   }) {
     return AppSettings(
       userName: userName ?? this.userName,
@@ -106,6 +111,7 @@ class AppSettings {
       model: model ?? this.model,
       reminderFollowUps: reminderFollowUps ?? this.reminderFollowUps,
       speakReplies: speakReplies ?? this.speakReplies,
+      prayerAlerts: prayerAlerts ?? this.prayerAlerts,
     );
   }
 
@@ -131,6 +137,7 @@ class AppSettings {
     'model': model,
     'reminderFollowUps': reminderFollowUps,
     'speakReplies': speakReplies,
+    'prayerAlerts': prayerAlerts,
   };
 
   static AppSettings fromJson(Map<String, dynamic>? json) {
@@ -161,8 +168,7 @@ class AppSettings {
       temperature: (json['temperature'] as num?)?.toDouble() ?? d.temperature,
       maxTokens: (json['maxTokens'] as num?)?.toInt() ?? d.maxTokens,
       confirmTerminalCommands:
-          json['confirmTerminalCommands'] as bool? ??
-          d.confirmTerminalCommands,
+          json['confirmTerminalCommands'] as bool? ?? d.confirmTerminalCommands,
       autoTitle: json['autoTitle'] as bool? ?? d.autoTitle,
       haptics: json['haptics'] as bool? ?? d.haptics,
       imageQuality: (json['imageQuality'] as num?)?.toInt() ?? d.imageQuality,
@@ -171,6 +177,7 @@ class AppSettings {
       reminderFollowUps:
           json['reminderFollowUps'] as bool? ?? d.reminderFollowUps,
       speakReplies: json['speakReplies'] as bool? ?? d.speakReplies,
+      prayerAlerts: json['prayerAlerts'] as bool? ?? d.prayerAlerts,
     );
   }
 }
