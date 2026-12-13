@@ -211,53 +211,24 @@ class _StepGroupState extends State<StepGroup> {
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
                           child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
-                              Icon(
-                                step.ok
-                                    ? Icons.chevron_right_rounded
-                                    : Icons.error_outline_rounded,
-                                size: 16,
-                                color: step.ok
-                                    ? dim
-                                    : const Color(0xFFE08A7E),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 1),
+                                child: Icon(
+                                  step.ok
+                                      ? Icons.chevron_right_rounded
+                                      : Icons.error_outline_rounded,
+                                  size: 16,
+                                  color: step.ok
+                                      ? dim
+                                      : const Color(0xFFE08A7E),
+                                ),
                               ),
                               const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  stepLabel(step.action),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: appText(
-                                    size: 13.5,
-                                    weight: FontWeight.w500,
-                                    color: step.ok
-                                        ? fg
-                                        : const Color(0xFFE08A7E),
-                                  ),
-                                ),
+                              Expanded(
+                                child: StepBody(step: step, fg: fg, dim: dim, site: _site),
                               ),
-                              if (step.target.isNotEmpty &&
-                                  !(step.action.startsWith('web_') &&
-                                      step.target == _site)) ...<Widget>[
-                                const SizedBox(width: 6),
-                                if (step.action.startsWith('web_'))
-                                  Icon(
-                                    Icons.language_rounded,
-                                    size: 14,
-                                    color: dim,
-                                  )
-                                else
-                                  FileTypeIcon(name: step.target, size: 14),
-                                const SizedBox(width: 5),
-                                Flexible(
-                                  child: Text(
-                                    step.target,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: appText(size: 12.5, color: dim),
-                                  ),
-                                ),
-                              ],
                               const SizedBox(width: 8),
                               Text(
                                 l.secondsShort((step.millis / 1000).round()),
@@ -707,4 +678,80 @@ Future<void> showStepDetail(
       );
     },
   );
+}
+
+/// One step's words: what it did, and what it did it to. A host or a file name
+/// long enough to be cut in half gets its own line instead of an ellipsis, so
+/// the site a step opened is always readable.
+class StepBody extends StatelessWidget {
+  const StepBody({
+    super.key,
+    required this.step,
+    required this.fg,
+    required this.dim,
+    required this.site,
+  });
+
+  final ToolStep step;
+  final Color fg;
+  final Color dim;
+  final String site;
+
+  bool get _hasTarget =>
+      step.target.isNotEmpty &&
+      !(step.action.startsWith('web_') && step.target == site);
+
+  Widget _target() => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: <Widget>[
+      if (step.action.startsWith('web_'))
+        Icon(Icons.language_rounded, size: 13, color: dim)
+      else
+        FileTypeIcon(name: step.target, size: 13),
+      const SizedBox(width: 4),
+      Flexible(
+        child: Text(
+          step.target,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: appText(size: 12.5, color: dim),
+        ),
+      ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final String label = stepLabel(step.action);
+    final Widget words = Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: appText(
+        size: 13.5,
+        weight: FontWeight.w500,
+        color: step.ok ? fg : const Color(0xFFE08A7E),
+      ),
+    );
+    if (!_hasTarget) return words;
+    if (label.length + step.target.length > 24) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          words,
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: _target(),
+          ),
+        ],
+      );
+    }
+    return Row(
+      children: <Widget>[
+        Flexible(child: words),
+        const SizedBox(width: 6),
+        Flexible(child: _target()),
+      ],
+    );
+  }
 }

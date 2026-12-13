@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../core/l10n.dart';
 import 'dart:typed_data';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -338,6 +339,8 @@ class ReminderService {
       return '${when.year}-${when.month.toString().padLeft(2, '0')}-'
           '${when.day.toString().padLeft(2, '0')} $hour12:$minute $period';
     }
-    return '$weekday ${when.day} $month، الساعة $hour12:$minute $period';
+    final String h = arabicDigits(hour12);
+    final String m = arabicDigits(minute);
+    return '$weekday ${arabicDigits(when.day)} $month، الساعة $h:$m $period';
   }
 }

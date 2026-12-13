@@ -418,7 +418,19 @@ class _AppDrawerOverlayState extends State<AppDrawerOverlay>
                                     borderRadius: BorderRadius.circular(999),
                                   ),
                                   child: Text(
-                                    '${_query.isEmpty ? widget.state.visibleConversations.length : widget.state.visibleConversations.where((Conversation c) => _matches(c, _query)).length}',
+                                    l.num(
+                                      _query.isEmpty
+                                          ? widget.state
+                                                .visibleConversations
+                                                .length
+                                          : widget.state
+                                                .visibleConversations
+                                                .where(
+                                                  (Conversation c) =>
+                                                      _matches(c, _query),
+                                                )
+                                                .length,
+                                    ),
                                     style: appText(
                                       size: 11.5,
                                       weight: FontWeight.w600,

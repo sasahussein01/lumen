@@ -28,11 +28,11 @@ void main() {
   test('a Cairo wall time is described the way he would say it', () {
     expect(
       ReminderService.describe(DateTime(2026, 12, 13, 9, 0)),
-      'الأحد 13 ديسمبر، الساعة 9:00 الصبح',
+      'الأحد ١٣ ديسمبر، الساعة ٩:٠٠ الصبح',
     );
     expect(
       ReminderService.describe(DateTime(2026, 12, 13, 21, 5)),
-      'الأحد 13 ديسمبر، الساعة 9:05 بالليل',
+      'الأحد ١٣ ديسمبر، الساعة ٩:٠٥ بالليل',
     );
     expect(
       ReminderService.describe(DateTime(2026, 12, 13, 9, 0), arabic: false),
