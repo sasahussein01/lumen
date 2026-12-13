@@ -468,6 +468,9 @@ class L10n {
   String get testConnection => _s('اختبار الاتصال', 'Test connection');
   String get testOk => _s('الاتصال شغال', 'Connected');
   String get testFailed => _s('فشل الاتصال', 'Connection failed');
+  String get keySaved => _s('مفتاح محفوظ', 'Key saved');
+  String get keyMissing => _s('مفتاح مش متسجل', 'No key yet');
+  String get noKeyNeeded => _s('من غير مفتاح', 'No key needed');
   String get modelsLoadFailed => _s(
     'مش عارف أجيب قائمة الموديلات دلوقتي. اتأكد من الرابط والمفتاح، وجرب تاني.',
     'Could not load the model list. Check the URL and key, then try again.',

@@ -72,13 +72,34 @@ class ModelsPage extends StatelessWidget {
                         color: scheme.onSurface,
                       ),
                     ),
-                    subtitle: Text(
-                      '${provider.model.isEmpty ? l.selectModel : provider.model}'
-                      '${isDefault ? '  ·  ${l.builtIn}' : ''}',
-                      style: appText(
-                        size: 12.5,
-                        color: scheme.onSurface.withValues(alpha: 0.5),
-                      ),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          '\u2066${provider.model.isEmpty ? l.selectModel : provider.model}\u2069'
+                          '${isDefault ? '  ·  ${l.builtIn}' : ''}',
+                          style: appText(
+                            size: 12.5,
+                            color: scheme.onSurface.withValues(alpha: 0.5),
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          <String>[
+                            provider.isFreeAi
+                                ? l.noKeyNeeded
+                                : (provider.apiKey.isEmpty
+                                      ? l.keyMissing
+                                      : l.keySaved),
+                            if (provider.models.isNotEmpty)
+                              l.modelsCount(provider.models.length),
+                          ].join('  ·  '),
+                          style: appText(
+                            size: 11.5,
+                            color: scheme.onSurface.withValues(alpha: 0.34),
+                          ),
+                        ),
+                      ],
                     ),
                     trailing: CupertinoChevron(
                       color: scheme.onSurface.withValues(alpha: 0.3),
@@ -92,6 +113,36 @@ class ModelsPage extends StatelessWidget {
                   );
                 }).toList(),
               ),
+            const SizedBox(height: 10),
+            GlassGroupedSection(
+              surfaceStyle: GlassSurfaceStyle.solid,
+              children: <Widget>[
+                GlassListTile(
+                  leading: Icon(Icons.add_rounded, size: 20, color: accent),
+                  title: Text(
+                    l.addProvider,
+                    style: appText(
+                      size: 15,
+                      weight: FontWeight.w500,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  subtitle: Text(
+                    l.openAiCompatible,
+                    style: appText(
+                      size: 12.5,
+                      color: scheme.onSurface.withValues(alpha: 0.4),
+                    ),
+                  ),
+                  onTap: () => Navigator.of(context).push<void>(
+                    GlassPageRoute(
+                      builder: (BuildContext context) =>
+                          ProviderEditPage(state: state),
+                    ),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 18),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
