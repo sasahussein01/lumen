@@ -46,11 +46,21 @@ jobs:
         # Only the two ABIs a real phone has. The speech engine ships a native
         # library per ABI, and the emulator's x86_64 alone was 57 MB of a
         # 153 MB download.
-        run: >
-          flutter build apk --release
-          --target-platform android-arm,android-arm64
-          --dart-define=GOOGLE_CLIENT_ID=835244552915-nab12uvarsiji05q86jn4757cn1tpa9i.apps.googleusercontent.com
-          --dart-define=LUMEN_GEMINI_KEY=$LUMEN_TTS_KEY
+        run: |
+          attempt() {
+            flutter build apk --release \
+              --target-platform android-arm,android-arm64 \
+              --dart-define=GOOGLE_CLIENT_ID=835244552915-nab12uvarsiji05q86jn4757cn1tpa9i.apps.googleusercontent.com \
+              --dart-define=LUMEN_GEMINI_KEY="$LUMEN_TTS_KEY"
+          }
+          # Shared runners get rate limited by Maven Central (HTTP 429) often
+          # enough that one red run in a night is normal. One paused retry turns
+          # that into a build instead of a failed night.
+          if ! attempt; then
+            echo "first attempt failed, retrying in 45 seconds"
+            sleep 45
+            attempt
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: lumen-apk
