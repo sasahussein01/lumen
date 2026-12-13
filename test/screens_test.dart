@@ -246,6 +246,10 @@ Future<void> _shoot(
       warnIfMissed: false,
     );
     await tester.pumpAndSettle();
+    // A drag that starts on a row leaves an ink highlight fading; give it
+    // room to finish so the frame is the same on every run.
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
   }
   await expectLater(
     find.byType(MaterialApp),
@@ -1022,6 +1026,54 @@ void main() {
       ChatPage(state: state, conversationId: conv.id),
       'look_agent_chat_dark',
       light: false,
+    );
+  });
+
+  testWidgets('a surah he can read in the dark', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    QuranText.instance.debugSet(<int, List<Ayah>>{
+      112: <Ayah>[
+        Ayah(
+          numberInSurah: 1,
+          globalNumber: 6222,
+          text: 'قُلْ هُوَ ٱللَّهُ أَحَدٌ',
+        ),
+        Ayah(
+          numberInSurah: 2,
+          globalNumber: 6223,
+          text: 'ٱللَّهُ ٱلصَّمَدُ',
+        ),
+        Ayah(
+          numberInSurah: 3,
+          globalNumber: 6224,
+          text: 'لَمْ يَلِدْ وَلَمْ يُولَدْ',
+        ),
+        Ayah(
+          numberInSurah: 4,
+          globalNumber: 6225,
+          text: 'وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌ',
+        ),
+      ],
+    });
+    await _shootLight(
+      tester,
+      state,
+      const QuranReaderPage(number: 112, name: 'الإخلاص'),
+      'look_surah_dark',
+      pushed: true,
+      dark: true,
+    );
+  });
+
+  testWidgets('the settings rows it gained tonight', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    await _shoot(
+      tester,
+      state,
+      SettingsPage(state: state),
+      'look_settings_new',
+      light: true,
+      scroll: 1080,
     );
   });
 
