@@ -311,6 +311,10 @@ class L10n {
   String get quranRow => _s('القرآن', 'Quran');
   String get quranTitle => _s('القرآن الكريم', 'Quran');
   String get quranSearch => _s('دوّر على سورة', 'Find a surah');
+  String get quranTextFailed => _s(
+    'مش عارف أجيب نص السورة دلوقتي. التلاوة شغالة من غير النص لحد ما النت يرجع.',
+    'Could not fetch the text right now. The recitation still plays without it.',
+  );
   String get quranFailed => _s(
     'مش عارف أوصل للتلاوة دلوقتي. جرّب تاني.',
     'Could not reach the recitation right now.',

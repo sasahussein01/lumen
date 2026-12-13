@@ -51,9 +51,11 @@ import 'package:lumen/ui/settings/capabilities_page.dart';
 import 'package:lumen/ui/settings/logins_page.dart';
 import 'package:lumen/ui/widgets/agent_card.dart';
 import 'package:lumen/ui/settings/memory_page.dart';
+import 'package:lumen/data/quran_text.dart';
 import 'package:lumen/data/weather.dart';
 import 'package:lumen/data/web_reader.dart';
 import 'package:lumen/ui/quran_page.dart';
+import 'package:lumen/ui/quran_reader_page.dart';
 import 'package:lumen/data/prayer_times.dart';
 import 'package:lumen/data/memory_store.dart';
 import 'package:lumen/data/terminal_bridge.dart';
@@ -1020,6 +1022,56 @@ void main() {
       ChatPage(state: state, conversationId: conv.id),
       'look_agent_chat_dark',
       light: false,
+    );
+  });
+
+  testWidgets('a surah he can read', (WidgetTester tester) async {
+    final AppState state = await _state(tester);
+    QuranText.instance.debugSet(<int, List<Ayah>>{
+      1: <Ayah>[
+        Ayah(
+          numberInSurah: 1,
+          globalNumber: 1,
+          text: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+        ),
+        Ayah(
+          numberInSurah: 2,
+          globalNumber: 2,
+          text: 'ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ',
+        ),
+        Ayah(
+          numberInSurah: 3,
+          globalNumber: 3,
+          text: 'ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+        ),
+        Ayah(
+          numberInSurah: 4,
+          globalNumber: 4,
+          text: 'مَٰلِكِ يَوْمِ ٱلدِّينِ',
+        ),
+        Ayah(
+          numberInSurah: 5,
+          globalNumber: 5,
+          text: 'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ',
+        ),
+        Ayah(
+          numberInSurah: 6,
+          globalNumber: 6,
+          text: 'ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ',
+        ),
+        Ayah(
+          numberInSurah: 7,
+          globalNumber: 7,
+          text: 'صِرَٰطَ ٱلَّذِينَ أَنْعَمْتَ عَلَيْهِمْ',
+        ),
+      ],
+    });
+    await _shootLight(
+      tester,
+      state,
+      const QuranReaderPage(number: 1, name: 'الفاتحة'),
+      'look_surah',
+      pushed: true,
     );
   });
 
