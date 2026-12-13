@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart' show kGeminiKey;
+import 'audio_level.dart';
 
 /// One of the Egyptian voices he can pick between. [name] is what he sees; the
 /// code name is the service's, and it never reaches the screen.
@@ -192,6 +193,7 @@ class EgyptianVoice {
     try {
       await _player.stop();
       await _player.setFilePath(path);
+      unawaited(AudioLevel.track(_player, path));
       _speaking = true;
       unawaited(
         _player.play().whenComplete(() => _speaking = false).catchError((_) {
@@ -262,7 +264,10 @@ class EgyptianVoice {
                     'type': 'text',
                     'text': text,
                     'annotations': <Object>[
-                      <String, Object>{'type': 'speech_metadata', 'style': style},
+                      <String, Object>{
+                        'type': 'speech_metadata',
+                        'style': style,
+                      },
                     ],
                   },
                 ],

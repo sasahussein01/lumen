@@ -1026,26 +1026,45 @@ void main() {
     expect(find.textContaining('HTTP'), findsNothing);
   });
 
-  testWidgets('the voice call screen, light and dark', (
+  testWidgets('the voice call screen in its four states', (
     WidgetTester tester,
   ) async {
     final AppState state = await _state(tester);
     final Conversation conv = state.conversations.first;
-    final Widget page = VoiceCallPage(
-      state: state,
-      conversationId: conv.id,
-      debugHeard: 'عايز أعرف مواعيد الصلاة النهاردة',
-    );
-    await _shootLight(tester, state, page, 'look_voice_call', pushed: true);
+    Future<void> shoot(
+      String phase,
+      String name, {
+      bool dark = true,
+      double level = 0.4,
+    }) async {
+      await _shootLight(
+        tester,
+        state,
+        VoiceCallPage(
+          state: state,
+          conversationId: conv.id,
+          debugPhase: phase,
+          debugHeard: 'عايز أعرف مواعيد الصلاة النهاردة',
+          debugLevel: level,
+        ),
+        name,
+        pushed: true,
+        dark: dark,
+      );
+    }
+
+    await shoot('listening', 'call_listening_dark');
+    await shoot('thinking', 'call_thinking_dark');
+    await shoot('speaking', 'call_speaking_dark');
+    await shoot('blocked', 'call_stopped_dark');
+    await shoot('listening', 'call_listening_light', dark: false);
+    await shoot('speaking', 'call_speaking_light', dark: false);
+    // The same circle at three loudnesses, so the pulse can be seen to follow
+    // the sound rather than a timer.
+    await shoot('listening', 'call_pulse_quiet', level: 0.10);
+    await shoot('listening', 'call_pulse_mid', level: 0.55);
+    await shoot('listening', 'call_pulse_loud', level: 1.0);
     expect(find.text(const L10n(true).callListening), findsWidgets);
-    await _shootLight(
-      tester,
-      state,
-      page,
-      'look_voice_call_dark',
-      pushed: true,
-      dark: true,
-    );
   });
 
   testWidgets('the sounds page, light and dark', (WidgetTester tester) async {

@@ -9,6 +9,7 @@ import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
 import 'voice_model.dart';
 import '../core/errors.dart';
+import 'audio_level.dart';
 
 /// The voice that runs on the phone itself: the model he approved, spoken by a
 /// small engine that runs inside the app. No key, no network, no device voice.
@@ -83,6 +84,8 @@ class BundledVoice {
     try {
       await _player.stop();
       await _player.setFilePath(path);
+      // The screen follows this, so the pulse is the sound itself.
+      unawaited(AudioLevel.track(_player, path));
       unawaited(_player.play());
       return true;
     } catch (e) {

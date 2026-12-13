@@ -10,30 +10,40 @@ import '../core/app_settings.dart';
 import '../core/errors.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
+import '../data/audio_level.dart';
 import '../data/models.dart';
 import '../data/voice.dart';
 import '../state/app_state.dart';
+import 'chat_page.dart';
+import 'settings/voice_picker_sheet.dart';
 
 /// Talking to Lumen with his voice, hands free: he speaks, the reply is spoken
 /// back, and then it listens again. The conversation is a real one in his chat
 /// list, so everything said here can be read and kept afterwards.
 ///
-/// Nothing in here can hang silently: every state the screen can be in has
-/// words on it, and there is always a button that ends the call.
+/// The circle in the middle is the whole screen. It moves with the loudness of
+/// the audio that is actually playing: his microphone while he talks, and the
+/// file Lumen is speaking from while it answers. Nothing here pulses on a
+/// timer, because a pulse that runs on its own says "I am listening" whether or
+/// not it is.
 class VoiceCallPage extends StatefulWidget {
   const VoiceCallPage({
     super.key,
     required this.state,
     required this.conversationId,
     this.debugHeard,
+    this.debugPhase,
+    this.debugLevel,
   });
 
   final AppState state;
   final String conversationId;
 
-  /// Only the screenshot test sets this: it puts the screen in the listening
-  /// state with a line he said, without opening the microphone.
+  /// Only the screenshot test sets these: they put the screen in a given state
+  /// at a given loudness without opening the microphone.
   final String? debugHeard;
+  final String? debugPhase;
+  final double? debugLevel;
 
   @override
   State<VoiceCallPage> createState() => _VoiceCallPageState();
@@ -48,13 +58,20 @@ class _VoiceCallPageState extends State<VoiceCallPage> {
   String _said = '';
   String? _error;
   bool _closed = false;
+  bool _muted = false;
+
+  /// The microphone's loudness, 0 to 1, straight from the recogniser.
+  final ValueNotifier<double> _mic = ValueNotifier<double>(0);
 
   @override
   void initState() {
     super.initState();
-    if (widget.debugHeard != null) {
-      _phase = _Phase.listening;
-      _heard = widget.debugHeard!;
+    if (widget.debugPhase != null) {
+      _phase = _Phase.values.firstWhere(
+        (_Phase p) => p.name == widget.debugPhase,
+        orElse: () => _Phase.idle,
+      );
+      _heard = widget.debugHeard ?? '';
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _begin());
@@ -63,10 +80,10 @@ class _VoiceCallPageState extends State<VoiceCallPage> {
   @override
   void dispose() {
     _closed = true;
-    // Leaving the screen must not throw: a phone without a speech engine has
-    // nothing to stop, and that is not an error worth showing anyone.
+    AudioLevel.stop();
     _quietly(() => _speech.stop());
     _quietly(Voice.instance.stop);
+    _mic.dispose();
     super.dispose();
   }
 
@@ -114,11 +131,16 @@ class _VoiceCallPageState extends State<VoiceCallPage> {
       _phase = _Phase.listening;
       _heard = '';
       _error = null;
+      _muted = false;
     });
     await _speech.listen(
       localeId: 'ar_EG',
       listenFor: const Duration(seconds: 30),
       pauseFor: const Duration(seconds: 3),
+      onSoundLevelChange: (double level) {
+        // The recogniser reports roughly 0 to 10; the screen wants 0 to 1.
+        _mic.value = (level / 10).clamp(0.0, 1.0);
+      },
       onResult: (SpeechRecognitionResult r) {
         if (!mounted || _closed) return;
         setState(() => _heard = r.recognizedWords);
@@ -128,7 +150,7 @@ class _VoiceCallPageState extends State<VoiceCallPage> {
   }
 
   /// He finished a sentence: send it, wait for the reply, then say it out loud
-  /// and listen again.
+  /// and listen again. The same circle carries both turns.
   Future<void> _asked(String text) async {
     final String words = text.trim();
     if (words.isEmpty) {
@@ -136,6 +158,7 @@ class _VoiceCallPageState extends State<VoiceCallPage> {
       return;
     }
     _quietly(() => _speech.stop());
+    _mic.value = 0;
     if (!mounted || _closed) return;
     setState(() {
       _phase = _Phase.thinking;
@@ -176,6 +199,7 @@ class _VoiceCallPageState extends State<VoiceCallPage> {
       while (Voice.instance.speakingText.value != null && !_closed) {
         await Future<void>.delayed(const Duration(milliseconds: 120));
       }
+      AudioLevel.stop();
       if (!mounted || _closed) return;
       await _listen();
     } catch (e) {
@@ -190,8 +214,28 @@ class _VoiceCallPageState extends State<VoiceCallPage> {
   Future<void> _stopEverything() async {
     _quietly(() => _speech.stop());
     _quietly(Voice.instance.stop);
+    AudioLevel.stop();
+    _mic.value = 0;
     if (!mounted) return;
     setState(() => _phase = _Phase.idle);
+  }
+
+  /// The microphone button: off stops the listening and stays off until he
+  /// taps it again, so the circle cannot keep looking like it is hearing him.
+  Future<void> _toggleMute() async {
+    HapticFeedback.selectionClick();
+    if (_muted || _phase != _Phase.listening) {
+      await _stopEverything();
+      await _listen();
+      return;
+    }
+    _quietly(() => _speech.stop());
+    _mic.value = 0;
+    if (!mounted) return;
+    setState(() {
+      _muted = true;
+      _phase = _Phase.idle;
+    });
   }
 
   String _status(L10n l) {
@@ -205,7 +249,22 @@ class _VoiceCallPageState extends State<VoiceCallPage> {
       case _Phase.blocked:
         return l.callStopped;
       case _Phase.idle:
-        return l.callReady;
+        return _muted ? l.callMuted : l.callReady;
+    }
+  }
+
+  String _pill(L10n l) {
+    switch (_phase) {
+      case _Phase.listening:
+        return l.callStopListening;
+      case _Phase.thinking:
+        return l.callThinking;
+      case _Phase.speaking:
+        return l.callStopSpeaking;
+      case _Phase.blocked:
+        return l.callAgain;
+      case _Phase.idle:
+        return l.callTalk;
     }
   }
 
@@ -216,112 +275,134 @@ class _VoiceCallPageState extends State<VoiceCallPage> {
     final Color ink = dark ? Palette.text : Palette.textLight;
     final Color dim = dark ? Palette.textDim : Palette.textDimLight;
     final Color accent = accentColorOf(AccentChoice.sand, dark: dark);
-    final bool live = _phase == _Phase.listening || _phase == _Phase.speaking;
+    final Color page = dark ? const Color(0xFF0B0A09) : const Color(0xFFF4F3EE);
+    final Color button = dark
+        ? Colors.white.withValues(alpha: 0.08)
+        : ink.withValues(alpha: 0.06);
 
     return Scaffold(
-      backgroundColor: dark ? Palette.bg : const Color(0xFFF4F3EE),
+      backgroundColor: page,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 10, 22, 22),
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
           child: Column(
             children: <Widget>[
               Row(
                 children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      l.callTitle,
-                      style: appText(
-                        size: 16,
-                        weight: FontWeight.w700,
-                        color: ink,
-                      ),
-                    ),
+                  _CircleButton(
+                    icon: Icons.tune_rounded,
+                    background: button,
+                    color: ink,
+                    onTap: () => VoicePickerSheet.show(context),
                   ),
-                  GestureDetector(
-                    onTap: () {
-                      _stopEverything();
-                      Navigator.of(context).pop();
-                    },
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: ink.withValues(alpha: 0.06),
-                        shape: BoxShape.circle,
+                  const Spacer(),
+                  _CircleButton(
+                    icon: Icons.chat_bubble_outline_rounded,
+                    background: button,
+                    color: ink,
+                    onTap: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (BuildContext _) => ChatPage(
+                          state: widget.state,
+                          conversationId: widget.conversationId,
+                        ),
                       ),
-                      child: Icon(Icons.close_rounded, size: 18, color: ink),
                     ),
                   ),
                 ],
               ),
-              const Spacer(),
-              _Orb(accent: accent, live: live, dark: dark),
-              const SizedBox(height: 26),
+              const Spacer(flex: 2),
+              _Orb(
+                accent: accent,
+                dark: dark,
+                phase: _phase.name,
+                mic: _mic,
+                debugLevel: widget.debugLevel,
+              ),
+              const SizedBox(height: 30),
               Text(
                 _status(l),
                 textAlign: TextAlign.center,
                 style: appText(size: 17, weight: FontWeight.w600, color: ink),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
               if (_heard.isNotEmpty)
                 Text(
                   _heard,
                   textAlign: TextAlign.center,
-                  maxLines: 3,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: appText(size: 13.5, color: dim, height: 1.6),
+                  style: appText(size: 13, color: dim, height: 1.6),
                 ),
               if (_said.isNotEmpty) ...<Widget>[
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
                 Text(
                   _said,
                   textAlign: TextAlign.center,
-                  maxLines: 4,
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: appText(size: 14.5, color: ink, height: 1.7),
+                  style: appText(size: 14, color: ink, height: 1.65),
                 ),
               ],
               if (_error != null) ...<Widget>[
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Text(
                   _error!,
                   textAlign: TextAlign.center,
                   style: appText(size: 12.5, color: accent, height: 1.6),
                 ),
               ],
-              const Spacer(),
+              const Spacer(flex: 2),
               Row(
-                mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
-                  _CallButton(
-                    icon: _phase == _Phase.speaking
-                        ? Icons.volume_off_rounded
-                        : Icons.stop_rounded,
-                    label: l.stop,
-                    accent: accent,
-                    ink: ink,
-                    onTap: _stopEverything,
-                  ),
-                  const SizedBox(width: 14),
-                  _CallButton(
-                    icon: _phase == _Phase.listening
-                        ? Icons.mic_rounded
-                        : Icons.mic_none_rounded,
-                    label: _phase == _Phase.listening
-                        ? l.callMute
-                        : l.callAgain,
-                    accent: accent,
-                    ink: ink,
-                    filled: _phase == _Phase.listening,
+                  _CircleButton(
+                    icon: Icons.close_rounded,
+                    background: dark ? Colors.white : ink,
+                    color: dark ? const Color(0xFF0B0A09) : page,
+                    size: 54,
                     onTap: () {
-                      HapticFeedback.selectionClick();
-                      if (_phase == _Phase.listening) {
-                        _stopEverything();
-                      } else {
-                        _listen();
-                      }
+                      _stopEverything();
+                      Navigator.of(context).pop();
                     },
+                  ),
+                  const SizedBox(width: 10),
+                  _CircleButton(
+                    icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+                    background: button,
+                    color: ink,
+                    size: 54,
+                    onTap: _toggleMute,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        if (_phase == _Phase.listening ||
+                            _phase == _Phase.speaking ||
+                            _phase == _Phase.thinking) {
+                          _stopEverything();
+                        } else {
+                          _listen();
+                        }
+                      },
+                      child: Container(
+                        height: 54,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: button,
+                          borderRadius: BorderRadius.circular(27),
+                        ),
+                        child: Text(
+                          _pill(l),
+                          style: appText(
+                            size: 14,
+                            weight: FontWeight.w600,
+                            color: ink,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -333,133 +414,131 @@ class _VoiceCallPageState extends State<VoiceCallPage> {
   }
 }
 
-/// The breathing circle. It is still when the app asks for still frames, so a
-/// screenshot of this screen is the same on every run.
-class _Orb extends StatefulWidget {
-  const _Orb({required this.accent, required this.live, required this.dark});
+/// The circle. It is drawn from Lumen's own clay, never a photograph, and its
+/// size and halo follow the loudness that is actually in the room.
+class _Orb extends StatelessWidget {
+  const _Orb({
+    required this.accent,
+    required this.dark,
+    required this.phase,
+    required this.mic,
+    this.debugLevel,
+  });
 
   final Color accent;
-  final bool live;
   final bool dark;
-
-  @override
-  State<_Orb> createState() => _OrbState();
-}
-
-class _OrbState extends State<_Orb> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1800),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.live) _c.repeat(reverse: true);
-  }
-
-  @override
-  void didUpdateWidget(covariant _Orb old) {
-    super.didUpdateWidget(old);
-    if (widget.live && !_c.isAnimating) {
-      _c.repeat(reverse: true);
-    } else if (!widget.live && _c.isAnimating) {
-      _c.stop();
-      _c.value = 0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
+  final String phase;
+  final ValueNotifier<double> mic;
+  final double? debugLevel;
 
   @override
   Widget build(BuildContext context) {
-    final bool still = MediaQuery.disableAnimationsOf(context);
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (BuildContext context, Widget? child) {
-        final double t = still ? 0.35 : _c.value;
-        return Container(
-          width: 190,
-          height: 190,
-          alignment: Alignment.center,
-          child: Stack(
-            alignment: Alignment.center,
-            children: <Widget>[
-              Container(
-                width: 150 + 34 * t,
-                height: 150 + 34 * t,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: widget.accent.withValues(alpha: 0.10 + 0.06 * t),
-                ),
-              ),
-              Container(
-                width: 118,
-                height: 118,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: widget.accent.withValues(alpha: 0.20),
-                ),
-              ),
-              Icon(Icons.graphic_eq_rounded, size: 40, color: widget.accent),
-            ],
+    final bool listening = phase == 'listening';
+    final bool speaking = phase == 'speaking';
+    final bool thinking = phase == 'thinking';
+
+    return SizedBox(
+      width: 300,
+      height: 300,
+      child: Stack(
+        alignment: Alignment.center,
+        children: <Widget>[
+          // The halo, and the body, both driven by the loudness of the moment.
+          ValueListenableBuilder<double>(
+            valueListenable: listening ? mic : AudioLevel.value,
+            builder: (BuildContext context, double heard, Widget? _) {
+              final double level =
+                  debugLevel ?? (listening || speaking ? heard : 0);
+              // Speaking without a file to measure (the phone's own engine) is
+              // shown as a still ring, not as a pulse that means nothing.
+              final bool measured =
+                  debugLevel != null ||
+                  (speaking && AudioLevel.live.value) ||
+                  listening;
+              final double body = 232 + (measured ? 26 * level : 0);
+              final double halo = 268 + (measured ? 30 * level : 0);
+              final Color clay = dark
+                  ? const Color(0xFFC15F3C)
+                  : const Color(0xFFB4532F);
+              return Stack(
+                alignment: Alignment.center,
+                children: <Widget>[
+                  Container(
+                    width: halo,
+                    height: halo,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      // Lumen's own clay, not the theme accent: the circle is
+                      // the brand moment of this screen and stays warm in both.
+                      color: clay.withValues(
+                        alpha:
+                            (thinking ? 0.06 : 0.12) +
+                            (measured ? 0.16 * level : 0),
+                      ),
+                    ),
+                  ),
+                  Container(
+                    width: body,
+                    height: body,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: <Color>[
+                          Color.lerp(
+                            clay,
+                            dark ? const Color(0xFF3A2019) : Colors.white,
+                            thinking ? 0.45 : 0.10,
+                          )!,
+                          Color.lerp(clay, const Color(0xFF7A3320), 0.35)!,
+                        ],
+                        stops: const <double>[0.0, 1.0],
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    thinking
+                        ? Icons.more_horiz_rounded
+                        : (speaking
+                              ? Icons.graphic_eq_rounded
+                              : Icons.mic_rounded),
+                    size: 46,
+                    color: Colors.white.withValues(alpha: 0.92),
+                  ),
+                ],
+              );
+            },
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 }
 
-class _CallButton extends StatelessWidget {
-  const _CallButton({
+class _CircleButton extends StatelessWidget {
+  const _CircleButton({
     required this.icon,
-    required this.label,
-    required this.accent,
-    required this.ink,
+    required this.background,
+    required this.color,
     required this.onTap,
-    this.filled = false,
+    this.size = 44,
   });
 
   final IconData icon;
-  final String label;
-  final Color accent;
-  final Color ink;
+  final Color background;
+  final Color color;
   final VoidCallback onTap;
-  final bool filled;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        height: 50,
-        padding: const EdgeInsets.symmetric(horizontal: 18),
-        decoration: BoxDecoration(
-          color: filled ? accent : ink.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: filled ? accent : ink.withValues(alpha: 0.10),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(icon, size: 18, color: filled ? Colors.white : ink),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: appText(
-                size: 13.5,
-                weight: FontWeight.w600,
-                color: filled ? Colors.white : ink,
-              ),
-            ),
-          ],
-        ),
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: background, shape: BoxShape.circle),
+        child: Icon(icon, size: size * 0.44, color: color),
       ),
     );
   }

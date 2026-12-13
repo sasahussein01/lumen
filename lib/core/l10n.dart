@@ -597,6 +597,15 @@ class L10n {
   String get callSpeaking => _s('بيتكلم…', 'Speaking…');
   String get callStopped =>
       _s('وقفنا. اضغط عشان تكمّل.', 'Paused. Tap to carry on.');
+  String get callMuted => _s(
+    'المايك مقفول. دوس عليه عشان تكمّل.',
+    'The microphone is off. Tap it to carry on.',
+  );
+  String get callTalk => _s('اتكلم', 'Talk');
+  String get callStopListening =>
+      _s('دوس عشان توقف السماع', 'Tap to stop listening');
+  String get callStopSpeaking =>
+      _s('دوس عشان توقف الصوت', 'Tap to stop the voice');
   String get callMute => _s('اقفل المايك', 'Mute the mic');
   String get callAgain => _s('اتكلم تاني', 'Talk again');
   String get callNoMic => _s(
